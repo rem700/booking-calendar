@@ -14,15 +14,18 @@ use Shootbook\Booking\Lock;
 use Shootbook\Booking\Notifier;
 use Shootbook\Core\Clock;
 use Shootbook\Core\Container;
+use Shootbook\Core\EmailCheck;
 use Shootbook\Core\Hooks;
 use Shootbook\Core\ServiceProvider;
 use Shootbook\Core\Settings;
+use Shootbook\Crm\ClientRepository;
+use Shootbook\Crm\CrmTexts;
 use Shootbook\Pricing\MoneyFormat;
 use Shootbook\Schedule\BusyTimes;
 
 /**
  * The WordPress side of the plugin's ports: settings in an option, requests as posts,
- * hooks, the clock, a database lock and wp_mail().
+ * clients in tables, hooks, the clock, a database lock and wp_mail().
  */
 final class WordPressProvider implements ServiceProvider {
 
@@ -40,6 +43,9 @@ final class WordPressProvider implements ServiceProvider {
 		$c->set( Lock::class, static fn () => new DatabaseLock() );
 		$c->set( Notifier::class, static fn () => new MailNotifier() );
 		$c->set( MoneyFormat::class, static fn () => new SiteMoneyFormat() );
+		$c->set( EmailCheck::class, static fn () => new WordPressEmailCheck() );
+		$c->set( ClientRepository::class, static fn () => new TableClientRepository() );
+		$c->set( CrmTexts::class, static fn () => new WordPressCrmTexts() );
 	}
 
 	/**

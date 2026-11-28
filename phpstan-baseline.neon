@@ -1345,12 +1345,6 @@ parameters:
 			path: includes/crm.php
 
 		-
-			message: '#^Parameter \#1 \$string of function strtolower expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: includes/crm.php
-
-		-
 			message: '#^Parameter \#2 \$timestamp of function wp_date expects int\|null, int\|false given\.$#'
 			identifier: argument.type
 			count: 1
