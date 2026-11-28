@@ -162,7 +162,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 ## Requirements
 
-WordPress 6.0 or newer, PHP 7.4 or newer.
+WordPress 6.0 or newer, PHP 8.1 or newer.
 
 ## License
 

@@ -3,7 +3,7 @@ Contributors: rem700
 Tags: booking, appointments, calendar, photo studio, crm
 Requires at least: 6.0
 Tested up to: 7.1
-Requires PHP: 7.4
+Requires PHP: 8.1
 Stable tag: 2.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -104,3 +104,4 @@ The plugin connects to outside services only in these cases.
 * A request can be moved to another time from its page.
 * A private calendar address with the confirmed bookings, and a calendar file in the client's confirmation e-mail.
 * The form on sites made in Framer, Webflow, Tilda or Wix, with a code to copy, a preview and a list of the sites that may show it.
+* Needs PHP 8.1 or newer.

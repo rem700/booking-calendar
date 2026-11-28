@@ -7,7 +7,7 @@
  * Author: rem700
  * Author URI: https://github.com/rem700
  * Requires at least: 6.0
- * Requires PHP: 7.4
+ * Requires PHP: 8.1
  * License: GPL-2.0-or-later
  * Text Domain: shootbook
  * Domain Path: /languages
