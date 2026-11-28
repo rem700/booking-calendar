@@ -122,30 +122,7 @@ function bkb_month_slots( $ym, $hours, $loc = '' ) {
  * Then the price shown in the form, if any, comes from a script on the site (bkb.setPrice).
  */
 function bkb_price_amount( $service, $hours, $opts, $pack = '' ) {
-	$svc    = bkb_service( (string) $service );
-	$pk     = bkb_package( (string) $pack );
-	$amount = null;
-	if ( $pk && (float) ( $pk['price'] ?? 0 ) > 0 ) {
-		$amount = (float) $pk['price'];
-	} elseif ( $svc && (float) ( $svc['price'] ?? 0 ) > 0 ) {
-		$amount = (float) $svc['price'] * (float) $hours;
-	}
-	if ( null !== $amount ) {
-		foreach ( (array) bkb_cfg( 'options' ) as $o ) {
-			if ( ! isset( $opts[ $o['id'] ] ) ) {
-				continue;
-			}
-			$add = 0.0;
-			if ( 'choice' === $o['type'] ) {
-				$ch  = bkb_find( (array) $o['choices'], (string) $opts[ $o['id'] ] );
-				$add = $ch ? (float) ( $ch['price'] ?? 0 ) : 0.0;
-			} elseif ( '1' === (string) $opts[ $o['id'] ] ) {
-				$add = (float) ( $o['price'] ?? 0 );
-			}
-			$amount += ! empty( $o['per_hour'] ) ? $add * (float) $hours : $add;
-		}
-		$amount = round( $amount, 2 );
-	}
+	$amount = Shootbook\Pricing\PriceCalculator::from_config( (array) bkb_cfg() )->amount( (string) $service, (float) $hours, (array) $opts, (string) $pack );
 	return apply_filters( 'bkb_price', $amount, $service, $hours, $opts, (string) $pack );
 }
 
