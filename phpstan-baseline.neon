@@ -2071,12 +2071,6 @@ parameters:
 			path: includes/ics.php
 
 		-
-			message: '#^Parameter \#2 \$string of function explode expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: includes/ics.php
-
-		-
 			message: '#^Function bkb_ig_back\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
