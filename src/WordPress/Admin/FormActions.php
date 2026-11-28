@@ -46,6 +46,26 @@ final class FormActions {
 	}
 
 	/**
+	 * Adds an admin-ajax handler that needs the manage_options right and the nonce named like the action.
+	 * A user without the right gets a JSON error, as the scripts expect.
+	 *
+	 * @param string  $action  Action name, like bkb_send_reply.
+	 * @param Closure $handler Runs after the checks and answers with wp_send_json_*().
+	 */
+	public function ajax( string $action, Closure $handler ): void {
+		add_action(
+			'wp_ajax_' . $action,
+			static function () use ( $action, $handler ): void {
+				if ( ! current_user_can( 'manage_options' ) ) {
+					wp_send_json_error( __( 'not allowed', 'shootbook' ) );
+				}
+				check_ajax_referer( $action );
+				$handler();
+			}
+		);
+	}
+
+	/**
 	 * Stops the request when the user may not send the form or the nonce is wrong.
 	 *
 	 * @param Closure $allowed Returns whether the user may send this form now.

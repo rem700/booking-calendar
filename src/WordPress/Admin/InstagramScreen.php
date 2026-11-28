@@ -27,12 +27,103 @@ final class InstagramScreen implements Screen {
 	public function __construct( private readonly View $view, private readonly FormActions $forms ) {
 	}
 
-	/** Adds the menu item and the forms. */
+	/** Adds the menu item, the forms, the history names and the Direct parts of the client card. */
 	public function register(): void {
+		add_filter( 'bkb_crm_event_label', array( $this, 'event_label' ), 10, 2 );
 		add_action( 'admin_menu', array( $this, 'menu' ), 20 );
 		$this->forms->admin( 'bkb_ig_save', $this->connect( ... ) );
 		$this->forms->admin( 'bkb_ig_sync', $this->sync( ... ) );
 		$this->forms->admin( 'bkb_ig_off', $this->disconnect( ... ) );
+		add_action( 'bkb_crm_card_history', array( $this, 'direct_box' ) );
+		add_action( 'bkb_reply_actions', array( $this, 'reply_button' ) );
+		$this->forms->ajax( 'bkb_ig_send', $this->send( ... ) );
+	}
+
+	/**
+	 * Names of the Instagram entries in the client history.
+	 *
+	 * @param string $label Name so far.
+	 * @param string $type  Entry type.
+	 */
+	public function event_label( string $label, string $type ): string {
+		if ( 'ig_in' === $type ) {
+			return __( 'Instagram, from the client', 'shootbook' );
+		}
+		if ( 'ig_out' === $type ) {
+			return __( 'Instagram, to the client', 'shootbook' );
+		}
+		return $label;
+	}
+
+	/**
+	 * "Answer in Instagram Direct" in the card of a client who wrote on Instagram.
+	 *
+	 * @param array<string, mixed> $c The client.
+	 */
+	public function direct_box( array $c ): void {
+		if ( ! bkb_ig_connected() ) {
+			return;
+		}
+		$p = bkb_ig_person_by_client( (int) $c['id'] );
+		if ( ! $p ) {
+			return;
+		}
+		$until = bkb_ig_window( $p );
+		$this->view->render(
+			'admin/instagram/direct-box',
+			array(
+				'client_id' => (int) $c['id'],
+				'until'     => $until ? (string) wp_date( 'j.m.Y H:i', $until ) : '',
+			)
+		);
+		self::enqueue();
+	}
+
+	/**
+	 * "Send to Direct" under a ready-made reply, while the client can be written to.
+	 *
+	 * @param array<string, mixed>|null $client The client, or null.
+	 */
+	public function reply_button( ?array $client ): void {
+		if ( ! $client || ! bkb_ig_connected() ) {
+			return;
+		}
+		$p = bkb_ig_person_by_client( (int) $client['id'] );
+		if ( ! $p || ! bkb_ig_window( $p ) ) {
+			return;
+		}
+		echo '<button type="button" class="button" data-ig-reply="' . (int) $client['id'] . '">' . esc_html__( 'Send to Direct', 'shootbook' ) . '</button> ';
+		self::enqueue();
+	}
+
+	/** The script that sends from the card and from the replies. */
+	public static function enqueue(): void {
+		wp_enqueue_script( 'bkb-ig', BKB_URL . 'assets/instagram.js', array( 'wp-i18n' ), BKB_VER, true );
+		wp_set_script_translations( 'bkb-ig', 'shootbook', BKB_DIR . 'languages' );
+		wp_localize_script(
+			'bkb-ig',
+			'bkbIg',
+			array(
+				'ajax'  => admin_url( 'admin-ajax.php' ),
+				'nonce' => wp_create_nonce( 'bkb_ig_send' ),
+			)
+		);
+	}
+
+	/** Sends a text to the client in Direct. */
+	public function send(): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked in FormActions.
+		$cid  = absint( wp_unslash( $_POST['client'] ?? 0 ) );
+		$text = trim( sanitize_textarea_field( wp_unslash( $_POST['text'] ?? '' ) ) );
+		// phpcs:enable
+		if ( ! $cid || '' === $text ) {
+			wp_send_json_error( __( 'no text', 'shootbook' ) );
+		}
+		$r = bkb_ig_send( $cid, $text );
+		if ( is_wp_error( $r ) ) {
+			wp_send_json_error( $r->get_error_message() );
+		}
+		wp_send_json_success();
 	}
 
 	/** The menu item under Bookings. */

@@ -181,80 +181,13 @@ function bkb_reply_client_lang( $b, $client ) {
 
 /** The box with replies; $b is a request (or null), $client a CRM client row (or null). */
 function bkb_replies_box( $b, $client ) {
-	$langs = bkb_langs();
-	$admin = bkb_replies_admin_lang();
-	$cl    = bkb_reply_client_lang( $b, $client );
-	$ig    = $client['instagram'] ?? '';
-	$email = $b ? $b['email'] : ( $client['email'] ?? '' );
-	$items = bkb_replies();
-	if ( ! $items ) {
-		echo '<p>' . sprintf(
-			/* translators: %s: link to the settings */
-			esc_html__( 'There are no ready-made replies. Add them in the %s, tab “Ready-made replies”.', 'shootbook' ),
-			'<a href="' . esc_url( admin_url( 'edit.php?post_type=bk_booking&page=bkb-settings' ) ) . '">' . esc_html__( 'settings', 'shootbook' ) . '</a>'
-		) . '</p>';
-		return;
-	}
-	$names = bkb_lang_names();
-	echo '<div class="bkb-replies" data-lang="' . esc_attr( $cl ) . '" data-client="' . (int) ( $client['id'] ?? 0 ) . '" data-booking="' . (int) ( $b['id'] ?? 0 ) . '" data-nonce="' . esc_attr( wp_create_nonce( 'bkb_send_reply' ) ) . '" data-ajax="' . esc_url( admin_url( 'admin-ajax.php' ) ) . '">';
-	echo '<p class="bkb-rep-langs">' . esc_html__( 'Client language:', 'shootbook' ) . ' ';
-	foreach ( $langs as $l ) {
-		echo '<button type="button" class="button button-small' . ( $l === $cl ? ' button-primary' : '' ) . '" data-rl="' . esc_attr( $l ) . '">' . esc_html( $names[ $l ] ?? strtoupper( $l ) ) . '</button> ';
-	}
-	echo '</p>';
-	foreach ( $items as $i => $r ) {
-		$tr = bkb_reply_fill( $r['text'][ $admin ] ?? '', bkb_reply_vars( $b, $client, $admin ) );
-		echo '<details class="bkb-rep"' . ( 0 === $i ? ' open' : '' ) . '><summary>' . esc_html( $r['title'] ) . '</summary>';
-		foreach ( $langs as $l ) {
-			$txt = bkb_reply_fill( $r['text'][ $l ] ?? '', bkb_reply_vars( $b, $client, $l ) );
-			echo '<div class="bkb-rep-l" data-l="' . esc_attr( $l ) . '"' . ( $l === $cl ? '' : ' hidden' ) . '>';
-			if ( '' === $txt ) {
-				echo '<p class="description">' . esc_html__( 'There is no text for this language.', 'shootbook' ) . '</p></div>';
-				continue;
-			}
-			echo '<textarea class="widefat" rows="' . (int) min( 14, substr_count( $txt, "\n" ) + 2 ) . '">' . esc_textarea( $txt ) . '</textarea>';
-			echo '<p class="bkb-rep-actions"><button type="button" class="button button-primary" data-copy>' . esc_html__( 'Copy', 'shootbook' ) . '</button> ';
-			if ( $ig ) {
-				echo '<a class="button" target="_blank" rel="noopener" href="' . esc_url( 'https://ig.me/m/' . $ig ) . '">' . esc_html__( 'Open the Instagram chat', 'shootbook' ) . '</a> ';
-			}
-			/** Fires among the buttons under a reply text, to add more ways to send it. */
-			do_action( 'bkb_reply_actions', $client, $b, $l );
-			if ( is_email( $email ) ) {
-				echo '<button type="button" class="button" data-send="' . esc_attr( $email ) . '" data-title="' . esc_attr( $r['title'] ) . '">' . esc_html__( 'Send an e-mail from the site', 'shootbook' ) . '</button> ';
-				echo '<a class="button-link" data-mail="' . esc_attr( $email ) . '" data-subj="' . esc_attr( bkb_site_name() ) . '" href="#">' . esc_html__( 'or open in the mail app', 'shootbook' ) . '</a> ';
-			}
-			echo '<span class="bkb-rep-ok" hidden>' . esc_html__( 'Copied', 'shootbook' ) . '</span><span class="bkb-rep-sent" hidden></span></p>';
-			if ( $l !== $admin && '' !== $tr ) {
-				echo '<div class="bkb-rep-tr"><b>' . esc_html__( 'Translation:', 'shootbook' ) . '</b><br>' . nl2br( esc_html( $tr ) ) . '</div>';
-			}
-			echo '</div>';
-		}
-		echo '</details>';
-	}
-	echo '</div>';
-	wp_enqueue_script( 'bkb-replies' );
+	bkb_service_of( Shootbook\WordPress\Admin\RepliesBox::class )->render( $b ? (array) $b : null, $client ? (array) $client : null );
 }
 
-/* ---------- where the box appears ---------- */
-
-add_action(
-	'add_meta_boxes_bk_booking',
-	function ( $post ) {
-		add_meta_box(
-			'bkb_replies',
-			__( 'Ready-made replies', 'shootbook' ),
-			function ( $post ) {
-				$b      = bkb_get( $post->ID );
-				$cid    = (int) get_post_meta( $post->ID, '_bkb_client', true );
-				$client = $cid && function_exists( 'bkb_crm_client' ) ? bkb_crm_client( $cid ) : null;
-				bkb_replies_box( $b, $client );
-			},
-			'bk_booking',
-			'normal',
-			'default'
-		);
-	}
-);
+/*
+ * The box is Shootbook\WordPress\Admin\RepliesBox, its HTML is templates/admin/replies/box.php.
+ * It shows under each request and in the client card.
+ */
 
 /** The client's latest request that still exists, for the client card. */
 function bkb_replies_latest_booking( $client_id ) {
@@ -267,71 +200,3 @@ function bkb_replies_latest_booking( $client_id ) {
 	}
 	return null;
 }
-
-add_action(
-	'admin_enqueue_scripts',
-	function () {
-		$s = get_current_screen();
-		if ( $s && 'bk_booking' === $s->post_type && 'post' === $s->base ) {
-			wp_enqueue_style( 'bkb-admin', BKB_URL . 'assets/admin.css', array(), BKB_VER );
-		}
-		/* Enqueued by bkb_replies_box() where the templates are shown. */
-		wp_register_script( 'bkb-replies', BKB_URL . 'assets/replies.js', array( 'wp-i18n' ), BKB_VER, true );
-		wp_set_script_translations( 'bkb-replies', 'shootbook', BKB_DIR . 'languages' );
-	}
-);
-
-/* ---------- sending a reply by e-mail from the site ---------- */
-
-add_action(
-	'wp_ajax_bkb_send_reply',
-	function () {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( __( 'not allowed', 'shootbook' ) );
-		}
-		check_ajax_referer( 'bkb_send_reply' );
-		$p    = wp_unslash( $_POST );
-		$to   = sanitize_email( (string) ( $p['to'] ?? '' ) );
-		$text = sanitize_textarea_field( (string) ( $p['text'] ?? '' ) );
-		$cid  = (int) ( $p['client'] ?? 0 );
-		$bid  = (int) ( $p['booking'] ?? 0 );
-		if ( ! is_email( $to ) || '' === trim( $text ) ) {
-			wp_send_json_error( __( 'no address or text', 'shootbook' ) );
-		}
-		// The address must belong to this client or request, so the button cannot be used to write to anyone.
-		$known = array();
-		if ( $bid ) {
-			$known[] = strtolower( (string) get_post_meta( $bid, '_bkb_email', true ) );
-		}
-		if ( $cid && function_exists( 'bkb_crm_client' ) ) {
-			$c       = bkb_crm_client( $cid );
-			$known[] = strtolower( (string) ( $c['email'] ?? '' ) );
-		}
-		if ( ! in_array( strtolower( $to ), $known, true ) ) {
-			wp_send_json_error( __( 'the address is not the client’s address', 'shootbook' ) );
-		}
-		$ok = wp_mail( $to, bkb_site_name(), $text, array( 'Reply-To: ' . bkb_site_name() . ' <' . bkb_reply_to() . '>' ) );
-		if ( ! $ok ) {
-			wp_send_json_error( __( 'the mail server did not accept the e-mail', 'shootbook' ) );
-		}
-		if ( ! $cid && $bid ) {
-			$cid = (int) get_post_meta( $bid, '_bkb_client', true );
-		}
-		if ( $cid && function_exists( 'bkb_crm_add_event' ) ) {
-			$title = sanitize_text_field( (string) ( $p['title'] ?? '' ) );
-			bkb_crm_add_event(
-				$cid,
-				'mail',
-				/* translators: 1: reply title, 2: e-mail address */
-				( $title ? sprintf( __( 'E-mail to the client (“%1$s”) to %2$s', 'shootbook' ), $title, $to ) : sprintf( /* translators: %s: e-mail address */ __( 'E-mail to the client to %s', 'shootbook' ), $to ) ) . ":\n\n" . $text,
-				array( 'booking_id' => $bid )
-			);
-			bkb_crm_update_client( $cid, array( 'last_contact' => bkb_crm_now() ) );
-			$c = bkb_crm_client( $cid );
-			if ( $c && 'new' === $c['stage'] ) {
-				bkb_crm_set_stage( $cid, 'replied', '', $bid );
-			}
-		}
-		wp_send_json_success();
-	}
-);

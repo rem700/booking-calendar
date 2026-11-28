@@ -28,6 +28,7 @@ final class AdminProvider implements ServiceProvider {
 	public const SCREENS = array(
 		ClientsScreen::class,
 		BookingsScreen::class,
+		RepliesBox::class,
 		SettingsScreen::class,
 		InstagramScreen::class,
 		GoogleCalendarScreen::class,
@@ -52,6 +53,7 @@ final class AdminProvider implements ServiceProvider {
 			BookingsScreen::class,
 			static fn ( Container $c ) => new BookingsScreen( $c->get( View::class ), $c->get( FormActions::class ), $c->get( ChangeStatus::class ), $c->get( MoveBooking::class ) )
 		);
+		$c->set( RepliesBox::class, static fn ( Container $c ) => new RepliesBox( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( SettingsScreen::class, static fn ( Container $c ) => new SettingsScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( InstagramScreen::class, static fn ( Container $c ) => new InstagramScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( GoogleCalendarScreen::class, static fn ( Container $c ) => new GoogleCalendarScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
