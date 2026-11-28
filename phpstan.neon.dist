@@ -11,6 +11,7 @@ parameters:
 		- uninstall.php
 		- includes
 		- src
+		- templates
 		- tests/unit
 	bootstrapFiles:
 		- tests/phpstan/bootstrap.php
