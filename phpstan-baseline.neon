@@ -1,0 +1,2581 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Function bkb_details_box\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/admin.php
+
+		-
+			message: '#^Function bkb_details_box\(\) has parameter \$post with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/admin.php
+
+		-
+			message: '#^Function bkb_move_booking\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/admin.php
+
+		-
+			message: '#^Function bkb_move_booking\(\) has parameter \$date with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/admin.php
+
+		-
+			message: '#^Function bkb_move_booking\(\) has parameter \$force with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/admin.php
+
+		-
+			message: '#^Function bkb_move_booking\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/admin.php
+
+		-
+			message: '#^Function bkb_move_booking\(\) has parameter \$time with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/admin.php
+
+		-
+			message: '#^Function bkb_move_form\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/admin.php
+
+		-
+			message: '#^Function bkb_move_form\(\) has parameter \$b with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/admin.php
+
+		-
+			message: '#^Function bkb_move_form\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/admin.php
+
+		-
+			message: '#^Function bkb_settings_page\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/admin.php
+
+		-
+			message: '#^Function bkb_status_label\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/admin.php
+
+		-
+			message: '#^Function bkb_status_label\(\) has parameter \$s with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/admin.php
+
+		-
+			message: '#^Parameter \#1 \$text of function esc_attr expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: includes/admin.php
+
+		-
+			message: '#^Function bkb_admin_lang\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_block_seconds\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_block_seconds\(\) has parameter \$h with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_cfg\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_cfg\(\) has parameter \$key with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_cfg\(\) has parameter \$reset with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_cfg_reset\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_clean_amount\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_clean_amount\(\) has parameter \$v with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_clean_days\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_clean_days\(\) has parameter \$v with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_clean_id\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_clean_id\(\) has parameter \$v with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_clean_labels\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_clean_labels\(\) has parameter \$v with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_default_config\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_durations\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_find\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_find\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_find\(\) has parameter \$list with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_fmt_hours\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_fmt_hours\(\) has parameter \$h with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_fmt_hours\(\) has parameter \$t with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_fmt_minutes\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_fmt_minutes\(\) has parameter \$m with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_fmt_minutes\(\) has parameter \$t with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_hours\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_hours\(\) has parameter \$loc with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_hours\(\) has parameter \$wd with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_l\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_l\(\) has parameter \$fallback with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_l\(\) has parameter \$labels with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_l\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_langs\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_location\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_location\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_location_label\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_location_label\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_location_label\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_merge\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_merge\(\) has parameter \$def with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_merge\(\) has parameter \$val with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_notify_email\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_notify_emails\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_options_for\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_options_for\(\) has parameter \$loc with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_package\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_package\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_package_at\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_package_at\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_package_at\(\) has parameter \$loc with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_package_label\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_package_label\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_package_label\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_page_lang\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_page_lang\(\) has parameter \$forced with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_reply_to\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_sanitize_config\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_sanitize_config\(\) has parameter \$c with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_service\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_service\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_service_label\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_service_label\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_service_label\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_site_name\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_valid_duration\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_valid_duration\(\) has parameter \$h with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Parameter \#2 \$array of function array_map expects array, list\<string\>\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: includes/config.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''is_email'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/config.php
+
+		-
+			message: '#^Function bkb_at\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_at\(\) has parameter \$hours with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_busy\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_busy\(\) has parameter \$from with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_busy\(\) has parameter \$to with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_clean\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_clean\(\) has parameter \$max with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_clean\(\) has parameter \$v with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_format_price\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_format_price\(\) has parameter \$amount with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_front_config\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_front_config\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_gcal_client\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_gcal_client\(\) has parameter \$b with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_gcal_client\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_gcal_link\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_gcal_link\(\) has parameter \$b with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_gcal_text\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_gcal_text\(\) has parameter \$b with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_gcal_title\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_gcal_title\(\) has parameter \$b with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_gcal_url\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_gcal_url\(\) has parameter \$b with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_gcal_url\(\) has parameter \$details with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_gcal_url\(\) has parameter \$title with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_get\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_get\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_handle_request\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_ics_urls\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_is_free\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_is_free\(\) has parameter \$busy with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_is_free\(\) has parameter \$e with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_is_free\(\) has parameter \$loc with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_is_free\(\) has parameter \$s with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_lock\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_mail_client\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_mail_client\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_mail_client\(\) has parameter \$type with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_mail_team\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_mail_team\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_max_overlap\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_max_overlap\(\) has parameter \$list with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_month_slots\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_month_slots\(\) has parameter \$hours with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_month_slots\(\) has parameter \$loc with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_month_slots\(\) has parameter \$ym with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_price_amount\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_price_amount\(\) has parameter \$hours with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_price_amount\(\) has parameter \$opts with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_price_amount\(\) has parameter \$pack with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_price_amount\(\) has parameter \$service with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_privacy_url\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_privacy_url\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_requests_in\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_requests_in\(\) has parameter \$from with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_requests_in\(\) has parameter \$to with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_shortcode\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_shortcode\(\) has parameter \$atts with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_slang_label\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_slang_label\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_slang_label\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_style_attr\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_summary\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_summary\(\) has parameter \$b with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_summary\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_summary\(\) has parameter \$with_contact with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_summary_lines\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_summary_lines\(\) has parameter \$b with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_summary_lines\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_summary_lines\(\) has parameter \$with_contact with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Function bkb_unlock\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Offset ''guests'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\: mixed, location\: mixed, hours\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Offset ''h'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\: mixed, location\: mixed, hours\?\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Offset ''loc'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\: mixed, location\?\: mixed, hours\?\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Offset ''opts'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\?\: mixed, location\?\: mixed, hours\?\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Offset ''ph'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\: mixed, location\: mixed, hours\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Offset ''pkg'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\: '''', location\?\: mixed, hours\?\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Offset ''service'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\?\: mixed, location\?\: mixed, hours\?\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Offset ''smk'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\: mixed, location\: mixed, hours\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Offset ''vid'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\: mixed, location\: mixed, hours\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: includes/core.php
+
+		-
+			message: '#^Cannot call method setTime\(\) on DateTime\|false\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_action_url\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_action_url\(\) has parameter \$action with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_action_url\(\) has parameter \$args with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_back\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_back\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_back\(\) has parameter \$msg with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_card\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_card\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_contacts_html\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_contacts_html\(\) has parameter \$c with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_event_label\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_event_label\(\) has parameter \$type with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_manual_sources\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_new_form\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_new_form\(\) has parameter \$client_id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_notice\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_page\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_report_page\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_stage_badge\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_stage_badge\(\) has parameter \$s with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Parameter \#1 \$text of function esc_attr expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Parameter \#2 \$array of function array_map expects array, list\<string\>\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/crm-admin.php
+
+		-
+			message: '#^Function bkb_crm_add_event\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_add_event\(\) has parameter \$body with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_add_event\(\) has parameter \$client_id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_add_event\(\) has parameter \$extra with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_add_event\(\) has parameter \$type with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_client\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_client\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_client_by_email\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_client_by_email\(\) has parameter \$email with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_client_by_instagram\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_client_by_instagram\(\) has parameter \$handle with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_client_url\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_client_url\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_digest_data\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_digest_text\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_digest_text\(\) has parameter \$d with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_events\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_events\(\) has parameter \$client_id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_from_booking\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_from_booking\(\) has parameter \$backfill with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_from_booking\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_ig_handle\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_ig_handle\(\) has parameter \$v with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_install\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_now\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_set_stage\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_set_stage\(\) has parameter \$booking_id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_set_stage\(\) has parameter \$client_id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_set_stage\(\) has parameter \$reason with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_set_stage\(\) has parameter \$stage with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_src_clean\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_src_clean\(\) has parameter \$raw with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_src_label\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_src_label\(\) has parameter \$src with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_stage_label\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_stage_label\(\) has parameter \$s with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_stages\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_table\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_table\(\) has parameter \$name with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_time\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_time\(\) has parameter \$fmt with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_time\(\) has parameter \$utc with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_update_client\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_update_client\(\) has parameter \$data with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_crm_update_client\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Parameter \#1 \$string of function strtolower expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Parameter \#2 \$timestamp of function wp_date expects int\|null, int\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/crm.php
+
+		-
+			message: '#^Function bkb_embed_page\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/embed-admin.php
+
+		-
+			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 2
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_color\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_color\(\) has parameter \$v with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_font\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_font\(\) has parameter \$v with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_get\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_google_fonts\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_google_fonts\(\) has parameter \$fonts with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_origin\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_origin\(\) has parameter \$url with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_origins\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_save\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_save\(\) has parameter \$sites with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_script_url\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_embed_url\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Offset ''scheme'' might not exist on array\{scheme\?\: string, host\: non\-falsy\-string, port\?\: int\<0, 65535\>, user\?\: string, pass\?\: string, path\?\: string, query\?\: string, fragment\?\: string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/embed.php
+
+		-
+			message: '#^Function bkb_gcal_check\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal-admin.php
+
+		-
+			message: '#^Function bkb_gcal_check\(\) has parameter \$action with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal-admin.php
+
+		-
+			message: '#^Function bkb_gcal_connected_box\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal-admin.php
+
+		-
+			message: '#^Function bkb_gcal_connected_box\(\) has parameter \$o with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal-admin.php
+
+		-
+			message: '#^Function bkb_gcal_page\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal-admin.php
+
+		-
+			message: '#^Function bkb_gcal_post_url\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal-admin.php
+
+		-
+			message: '#^Function bkb_gcal_post_url\(\) has parameter \$action with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal-admin.php
+
+		-
+			message: '#^Function bkb_gcal_request_line\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal-admin.php
+
+		-
+			message: '#^Function bkb_gcal_request_line\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal-admin.php
+
+		-
+			message: '#^Function bkb_gcal_setup_box\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal-admin.php
+
+		-
+			message: '#^Function bkb_gcal_setup_box\(\) has parameter \$o with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal-admin.php
+
+		-
+			message: '#^Function bkb_gcal_auth_url\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_back\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_back\(\) has parameter \$err with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_back\(\) has parameter \$msg with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_busy\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_busy\(\) has parameter \$from with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_busy\(\) has parameter \$to with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_busy_flush\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_cal_path\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_cal_path\(\) has parameter \$cal with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_calendars\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_call\(\) has parameter \$body with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_call\(\) has parameter \$query with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_call\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_connected\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_dirty_ids\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_dirty_ids\(\) has parameter \$limit with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_disconnect\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_event_body\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_event_body\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_failed\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_failed\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_flush_queue\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_get\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_get\(\) has parameter \$key with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_mark_all\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_meta_changed\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_meta_changed\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_meta_changed\(\) has parameter \$key with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_meta_changed\(\) has parameter \$mid with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_oauth\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_oauth\(\) has parameter \$args with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_push\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_push_dirty\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_push_dirty\(\) has parameter \$limit with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_queue\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_queue\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_redirect_uri\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_set\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_set\(\) has parameter \$data with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_token\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_use_calendar\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_use_calendar\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_use_calendar\(\) has parameter \$name with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_wants\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_gcal_wants\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Parameter \#2 \$args of function wp_remote_request expects array\{method\?\: string, timeout\?\: float, redirection\?\: int, httpversion\?\: string, user\-agent\?\: string, reject_unsafe_urls\?\: bool, blocking\?\: bool, headers\?\: array\|string, \.\.\.\}, array\{method\: string, timeout\: 15, headers\: array\{Authorization\: non\-falsy\-string, Content\-Type\?\: ''application/json''\}, body\?\: non\-empty\-string\|false\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/gcal.php
+
+		-
+			message: '#^Function bkb_client_ics_cleanup\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_client_ics_cleanup\(\) has parameter \$file with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_client_ics_file\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_client_ics_file\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_client_ics_file\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_client_ics_file\(\) has parameter \$type with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_feed_ics\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_feed_key\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_feed_key\(\) has parameter \$renew with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_feed_url\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_calendar\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_calendar\(\) has parameter \$events with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_calendar\(\) has parameter \$method with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_calendar\(\) has parameter \$name with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_escape\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_escape\(\) has parameter \$s with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_event\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_event\(\) has parameter \$b with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_fold\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_fold\(\) has parameter \$line with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_is_own_uid\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_is_own_uid\(\) has parameter \$uid with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_uid\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_uid\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_is_own_event\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_is_own_event\(\) has parameter \$uid with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics-out.php
+
+		-
+			message: '#^Function bkb_ics_busy\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_busy\(\) has parameter \$from with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_busy\(\) has parameter \$ics with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_busy\(\) has parameter \$to with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_duration\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_duration\(\) has parameter \$d with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_expand\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_expand\(\) has parameter \$rrule with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_expand\(\) has parameter \$start with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_expand\(\) has parameter \$tz with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_expand\(\) has parameter \$until_ts with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_fetch\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_fetch\(\) has parameter \$url with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_parse_dt\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_parse_dt\(\) has parameter \$params with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_parse_dt\(\) has parameter \$tz_default with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ics_parse_dt\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Parameter \#2 \$string of function explode expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/ics.php
+
+		-
+			message: '#^Function bkb_ig_back\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram-admin.php
+
+		-
+			message: '#^Function bkb_ig_back\(\) has parameter \$args with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram-admin.php
+
+		-
+			message: '#^Function bkb_ig_enqueue\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram-admin.php
+
+		-
+			message: '#^Function bkb_ig_page\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram-admin.php
+
+		-
+			message: '#^Function bkb_ig_api\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_call\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_call\(\) has parameter \$args with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_client_for\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_client_for\(\) has parameter \$igsid with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_client_for\(\) has parameter \$is_new with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_connect\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_connect\(\) has parameter \$secret with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_connect\(\) has parameter \$token with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_connected\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_get\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_get\(\) has parameter \$key with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_hook\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_hook_verify\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_install\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_notify\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_notify\(\) has parameter \$client_id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_notify\(\) has parameter \$text with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_person\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_person\(\) has parameter \$igsid with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_person_by_client\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_person_by_client\(\) has parameter \$client_id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_refresh_token\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_save\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_send\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_send\(\) has parameter \$client_id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_send\(\) has parameter \$text with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_set\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_set\(\) has parameter \$data with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_sync\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_table\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_table\(\) has parameter \$name with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_text\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_text\(\) has parameter \$msg with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_webhook_url\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_window\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Function bkb_ig_window\(\) has parameter \$person with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Parameter \#2 \$args of function wp_remote_post expects array\{method\?\: string, timeout\?\: float, redirection\?\: int, httpversion\?\: string, user\-agent\?\: string, reject_unsafe_urls\?\: bool, blocking\?\: bool, headers\?\: array\|string, \.\.\.\}, array\{timeout\: 15, headers\: array\{Authorization\: non\-falsy\-string, Content\-Type\: ''application/json''\}, body\: non\-empty\-string\|false\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Parameter \#5 \$time of function bkb_ig_save expects int, int\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/instagram.php
+
+		-
+			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_default_replies\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_replies\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_replies_admin_lang\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_replies_box\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_replies_box\(\) has parameter \$b with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_replies_box\(\) has parameter \$client with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_replies_latest_booking\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_replies_latest_booking\(\) has parameter \$client_id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_reply_client_lang\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_reply_client_lang\(\) has parameter \$b with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_reply_client_lang\(\) has parameter \$client with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_reply_fill\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_reply_fill\(\) has parameter \$tpl with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_reply_fill\(\) has parameter \$v with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_reply_vars\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_reply_vars\(\) has parameter \$b with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_reply_vars\(\) has parameter \$client with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_reply_vars\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/replies.php
+
+		-
+			message: '#^Function bkb_calendar_words\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/texts.php
+
+		-
+			message: '#^Function bkb_calendar_words\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/texts.php
+
+		-
+			message: '#^Function bkb_default_texts\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/texts.php
+
+		-
+			message: '#^Function bkb_default_texts\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/texts.php
+
+		-
+			message: '#^Function bkb_fill\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/texts.php
+
+		-
+			message: '#^Function bkb_fill\(\) has parameter \$tpl with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/texts.php
+
+		-
+			message: '#^Function bkb_fill\(\) has parameter \$vars with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/texts.php
+
+		-
+			message: '#^Function bkb_known_langs\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/texts.php
+
+		-
+			message: '#^Function bkb_lang_names\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/texts.php
+
+		-
+			message: '#^Function bkb_t\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: includes/texts.php
+
+		-
+			message: '#^Function bkb_t\(\) has parameter \$lang with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: includes/texts.php

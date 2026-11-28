@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<ruleset name="Shootbook">
+	<description>Coding standard for Shootbook: WordPress Coding Standards and PHP 8.1 compatibility.</description>
+
+	<file>bk-booking.php</file>
+	<file>uninstall.php</file>
+	<!-- includes/ holds the code from before 3.0. It moves to src/ step by step and meets the standard there. -->
+	<file>src</file>
+	<file>tests/unit</file>
+
+	<arg name="extensions" value="php"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+	<arg name="parallel" value="8"/>
+
+	<config name="testVersion" value="8.1-"/>
+	<config name="minimum_wp_version" value="6.0"/>
+
+	<rule ref="PHPCompatibilityWP"/>
+	<rule ref="WordPress">
+		<!-- Class files follow PSR-4 names (src/Booking/Booking.php), not class-booking.php. -->
+		<exclude name="WordPress.Files.FileName"/>
+	</rule>
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="shootbook"/>
+			</property>
+		</properties>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="Shootbook"/>
+				<element value="shootbook"/>
+			</property>
+		</properties>
+		<!--
+		The bkb_ prefix of the public hooks, options, constants and functions is older than the standard's
+		four-letter minimum and is part of the plugin's contract, so it stays in the files that define them.
+		New code lives in the Shootbook namespace.
+		-->
+		<exclude-pattern>bk-booking\.php</exclude-pattern>
+		<exclude-pattern>uninstall\.php</exclude-pattern>
+	</rule>
+
+	<!-- A test's name says what it checks. -->
+	<rule ref="Squiz.Commenting.FunctionComment.Missing">
+		<exclude-pattern>tests/unit/*</exclude-pattern>
+	</rule>
+</ruleset>
