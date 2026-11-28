@@ -164,6 +164,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
 WordPress 6.0 or newer, PHP 8.1 or newer.
 
+## Development
+
+The code from 3.0 on lives in `src/` under the `Shootbook` namespace (PSR-4). The older code in `includes/` moves there step by step; its `bkb_*` functions and hooks stay as they are.
+
+- `bk-booking.php` loads `src/autoload.php` and starts `Shootbook\Plugin`. The plugin needs no Composer on the site.
+- `Shootbook\Core\Container` keeps the services; each module is a `ServiceProvider` that adds its services in `register()` and its WordPress hooks in `boot()`.
+
+Tools for development come from Composer:
+
+```sh
+composer install
+composer lint      # WordPress Coding Standards and PHP 8.1 compatibility (phpcs.xml.dist)
+composer analyse   # PHPStan level 8; phpstan-baseline.neon lists what the code in includes/ has today
+composer test      # unit tests in tests/unit, no WordPress needed
+```
+
+Browser tests: see [tests/README.md](tests/README.md). GitHub Actions runs all of them on every pull request.
+
 ## License
 
 GPL-2.0-or-later. See [LICENSE](LICENSE).

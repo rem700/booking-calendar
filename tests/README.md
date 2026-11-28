@@ -1,10 +1,19 @@
 # Tests
 
+## Unit tests
+
+`composer test` runs the tests in `tests/unit`. They check the plugin's classes in `src/` without WordPress and take a second.
+
+## Browser tests
+
 End-to-end tests run against a throwaway local WordPress with this plugin installed. They wipe all requests and clients on that site, so never point them at a real site.
 
-## What you need
+### What you need
+
+`tests/e2e/setup-wp.sh /tmp/wp http://127.0.0.1:8080` does all of this except the web server: it takes WordPress from Composer, links this folder, adds the must-use plugins below and installs the site (database from `DB_NAME`, `DB_USER`, `DB_PASS`, `DB_HOST`, password from `WP_ADMIN_PASS`). By hand:
 
 - WordPress with this folder linked or copied to `wp-content/plugins/bk-booking` and pretty permalinks on
+- The site's time zone Europe/Budapest (the tests give event times in it) and `WP_DEBUG_LOG` on (one test reads the log)
 - A web server for it that can answer several requests at once (the calendar feed test loads a file from the same site), for example `PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8080` in the WordPress folder
 - Node.js 18 or newer and Playwright with Chromium (`npm i -g playwright && npx playwright install chromium`)
 - A must-use plugin that writes e-mails to a file instead of sending them:
@@ -24,7 +33,7 @@ add_filter( 'pre_wp_mail', function ( $null, $atts ) {
 - For the Google Calendar tests, copy `tests/e2e/mock-google.php` to `wp-content/mu-plugins/`. It answers Google sign-in and Calendar API calls with test data.
 - For the Instagram tests, copy `tests/e2e/mock-instagram.php` to `wp-content/mu-plugins/`. It answers calls to the Instagram API with test data, so nothing goes to Instagram.
 
-## Running
+### Running
 
 ```sh
 WP_URL=http://127.0.0.1:8080 \
