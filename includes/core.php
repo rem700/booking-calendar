@@ -35,30 +35,9 @@ add_action(
 	}
 );
 
+/** Waiting and confirmed requests from a day before $from to $to, as busy intervals array( start, end, 'loc' => location ). */
 function bkb_requests_in( $from, $to ) {
-	$q   = get_posts(
-		array(
-			'post_type'      => 'bk_booking',
-			'post_status'    => 'any',
-			'posts_per_page' => 500,
-			'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-				array( 'key' => '_bkb_status', 'value' => array( 'pending', 'confirmed' ), 'compare' => 'IN' ),
-				array( 'key' => '_bkb_start', 'value' => array( $from - 86400, $to ), 'compare' => 'BETWEEN', 'type' => 'NUMERIC' ),
-			),
-			'fields'         => 'ids',
-			'lang'           => '',
-		)
-	);
-	$out = array();
-	foreach ( $q as $id ) {
-		$loc = (string) get_post_meta( $id, '_bkb_location', true );
-		if ( '' === $loc ) {
-			$loc = (string) get_post_meta( $id, '_bkb_loc', true ); // Saved by version 1.
-		}
-		/* [start, end] like any busy interval; 'loc' marks it as a request in that location. */
-		$out[] = array( (int) get_post_meta( $id, '_bkb_start', true ), (int) get_post_meta( $id, '_bkb_end', true ), 'loc' => $loc );
-	}
-	return $out;
+	return bkb_service_of( Shootbook\Booking\BookingRepository::class )->busy_between( (int) $from, (int) $to );
 }
 
 /* ---------- availability ---------- */
@@ -85,23 +64,12 @@ function bkb_busy( $from, $to ) {
  * requests in $loc count (and requests without a location), up to the location's capacity.
  */
 function bkb_is_free( $s, $e, $busy, $loc = '' ) {
-	$own = '' !== (string) $loc && bkb_schedule()->parallel ? bkb_location_obj( (string) $loc ) : null;
-	return Shootbook\Schedule\Availability::is_free( (int) $s, (int) $e, bkb_intervals( $busy ), $own );
-}
-
-/**
- * Busy intervals in the array form of the bkb_busy filter as objects.
- *
- * @param array<array<int|string, mixed>> $busy array( start, end, 'loc' => id ) items.
- * @return list<Shootbook\Schedule\Interval>
- */
-function bkb_intervals( $busy ) {
-	return array_values( array_map( array( Shootbook\Schedule\Interval::class, 'from_array' ), (array) $busy ) );
+	return bkb_service_of( Shootbook\Schedule\Slots::class )->is_free( (int) $s, (int) $e, array_values( (array) $busy ), (string) $loc );
 }
 
 /** The largest number of intervals that overlap at one moment. */
 function bkb_max_overlap( $list ) {
-	return Shootbook\Schedule\Availability::max_overlap( bkb_intervals( $list ) );
+	return Shootbook\Schedule\Availability::max_overlap( Shootbook\Schedule\Slots::intervals( array_values( (array) $list ) ) );
 }
 
 function bkb_at( DateTime $d, $hours ) {
@@ -110,8 +78,7 @@ function bkb_at( DateTime $d, $hours ) {
 
 /** Free start times for a month: array( 'Y-m-d' => array( 'H:i', … ) ). */
 function bkb_month_slots( $ym, $hours, $loc = '' ) {
-	$finder = new Shootbook\Schedule\SlotFinder( bkb_schedule(), wp_timezone() );
-	return $finder->month( (string) $ym, (float) $hours, bkb_location_obj( (string) $loc ), fn( $from, $to ) => bkb_intervals( bkb_busy( $from, $to ) ), time() );
+	return bkb_service_of( Shootbook\Schedule\Slots::class )->month( (string) $ym, (float) $hours, (string) $loc );
 }
 
 /* ---------- price ---------- */
@@ -137,203 +104,30 @@ function bkb_format_price( $amount ) {
 	return ! empty( $p['before'] ) ? $cur . "\u{00A0}" . $num : $num . "\u{00A0}" . $cur;
 }
 
-/* ---------- REST ---------- */
-
-add_action(
-	'rest_api_init',
-	function () {
-		register_rest_route(
-			'bk-booking/v1',
-			'/slots',
-			array(
-				'methods'             => 'GET',
-				'permission_callback' => '__return_true',
-				'callback'            => function ( WP_REST_Request $r ) {
-					$ym = (string) $r->get_param( 'month' );
-					if ( ! preg_match( '/^\d{4}-\d{2}$/', $ym ) ) {
-						return new WP_Error( 'bad', 'month', array( 'status' => 400 ) );
-					}
-					$loc = (string) $r->get_param( 'loc' );
-					$loc = bkb_location( $loc ) ? $loc : '';
-					$pk  = bkb_package_at( (string) $r->get_param( 'pack' ), $loc );
-					$h   = $pk ? (float) $pk['hours'] : bkb_valid_duration( $r->get_param( 'h' ) );
-					$h   = null === $h ? bkb_durations()[0] : $h;
-					$res = rest_ensure_response( array( 'slots' => (object) bkb_month_slots( $ym, $h, $loc ) ) );
-					$res->header( 'Cache-Control', 'no-store' );
-					return $res;
-				},
-			)
-		);
-		register_rest_route(
-			'bk-booking/v1',
-			'/request',
-			array(
-				'methods'             => 'POST',
-				'permission_callback' => '__return_true',
-				'callback'            => 'bkb_handle_request',
-			)
-		);
-	}
-);
+/* ---------- sending a request (REST routes: Shootbook\\Http) ---------- */
 
 /** A database lock shared by all PHP processes of the site; waits up to 10 seconds. */
 function bkb_lock() {
-	global $wpdb;
-	return '1' === (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $wpdb->prefix . 'bkb_request' ) );
+	return bkb_service_of( Shootbook\Booking\Lock::class )->acquire();
 }
 
 function bkb_unlock() {
-	global $wpdb;
-	$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $wpdb->prefix . 'bkb_request' ) );
+	bkb_service_of( Shootbook\Booking\Lock::class )->release();
 }
 
 function bkb_clean( $v, $max = 200 ) {
 	return mb_substr( trim( sanitize_text_field( (string) $v ) ), 0, $max );
 }
 
+/** POST /bk-booking/v1/request. */
 function bkb_handle_request( WP_REST_Request $r ) {
-	$p = $r->get_json_params();
-	if ( ! is_array( $p ) ) {
-		return new WP_Error( 'bad', 'bad', array( 'status' => 400 ) );
-	}
-	// Spam traps: the hidden field must stay empty; the form must be open at least 4 seconds.
-	if ( ! empty( $p['website'] ) || (int) ( $p['el'] ?? 0 ) < 4000 ) {
-		return new WP_Error( 'spam', 'spam', array( 'status' => 400 ) );
-	}
-	$lang   = in_array( $p['ui'] ?? '', bkb_langs(), true ) ? $p['ui'] : bkb_langs()[0];
-	$fields = (array) bkb_cfg( 'fields' );
-	$svc    = (string) ( $p['service'] ?? '' );
-	$loc    = (string) ( $p['location'] ?? '' );
-	$hours  = bkb_valid_duration( $p['hours'] ?? 0 );
-	$err    = false;
-	if ( bkb_cfg( 'services' ) && ! bkb_service( $svc ) ) {
-		$err = true;
-	}
-	if ( bkb_cfg( 'locations' ) && ! bkb_location( $loc ) ) {
-		$err = true;
-	}
-	if ( ! bkb_cfg( 'services' ) ) {
-		$svc = '';
-	}
-	if ( ! bkb_cfg( 'locations' ) ) {
-		$loc = '';
-	}
-	// A package sets the length itself.
-	$pack = (string) ( $p['pack'] ?? '' );
-	if ( '' !== $pack ) {
-		$pk    = bkb_package_at( $pack, $loc );
-		$hours = $pk ? (float) $pk['hours'] : null;
-		$pack  = $pk ? (string) $pk['id'] : '';
-	}
-	$opts = array();
-	foreach ( bkb_options_for( $loc ) as $o ) {
-		$v = (string) ( $p['opts'][ $o['id'] ] ?? '' );
-		if ( 'choice' === $o['type'] ) {
-			$ids = array_column( (array) $o['choices'], 'id' );
-			$v   = in_array( $v, $ids, true ) ? $v : ( in_array( $o['default'], $ids, true ) ? $o['default'] : ( $ids[0] ?? '' ) );
-		} else {
-			$v = '1' === $v ? '1' : '0';
-		}
-		$opts[ $o['id'] ] = $v;
-	}
-	$slangs = array_column( (array) ( $fields['slang']['choices'] ?? array() ), 'id' );
-	$d      = array(
-		'date'     => (string) ( $p['date'] ?? '' ),
-		'time'     => (string) ( $p['time'] ?? '' ),
-		'service'  => $svc,
-		'location' => $loc,
-		'hours'    => $hours,
-		'pack'     => $pack,
-		'opts'     => $opts,
-		'price'    => bkb_clean( $p['price'] ?? '', 60 ),
-		'name'     => bkb_clean( $p['name'] ?? '', 100 ),
-		'email'    => sanitize_email( (string) ( $p['email'] ?? '' ) ),
-		'phone'    => ! empty( $fields['phone']['on'] ) ? bkb_clean( $p['phone'] ?? '', 100 ) : '',
-		'details'  => ! empty( $fields['details']['on'] ) ? mb_substr( sanitize_textarea_field( (string) ( $p['details'] ?? '' ) ), 0, 1000 ) : '',
-		'slang'    => ( ! empty( $fields['slang']['on'] ) && in_array( $p['slang'] ?? '', $slangs, true ) ) ? $p['slang'] : '',
-		'msg'      => ! empty( $fields['message']['on'] ) ? mb_substr( sanitize_textarea_field( (string) ( $p['msg'] ?? '' ) ), 0, 1500 ) : '',
-		'ui'       => $lang,
-		'page'     => wp_validate_redirect( esc_url_raw( (string) ( $p['page'] ?? '' ) ), home_url( '/' ) ),
-		'consent'  => ! empty( $p['consent'] ),
-	);
-	$need_details = ! empty( $fields['details']['on'] ) && ! empty( $fields['details']['required'] );
-	if ( $err || null === $hours || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d['date'] ) || ! preg_match( '/^\d{2}:\d{2}$/', $d['time'] ) || '' === $d['name'] || ! is_email( $d['email'] ) || ( $need_details && '' === trim( $d['details'] ) ) || ! $d['consent'] ) {
-		return new WP_Error( 'fields', 'fields', array( 'status' => 422 ) );
-	}
-	$tz    = wp_timezone();
-	$start = DateTime::createFromFormat( 'Y-m-d H:i', $d['date'] . ' ' . $d['time'], $tz );
-	if ( ! $start ) {
-		return new WP_Error( 'fields', 'fields', array( 'status' => 422 ) );
-	}
-	$s = $start->getTimestamp();
-	// One request at a time from the check to the save, so two visitors cannot take the same time together.
-	if ( ! bkb_lock() ) {
-		return new WP_Error( 'busy', 'busy', array( 'status' => 503 ) );
-	}
-	// The chosen time must still be offered.
-	$month = bkb_month_slots( $start->format( 'Y-m' ), $hours, $loc );
-	if ( empty( $month[ $d['date'] ] ) || ! in_array( $d['time'], $month[ $d['date'] ], true ) ) {
-		bkb_unlock();
-		return new WP_Error( 'taken', 'taken', array( 'status' => 409 ) );
-	}
-	// A price from the settings is worked out here, not taken from the browser.
-	$amount = bkb_price_amount( $d['service'], $d['hours'], $d['opts'], $d['pack'] );
-	if ( null !== $amount ) {
-		$d['price'] = bkb_format_price( (float) $amount );
-	}
-	$d = apply_filters( 'bkb_request_data', $d, $p );
-
-	$id = wp_insert_post(
-		array(
-			'post_type'   => 'bk_booking',
-			'post_status' => 'publish',
-			'post_title'  => trim( sprintf( '%s %s — %s — %s', $d['date'], $d['time'], $svc ? bkb_service_label( $svc, 'en' ) : bkb_site_name(), $d['name'] ) ),
-		),
-		true
-	);
-	if ( is_wp_error( $id ) ) {
-		bkb_unlock();
-		return new WP_Error( 'save', 'save', array( 'status' => 500 ) );
-	}
-	foreach ( $d as $k => $v ) {
-		update_post_meta( $id, '_bkb_' . $k, $v );
-	}
-	update_post_meta( $id, '_bkb_start', $s );
-	update_post_meta( $id, '_bkb_end', $s + bkb_block_seconds( $hours ) );
-	update_post_meta( $id, '_bkb_status', 'pending' );
-	bkb_unlock();
-
-	bkb_mail_team( $id );
-	bkb_mail_client( $id, 'ack' );
-	do_action( 'bkb_request_saved', $id, bkb_get( $id ) );
-
-	return rest_ensure_response( array( 'ok' => true ) );
+	return bkb_service_of( Shootbook\Http\RequestController::class )->handle( $r );
 }
 
 /* ---------- a request as an array (also reads requests saved by version 1) ---------- */
 
 function bkb_get( $id ) {
-	$keys = array( 'date', 'time', 'service', 'location', 'hours', 'pack', 'opts', 'price', 'name', 'email', 'phone', 'details', 'slang', 'msg', 'ui', 'page', 'start', 'end', 'status', 'pkg', 'loc', 'h', 'ph', 'smk', 'vid', 'guests' );
-	$o    = array( 'id' => $id );
-	foreach ( $keys as $k ) {
-		$o[ $k ] = get_post_meta( $id, '_bkb_' . $k, true );
-	}
-	if ( '' === $o['service'] && '' !== $o['pkg'] ) {
-		$o['service']  = $o['pkg'];
-		$o['location'] = $o['loc'];
-		$o['hours']    = $o['h'];
-		$o['details']  = $o['guests'];
-		$o['opts']     = array_filter(
-			array(
-				'ph'  => $o['ph'],
-				'smk' => $o['smk'] ? '1' : '0',
-				'vid' => $o['vid'] ? '1' : '0',
-			),
-			fn( $v ) => '' !== $v
-		);
-	}
-	$o['opts'] = is_array( $o['opts'] ) ? $o['opts'] : array();
-	return $o;
+	return bkb_service_of( Shootbook\Booking\BookingRepository::class )->get( (int) $id );
 }
 
 /** Lines describing the booking, in a language: array( array( label, value ), … ). */

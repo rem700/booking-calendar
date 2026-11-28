@@ -931,60 +931,6 @@ parameters:
 			path: includes/core.php
 
 		-
-			message: '#^Offset ''guests'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\: mixed, location\: mixed, hours\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: includes/core.php
-
-		-
-			message: '#^Offset ''h'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\: mixed, location\: mixed, hours\?\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: includes/core.php
-
-		-
-			message: '#^Offset ''loc'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\: mixed, location\?\: mixed, hours\?\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: includes/core.php
-
-		-
-			message: '#^Offset ''opts'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\?\: mixed, location\?\: mixed, hours\?\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: includes/core.php
-
-		-
-			message: '#^Offset ''ph'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\: mixed, location\: mixed, hours\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: includes/core.php
-
-		-
-			message: '#^Offset ''pkg'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\: '''', location\?\: mixed, hours\?\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: includes/core.php
-
-		-
-			message: '#^Offset ''service'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\?\: mixed, location\?\: mixed, hours\?\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: includes/core.php
-
-		-
-			message: '#^Offset ''smk'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\: mixed, location\: mixed, hours\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: includes/core.php
-
-		-
-			message: '#^Offset ''vid'' might not exist on array\{id\: mixed, date\?\: mixed, time\?\: mixed, service\: mixed, location\: mixed, hours\: mixed, pack\?\: mixed, opts\?\: mixed, \.\.\.\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: includes/core.php
-
-		-
 			message: '#^Cannot call method setTime\(\) on DateTime\|false\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -2579,3 +2525,9 @@ parameters:
 			identifier: missingType.parameter
 			count: 1
 			path: includes/texts.php
+
+		-
+			message: '#^Offset int\|null might not exist on array\<int, array\<string, mixed\>\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: tests/unit/Booking/SubmitBookingTest.php

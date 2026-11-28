@@ -1,0 +1,260 @@
+<?php
+/**
+ * Test doubles of the plugin's ports.
+ *
+ * @package Shootbook
+ */
+
+declare(strict_types=1);
+
+namespace Shootbook\Tests\Fakes;
+
+use DateTimeZone;
+use Shootbook\Booking\BookingRepository;
+use Shootbook\Booking\BookingStatus;
+use Shootbook\Booking\Lock;
+use Shootbook\Booking\Notifier;
+use Shootbook\Core\Clock;
+use Shootbook\Core\Hooks;
+use Shootbook\Core\Settings;
+use Shootbook\Pricing\MoneyFormat;
+use Shootbook\Schedule\BusyTimes;
+
+/**
+ * Settings from an array.
+ */
+final class ArraySettings implements Settings {
+
+	/**
+	 * Makes the settings.
+	 *
+	 * @param array<string, mixed> $cfg All settings.
+	 */
+	public function __construct( public array $cfg ) {
+	}
+
+	public function get( string $key ): mixed {
+		return $this->cfg[ $key ] ?? null;
+	}
+
+	public function all(): array {
+		return $this->cfg;
+	}
+
+	public function location( string $id ): ?array {
+		foreach ( (array) ( $this->cfg['locations'] ?? array() ) as $l ) {
+			if ( (string) $l['id'] === $id && '' !== $id ) {
+				return $l;
+			}
+		}
+		return null;
+	}
+}
+
+/**
+ * Hooks that record what ran; filters can be set per name.
+ */
+final class RecordingHooks implements Hooks {
+
+	/**
+	 * Actions that ran: array( name, args ).
+	 *
+	 * @var list<array{0: string, 1: array<mixed>}>
+	 */
+	public array $actions = array();
+
+	/**
+	 * Filters by name.
+	 *
+	 * @var array<string, callable>
+	 */
+	public array $filters = array();
+
+	public function filter( string $name, mixed $value, mixed ...$args ): mixed {
+		return isset( $this->filters[ $name ] ) ? ( $this->filters[ $name ] )( $value, ...$args ) : $value;
+	}
+
+	public function action( string $name, mixed ...$args ): void {
+		$this->actions[] = array( $name, $args );
+	}
+
+	/**
+	 * Names of the actions that ran.
+	 *
+	 * @return list<string>
+	 */
+	public function action_names(): array {
+		return array_map( static fn ( array $a ) => $a[0], $this->actions );
+	}
+}
+
+/**
+ * A clock that stands still.
+ */
+final class FixedClock implements Clock {
+
+	/**
+	 * Makes the clock.
+	 *
+	 * @param int    $now Unix time.
+	 * @param string $tz  Time zone.
+	 */
+	public function __construct( public int $now, private readonly string $tz = 'Europe/Budapest' ) {
+	}
+
+	public function now(): int {
+		return $this->now;
+	}
+
+	public function timezone(): DateTimeZone {
+		return new DateTimeZone( $this->tz );
+	}
+}
+
+/**
+ * Requests kept in memory; busy time is the requests that take time plus extra intervals.
+ */
+final class InMemoryBookings implements BookingRepository, BusyTimes {
+
+	/**
+	 * Requests by id.
+	 *
+	 * @var array<int, array<string, mixed>>
+	 */
+	public array $rows = array();
+
+	/**
+	 * Busy time from outside (calendar events).
+	 *
+	 * @var list<array<int|string, mixed>>
+	 */
+	public array $events = array();
+
+	public bool $fail = false;
+
+	private int $next = 100;
+
+	public function get( int $id ): array {
+		return $this->rows[ $id ] ?? array(
+			'id'       => $id,
+			'start'    => '',
+			'end'      => '',
+			'location' => '',
+		);
+	}
+
+	public function busy_between( int $from, int $to ): array {
+		$out = array();
+		foreach ( $this->rows as $r ) {
+			if ( in_array( $r['status'], array( 'pending', 'confirmed' ), true ) && $r['start'] >= $from - 86400 && $r['start'] <= $to ) {
+				$out[] = array(
+					$r['start'],
+					$r['end'],
+					'loc' => $r['location'],
+				);
+			}
+		}
+		return $out;
+	}
+
+	public function between( int $from, int $to ): array {
+		return array_merge( $this->events, $this->busy_between( $from, $to ) );
+	}
+
+	public function create( array $data, int $start, int $end, string $service ): ?int {
+		if ( $this->fail ) {
+			return null;
+		}
+		$id                = $this->next++;
+		$this->rows[ $id ] = array_merge(
+			$data,
+			array(
+				'id'     => $id,
+				'start'  => $start,
+				'end'    => $end,
+				'status' => 'pending',
+				'title'  => $data['date'] . ' ' . $data['time'] . ' — ' . $service,
+			)
+		);
+		return $id;
+	}
+
+	public function set_status( int $id, BookingStatus $status ): void {
+		$this->rows[ $id ]['status'] = $status->value;
+	}
+
+	public function reschedule( int $id, string $date, string $time, int $start, int $end ): void {
+		$this->rows[ $id ] = array_merge(
+			$this->rows[ $id ],
+			array(
+				'date'  => $date,
+				'time'  => $time,
+				'start' => $start,
+				'end'   => $end,
+			)
+		);
+	}
+}
+
+/**
+ * A lock that can be made to refuse; counts how often it is held.
+ */
+final class FakeLock implements Lock {
+
+	public bool $refuse = false;
+
+	public int $held = 0;
+
+	public int $released = 0;
+
+	public function acquire(): bool {
+		if ( $this->refuse ) {
+			return false;
+		}
+		++$this->held;
+		return true;
+	}
+
+	public function release(): void {
+		++$this->released;
+	}
+}
+
+/**
+ * E-mails that are only recorded.
+ */
+final class RecordingNotifier implements Notifier {
+
+	/**
+	 * What was sent: 'new 101', 'confirmed 101'…
+	 *
+	 * @var list<string>
+	 */
+	public array $sent = array();
+
+	/**
+	 * What status_changed() answers.
+	 *
+	 * @var bool|null
+	 */
+	public ?bool $answer = true;
+
+	public function new_request( int $id ): void {
+		$this->sent[] = 'new ' . $id;
+	}
+
+	public function status_changed( int $id, BookingStatus $status ): ?bool {
+		$this->sent[] = $status->value . ' ' . $id;
+		return $this->answer;
+	}
+}
+
+/**
+ * Amounts as "€ 12.5".
+ */
+final class PlainMoney implements MoneyFormat {
+
+	public function format( float $amount ): string {
+		return '€ ' . $amount;
+	}
+}
