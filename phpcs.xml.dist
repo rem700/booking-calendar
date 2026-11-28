@@ -20,6 +20,8 @@
 	<rule ref="WordPress">
 		<!-- Class files follow PSR-4 names (src/Booking/Booking.php), not class-booking.php. -->
 		<exclude name="WordPress.Files.FileName"/>
+		<!-- Doc types are PHPStan types (list<Interval>, non-empty-list<float>); PHPStan checks them. -->
+		<exclude name="Squiz.Commenting.FunctionComment.IncorrectTypeHint"/>
 	</rule>
 	<rule ref="WordPress.WP.I18n">
 		<properties>
@@ -46,6 +48,9 @@
 
 	<!-- A test's name says what it checks. -->
 	<rule ref="Squiz.Commenting.FunctionComment.Missing">
+		<exclude-pattern>tests/unit/*</exclude-pattern>
+	</rule>
+	<rule ref="Squiz.Commenting.VariableComment.Missing">
 		<exclude-pattern>tests/unit/*</exclude-pattern>
 	</rule>
 </ruleset>
