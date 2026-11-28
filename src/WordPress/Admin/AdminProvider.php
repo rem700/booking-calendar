@@ -13,9 +13,11 @@ use Shootbook\Admin\View;
 use Shootbook\Booking\ChangeStatus;
 use Shootbook\Booking\MoveBooking;
 use Shootbook\Core\Container;
+use Shootbook\Crm\ClientRepository;
 use Shootbook\Core\ServiceProvider;
 use Shootbook\Plugin;
 use Shootbook\WordPress\CrmQueries;
+use Shootbook\WordPress\ManualRequest;
 
 /**
  * The controllers of the admin screens, the shared form checks and the templates.
@@ -41,7 +43,11 @@ final class AdminProvider implements ServiceProvider {
 		$c->set( View::class, static fn () => new View( Plugin::instance()->dir() . 'templates/' ) );
 		$c->set( FormActions::class, static fn () => new FormActions() );
 		$c->set( CrmQueries::class, static fn () => new CrmQueries() );
-		$c->set( ClientsScreen::class, static fn ( Container $c ) => new ClientsScreen( $c->get( View::class ), $c->get( CrmQueries::class ) ) );
+		$c->set( ManualRequest::class, static fn ( Container $c ) => new ManualRequest( $c->get( ClientRepository::class ) ) );
+		$c->set(
+			ClientsScreen::class,
+			static fn ( Container $c ) => new ClientsScreen( $c->get( View::class ), $c->get( FormActions::class ), $c->get( CrmQueries::class ), $c->get( ClientRepository::class ), $c->get( ManualRequest::class ) )
+		);
 		$c->set(
 			BookingsScreen::class,
 			static fn ( Container $c ) => new BookingsScreen( $c->get( View::class ), $c->get( FormActions::class ), $c->get( ChangeStatus::class ), $c->get( MoveBooking::class ) )
