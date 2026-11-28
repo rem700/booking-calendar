@@ -21,6 +21,7 @@ final class AdminProvider implements ServiceProvider {
 
 	/** Screens in the order their hooks are added. */
 	public const SCREENS = array(
+		SettingsScreen::class,
 		InstagramScreen::class,
 		GoogleCalendarScreen::class,
 		EmbedScreen::class,
@@ -34,6 +35,7 @@ final class AdminProvider implements ServiceProvider {
 	public function register( Container $c ): void {
 		$c->set( View::class, static fn () => new View( Plugin::instance()->dir() . 'templates/' ) );
 		$c->set( FormActions::class, static fn () => new FormActions() );
+		$c->set( SettingsScreen::class, static fn ( Container $c ) => new SettingsScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( InstagramScreen::class, static fn ( Container $c ) => new InstagramScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( GoogleCalendarScreen::class, static fn ( Container $c ) => new GoogleCalendarScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( EmbedScreen::class, static fn ( Container $c ) => new EmbedScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );

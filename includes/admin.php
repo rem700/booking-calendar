@@ -5,12 +5,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /* ---------- settings page ---------- */
 
-add_action(
-	'admin_menu',
-	function () {
-		add_submenu_page( 'edit.php?post_type=bk_booking', __( 'Booking settings', 'shootbook' ), __( 'Settings', 'shootbook' ), 'manage_options', 'bkb-settings', 'bkb_settings_page' );
-	}
-);
+/*
+ * The settings page is Shootbook\WordPress\Admin\SettingsScreen, its HTML is
+ * templates/admin/settings.php.
+ */
 
 /* Version 1 kept the calendar link and e-mail in `bkb_settings`: carry them over once. */
 add_action(
@@ -29,110 +27,9 @@ add_action(
 	}
 );
 
-add_action(
-	'admin_enqueue_scripts',
-	function ( $hook ) {
-		if ( 'bk_booking_page_bkb-settings' !== $hook ) {
-			return;
-		}
-		wp_enqueue_style( 'bkb-admin', BKB_URL . 'assets/admin.css', array(), BKB_VER );
-		wp_enqueue_script( 'bkb-admin', BKB_URL . 'assets/admin.js', array( 'wp-i18n' ), BKB_VER, true );
-		wp_set_script_translations( 'bkb-admin', 'shootbook', BKB_DIR . 'languages' );
-		$texts = array();
-		foreach ( bkb_known_langs() as $l ) {
-			$texts[ $l ] = bkb_default_texts( $l );
-		}
-		$status = array();
-		foreach ( bkb_ics_urls() as $url ) {
-			$ics      = bkb_ics_fetch( $url );
-			$status[] = false !== strpos( $ics, 'BEGIN:VCALENDAR' ) ? (int) substr_count( $ics, 'BEGIN:VEVENT' ) : -1;
-		}
-		wp_add_inline_script(
-			'bkb-admin',
-			'window.BKB_ADMIN=' . wp_json_encode(
-				array(
-					'config'    => bkb_cfg(),
-					'langs'     => bkb_lang_names(),
-					'texts'     => $texts,
-					'icsStatus' => $status,
-					'replies'   => bkb_default_replies(),
-					'exportUrl' => wp_nonce_url( admin_url( 'admin-post.php?action=bkb_export' ), 'bkb_export' ),
-				)
-			) . ';',
-			'before'
-		);
-	}
-);
-
 function bkb_settings_page() {
-	$saved = isset( $_GET['bkb_saved'] ) ? sanitize_key( $_GET['bkb_saved'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-	?>
-	<div class="wrap bkb-admin">
-		<h1><?php esc_html_e( 'Booking settings', 'shootbook' ); ?></h1>
-		<?php if ( 'ok' === $saved ) : ?>
-			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Saved.', 'shootbook' ); ?></p></div>
-		<?php elseif ( 'bad' === $saved ) : ?>
-			<div class="notice notice-error"><p><?php esc_html_e( 'Could not read the settings. Check the JSON.', 'shootbook' ); ?></p></div>
-		<?php endif; ?>
-		<p class="description">
-		<?php
-		/* translators: 1: [booking_calendar] shortcode, 2: [bk_booking] shortcode */
-		printf( esc_html__( 'Add the booking form to a page with the shortcode %1$s (or %2$s). The form follows the page language (Polylang, WPML or the site language).', 'shootbook' ), '<code>[booking_calendar]</code>', '<code>[bk_booking]</code>' );
-		?>
-		</p>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="bkb-settings-form">
-			<input type="hidden" name="action" value="bkb_save_config">
-			<?php wp_nonce_field( 'bkb_save_config' ); ?>
-			<input type="hidden" name="bkb_config_json" id="bkb-config-json" value="">
-			<div id="bkb-editor"><p><?php esc_html_e( 'Loading…', 'shootbook' ); ?></p></div>
-			<p class="submit"><button type="submit" class="button button-primary button-hero"><?php esc_html_e( 'Save settings', 'shootbook' ); ?></button></p>
-		</form>
-	</div>
-	<?php
+	bkb_service_of( Shootbook\WordPress\Admin\SettingsScreen::class )->page();
 }
-
-add_action(
-	'admin_post_bkb_save_config',
-	function () {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( 'Forbidden' );
-		}
-		check_admin_referer( 'bkb_save_config' );
-		$raw = wp_unslash( $_POST['bkb_config_json'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		$c   = json_decode( (string) $raw, true );
-		$ok  = is_array( $c );
-		if ( $ok ) {
-			update_option( 'bkb_config', bkb_sanitize_config( $c ), false );
-		}
-		wp_safe_redirect( admin_url( 'edit.php?post_type=bk_booking&page=bkb-settings&bkb_saved=' . ( $ok ? 'ok' : 'bad' ) ) );
-		exit;
-	}
-);
-
-add_action(
-	'admin_post_bkb_export',
-	function () {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( 'Forbidden' );
-		}
-		check_admin_referer( 'bkb_export' );
-		nocache_headers();
-		header( 'Content-Type: application/json; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename="booking-settings-' . gmdate( 'Y-m-d' ) . '.json"' );
-		$c = bkb_cfg();
-		unset( $c['ics'] ); // The private calendar address stays on this site.
-		echo wp_json_encode( $c, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
-		exit;
-	}
-);
-
-add_filter(
-	'plugin_action_links_' . plugin_basename( BKB_DIR . 'bk-booking.php' ),
-	function ( $links ) {
-		array_unshift( $links, '<a href="' . esc_url( admin_url( 'edit.php?post_type=bk_booking&page=bkb-settings' ) ) . '">' . esc_html__( 'Settings', 'shootbook' ) . '</a>' );
-		return $links;
-	}
-);
 
 /* ---------- list of requests ---------- */
 
