@@ -1,0 +1,17 @@
+# Static analysis. New code in src/ has no entries in the baseline; the baseline lists what the
+# older code in includes/ has today and gets shorter as that code moves to src/.
+includes:
+	- phpstan-baseline.neon
+
+parameters:
+	level: 8
+	phpVersion: 80100
+	paths:
+		- bk-booking.php
+		- uninstall.php
+		- includes
+		- src
+		- tests/unit
+	bootstrapFiles:
+		- tests/phpstan/bootstrap.php
+	treatPhpDocTypesAsCertain: false
