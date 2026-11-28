@@ -7,23 +7,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-add_action(
-	'admin_menu',
-	function () {
-		add_submenu_page( 'edit.php?post_type=bk_booking', __( 'Clients', 'shootbook' ), __( 'Clients', 'shootbook' ), 'manage_options', 'bkb-clients', 'bkb_crm_page' );
-		add_submenu_page( 'edit.php?post_type=bk_booking', __( 'Requests report', 'shootbook' ), __( 'Report', 'shootbook' ), 'manage_options', 'bkb-report', 'bkb_crm_report_page' );
-	},
-	5
-);
-
-add_action(
-	'admin_enqueue_scripts',
-	function ( $hook ) {
-		if ( in_array( $hook, array( 'bk_booking_page_bkb-clients', 'bk_booking_page_bkb-report' ), true ) ) {
-			wp_enqueue_style( 'bkb-admin', BKB_URL . 'assets/admin.css', array(), BKB_VER );
-		}
-	}
-);
+/*
+ * The pages are Shootbook\WordPress\Admin\ClientsScreen, their HTML is in templates/admin/crm/.
+ * The functions below stay for add-ons.
+ */
 
 function bkb_crm_stage_badge( $s ) {
 	return '<span class="bkb-stage bkb-stage-' . esc_attr( $s ) . '">' . esc_html( bkb_crm_stage_label( $s ) ) . '</span>';
@@ -36,127 +23,13 @@ function bkb_crm_action_url( $action, $args = array() ) {
 /* ---------- list ---------- */
 
 function bkb_crm_page() {
-	if ( ! current_user_can( 'manage_options' ) ) {
-		return;
-	}
-	if ( isset( $_GET['new'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		bkb_crm_new_form( (int) ( $_GET['client'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		return;
-	}
-	if ( ! empty( $_GET['client'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		bkb_crm_card( (int) $_GET['client'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		return;
-	}
-	global $wpdb;
-	$ct     = bkb_crm_table( 'clients' );
-	$et     = bkb_crm_table( 'events' );
-	$stage  = isset( $_GET['stage'] ) ? sanitize_key( $_GET['stage'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-	$search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-	$paged  = max( 1, (int) ( $_GET['paged'] ?? 1 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-	$per    = 50;
-	$where  = '1=1';
-	$args   = array();
-	if ( $stage && isset( bkb_crm_stages()[ $stage ] ) ) {
-		$where .= ' AND c.stage = %s';
-		$args[] = $stage;
-	}
-	if ( '' !== $search ) {
-		$like   = '%' . $wpdb->esc_like( $search ) . '%';
-		$where .= ' AND (c.name LIKE %s OR c.email LIKE %s OR c.instagram LIKE %s OR c.phone LIKE %s OR c.notes LIKE %s)';
-		array_push( $args, $like, $like, $like, $like, $like );
-	}
-	$sql_where = $args ? $wpdb->prepare( $where, $args ) : $where; // phpcs:ignore WordPress.DB
-	$total     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM $ct c WHERE $sql_where" ); // phpcs:ignore WordPress.DB
-	$rows      = $wpdb->get_results( "SELECT c.*, (SELECT COUNT(*) FROM $et e WHERE e.client_id = c.id AND e.type = 'request') AS requests FROM $ct c WHERE $sql_where ORDER BY c.last_contact DESC LIMIT " . (int) $per . ' OFFSET ' . (int) ( ( $paged - 1 ) * $per ), ARRAY_A ); // phpcs:ignore WordPress.DB
-	$counts    = $wpdb->get_results( "SELECT stage, COUNT(*) n FROM $ct GROUP BY stage", OBJECT_K ); // phpcs:ignore WordPress.DB
-	$all       = array_sum( array_map( fn( $x ) => (int) $x->n, $counts ) );
-	$base      = admin_url( 'edit.php?post_type=bk_booking&page=bkb-clients' );
-	$tz_end    = gmdate( 'Y-m-d H:i:s', ( new DateTime( 'tomorrow', wp_timezone() ) )->getTimestamp() );
-	$tasks     = $wpdb->get_results( $wpdb->prepare( "SELECT e.*, c.name FROM $et e LEFT JOIN $ct c ON c.id = e.client_id WHERE e.type = 'task' AND e.done = 0 AND (e.due IS NULL OR e.due < %s) ORDER BY e.due IS NULL, e.due LIMIT 30", $tz_end ), ARRAY_A ); // phpcs:ignore WordPress.DB
-	?>
-	<div class="wrap bkb-crm">
-		<h1 style="display:flex;gap:12px;align-items:center"><?php esc_html_e( 'Clients', 'shootbook' ); ?> <a class="page-title-action" href="<?php echo esc_url( admin_url( 'edit.php?post_type=bk_booking&page=bkb-clients&new=1' ) ); ?>"><?php esc_html_e( 'Add a request from Instagram or by hand', 'shootbook' ); ?></a></h1>
-		<?php bkb_crm_notice(); ?>
-		<?php if ( $tasks ) : ?>
-			<div class="bkb-crm-box bkb-crm-tasks">
-				<h2><?php esc_html_e( 'Tasks for today', 'shootbook' ); ?></h2>
-				<ul>
-					<?php foreach ( $tasks as $t ) : ?>
-						<?php $late = $t['due'] && strtotime( $t['due'] . ' UTC' ) < ( new DateTime( 'today', wp_timezone() ) )->getTimestamp(); ?>
-						<li>
-							<span class="<?php echo $late ? 'bkb-late' : ''; ?>"><?php echo esc_html( $t['due'] ? bkb_crm_time( $t['due'], 'j.m' ) : __( 'no due date', 'shootbook' ) ); ?></span>
-							<?php echo esc_html( $t['body'] ); ?>
-							<?php if ( $t['client_id'] ) : ?>
-								— <a href="<?php echo esc_url( bkb_crm_client_url( $t['client_id'] ) ); ?>"><?php echo esc_html( $t['name'] ); ?></a>
-							<?php endif; ?>
-							<a class="bkb-done" href="<?php echo esc_url( bkb_crm_action_url( 'bkb_crm_task_done', array( 'event' => $t['id'], 'back' => 'list' ) ) ); ?>"><?php esc_html_e( 'Done', 'shootbook' ); ?></a>
-						</li>
-					<?php endforeach; ?>
-				</ul>
-			</div>
-		<?php endif; ?>
-
-		<ul class="subsubsub">
-			<li><a href="<?php echo esc_url( $base ); ?>" class="<?php echo '' === $stage ? 'current' : ''; ?>"><?php esc_html_e( 'All', 'shootbook' ); ?> <span class="count">(<?php echo (int) $all; ?>)</span></a></li>
-			<?php foreach ( bkb_crm_stages() as $k => $label ) : ?>
-				<li>| <a href="<?php echo esc_url( add_query_arg( 'stage', $k, $base ) ); ?>" class="<?php echo $stage === $k ? 'current' : ''; ?>"><?php echo esc_html( $label ); ?> <span class="count">(<?php echo (int) ( $counts[ $k ]->n ?? 0 ); ?>)</span></a></li>
-			<?php endforeach; ?>
-		</ul>
-		<form method="get" class="search-box" style="margin:6px 0 10px">
-			<input type="hidden" name="post_type" value="bk_booking">
-			<input type="hidden" name="page" value="bkb-clients">
-			<?php if ( $stage ) : ?>
-				<input type="hidden" name="stage" value="<?php echo esc_attr( $stage ); ?>">
-			<?php endif; ?>
-			<input type="search" name="s" value="<?php echo esc_attr( $search ); ?>" placeholder="<?php esc_attr_e( 'Name, e-mail, Instagram, phone, notes', 'shootbook' ); ?>">
-			<button class="button"><?php esc_html_e( 'Search', 'shootbook' ); ?></button>
-		</form>
-		<br class="clear">
-		<table class="wp-list-table widefat fixed striped">
-			<thead><tr><th style="width:24%"><?php esc_html_e( 'Client', 'shootbook' ); ?></th><th><?php esc_html_e( 'Contacts', 'shootbook' ); ?></th><th style="width:15%"><?php esc_html_e( 'Stage', 'shootbook' ); ?></th><th style="width:15%"><?php esc_html_e( 'Source', 'shootbook' ); ?></th><th style="width:8%"><?php echo esc_html_x( 'Requests', 'number of requests', 'shootbook' ); ?></th><th style="width:13%"><?php esc_html_e( 'Last contact', 'shootbook' ); ?></th></tr></thead>
-			<tbody>
-			<?php if ( ! $rows ) : ?>
-				<tr><td colspan="6"><?php esc_html_e( 'No clients yet. They appear by themselves when a request comes from the site.', 'shootbook' ); ?></td></tr>
-			<?php endif; ?>
-			<?php foreach ( $rows as $c ) : ?>
-				<tr>
-					<td><strong><a href="<?php echo esc_url( bkb_crm_client_url( $c['id'] ) ); ?>"><?php echo esc_html( $c['name'] ? $c['name'] : ( $c['email'] ? $c['email'] : '@' . $c['instagram'] ) ); ?></a></strong></td>
-					<td><?php echo bkb_crm_contacts_html( $c ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td>
-					<td><?php echo bkb_crm_stage_badge( $c['stage'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td>
-					<td><?php echo esc_html( $c['source'] ? $c['source'] : '—' ); ?></td>
-					<td><?php echo (int) $c['requests']; ?></td>
-					<td><?php echo esc_html( bkb_crm_time( $c['last_contact'] ) ); ?></td>
-				</tr>
-			<?php endforeach; ?>
-			</tbody>
-		</table>
-		<?php
-		$pages = (int) ceil( $total / $per );
-		if ( $pages > 1 ) {
-			echo '<div class="tablenav"><div class="tablenav-pages">' . paginate_links( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-				array(
-					'base'    => add_query_arg( 'paged', '%#%' ),
-					'format'  => '',
-					'current' => $paged,
-					'total'   => $pages,
-				)
-			) . '</div></div>';
-		}
-		?>
-	</div>
-	<?php
+	bkb_service_of( Shootbook\WordPress\Admin\ClientsScreen::class )->page();
 }
 
 function bkb_crm_notice() {
-	$m = isset( $_GET['bkb_msg'] ) ? sanitize_key( $_GET['bkb_msg'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-	$t = array(
-		'saved'   => __( 'Saved.', 'shootbook' ),
-		'added'   => __( 'Added to the history.', 'shootbook' ),
-		'done'    => __( 'Task marked as done.', 'shootbook' ),
-		'deleted' => __( 'Client removed from the CRM.', 'shootbook' ),
-	);
-	if ( isset( $t[ $m ] ) ) {
-		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $t[ $m ] ) . '</p></div>';
+	$m = Shootbook\WordPress\Admin\ClientsScreen::notice();
+	if ( '' !== $m ) {
+		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $m ) . '</p></div>';
 	}
 }
 
@@ -421,80 +294,7 @@ add_action(
 /* ---------- report ---------- */
 
 function bkb_crm_report_page() {
-	if ( ! current_user_can( 'manage_options' ) ) {
-		return;
-	}
-	global $wpdb;
-	$et     = bkb_crm_table( 'events' );
-	$ct     = bkb_crm_table( 'clients' );
-	$days   = (int) ( $_GET['days'] ?? 90 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-	$days   = in_array( $days, array( 30, 90, 365, 0 ), true ) ? $days : 90;
-	$since  = $days ? gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ) : '1970-01-01 00:00:00';
-	$rows   = $wpdb->get_results( // phpcs:ignore WordPress.DB
-		$wpdb->prepare(
-			"SELECT IF(r.source = '', %s, r.source) AS src, COUNT(*) AS requests,
-				SUM(EXISTS(SELECT 1 FROM $et s WHERE s.booking_id = r.booking_id AND s.booking_id > 0 AND s.type = 'status' AND (s.body LIKE %s OR s.body LIKE %s OR s.body LIKE %s)) OR EXISTS(SELECT 1 FROM {$wpdb->postmeta} pm WHERE pm.post_id = r.booking_id AND r.booking_id > 0 AND pm.meta_key = '_bkb_status' AND pm.meta_value = 'confirmed')) AS confirmed,
-				COUNT(DISTINCT r.client_id) AS clients
-			FROM $et r WHERE r.type = 'request' AND r.created >= %s GROUP BY src ORDER BY requests DESC", // phpcs:ignore WordPress.DB
-			__( 'Unknown', 'shootbook' ),
-			'%подтвержд%', // Written by versions before the translation.
-			'%Request confirmed%',
-			'%' . $wpdb->esc_like( __( 'Request confirmed', 'shootbook' ) ) . '%',
-			$since
-		),
-		ARRAY_A
-	);
-	$stages = $wpdb->get_results( $wpdb->prepare( "SELECT stage, COUNT(*) n FROM $ct WHERE last_contact >= %s GROUP BY stage", $since ), OBJECT_K ); // phpcs:ignore WordPress.DB
-	$lost   = $wpdb->get_results( $wpdb->prepare( "SELECT IF(lost_reason = '', %s, lost_reason) r, COUNT(*) n FROM $ct WHERE stage = 'lost' AND last_contact >= %s GROUP BY r ORDER BY n DESC", __( 'No reason', 'shootbook' ), $since ), ARRAY_A ); // phpcs:ignore WordPress.DB
-	$base   = admin_url( 'edit.php?post_type=bk_booking&page=bkb-report' );
-	?>
-	<div class="wrap bkb-crm">
-		<h1><?php esc_html_e( 'Requests report', 'shootbook' ); ?></h1>
-		<ul class="subsubsub">
-			<?php foreach ( array( 30 => __( '30 days', 'shootbook' ), 90 => __( '90 days', 'shootbook' ), 365 => __( 'Year', 'shootbook' ), 0 => __( 'All time', 'shootbook' ) ) as $k => $label ) : ?>
-				<li><a href="<?php echo esc_url( add_query_arg( 'days', $k, $base ) ); ?>" class="<?php echo $days === $k ? 'current' : ''; ?>"><?php echo esc_html( $label ); ?></a> <?php echo 0 === $k ? '' : '|'; ?></li>
-			<?php endforeach; ?>
-		</ul>
-		<br class="clear">
-		<h2><?php esc_html_e( 'Where requests come from', 'shootbook' ); ?></h2>
-		<table class="wp-list-table widefat striped" style="max-width:760px">
-			<thead><tr><th><?php esc_html_e( 'Source', 'shootbook' ); ?></th><th><?php echo esc_html_x( 'Requests', 'number of requests', 'shootbook' ); ?></th><th><?php echo esc_html_x( 'Clients', 'number of clients', 'shootbook' ); ?></th><th><?php echo esc_html_x( 'Confirmed', 'number of confirmed requests', 'shootbook' ); ?></th><th><?php esc_html_e( 'Share confirmed', 'shootbook' ); ?></th></tr></thead>
-			<tbody>
-				<?php if ( ! $rows ) : ?>
-					<tr><td colspan="5"><?php esc_html_e( 'No requests in this period.', 'shootbook' ); ?></td></tr>
-				<?php endif; ?>
-				<?php foreach ( $rows as $r ) : ?>
-					<tr>
-						<td><?php echo esc_html( $r['src'] ); ?></td>
-						<td><?php echo (int) $r['requests']; ?></td>
-						<td><?php echo (int) $r['clients']; ?></td>
-						<td><?php echo (int) $r['confirmed']; ?></td>
-						<td><?php echo (int) $r['requests'] ? (int) round( 100 * $r['confirmed'] / $r['requests'] ) . '%' : '—'; ?></td>
-					</tr>
-				<?php endforeach; ?>
-			</tbody>
-		</table>
-		<p class="description"><?php esc_html_e( 'Source is where the person first came to the site from: UTM tags in the link or the site they followed a link on. “Direct visit” means they opened the site themselves or the browser hid the source. Requests that came before tracking was on have no source.', 'shootbook' ); ?></p>
-		<h2><?php esc_html_e( 'Clients by stage', 'shootbook' ); ?></h2>
-		<table class="wp-list-table widefat striped" style="max-width:460px">
-			<tbody>
-				<?php foreach ( bkb_crm_stages() as $k => $label ) : ?>
-					<tr><td><?php echo bkb_crm_stage_badge( $k ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td><td><?php echo (int) ( $stages[ $k ]->n ?? 0 ); ?></td></tr>
-				<?php endforeach; ?>
-			</tbody>
-		</table>
-		<?php if ( $lost ) : ?>
-			<h2><?php esc_html_e( 'Why requests are lost', 'shootbook' ); ?></h2>
-			<table class="wp-list-table widefat striped" style="max-width:460px">
-				<tbody>
-					<?php foreach ( $lost as $l ) : ?>
-						<tr><td><?php echo esc_html( $l['r'] ); ?></td><td><?php echo (int) $l['n']; ?></td></tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
-		<?php endif; ?>
-	</div>
-	<?php
+	bkb_service_of( Shootbook\WordPress\Admin\ClientsScreen::class )->report();
 }
 
 /* ---------- contacts and manual requests (Instagram, phone, in person) ---------- */

@@ -15,6 +15,7 @@ use Shootbook\Booking\MoveBooking;
 use Shootbook\Core\Container;
 use Shootbook\Core\ServiceProvider;
 use Shootbook\Plugin;
+use Shootbook\WordPress\CrmQueries;
 
 /**
  * The controllers of the admin screens, the shared form checks and the templates.
@@ -23,6 +24,7 @@ final class AdminProvider implements ServiceProvider {
 
 	/** Screens in the order their hooks are added. */
 	public const SCREENS = array(
+		ClientsScreen::class,
 		BookingsScreen::class,
 		SettingsScreen::class,
 		InstagramScreen::class,
@@ -38,6 +40,8 @@ final class AdminProvider implements ServiceProvider {
 	public function register( Container $c ): void {
 		$c->set( View::class, static fn () => new View( Plugin::instance()->dir() . 'templates/' ) );
 		$c->set( FormActions::class, static fn () => new FormActions() );
+		$c->set( CrmQueries::class, static fn () => new CrmQueries() );
+		$c->set( ClientsScreen::class, static fn ( Container $c ) => new ClientsScreen( $c->get( View::class ), $c->get( CrmQueries::class ) ) );
 		$c->set(
 			BookingsScreen::class,
 			static fn ( Container $c ) => new BookingsScreen( $c->get( View::class ), $c->get( FormActions::class ), $c->get( ChangeStatus::class ), $c->get( MoveBooking::class ) )
