@@ -263,24 +263,19 @@ function bkb_ig_client_for( $igsid, &$is_new = false ) {
 
 /** Text for the history: the message, or what was attached. */
 function bkb_ig_text( $msg ) {
-	$text = trim( (string) ( $msg['text'] ?? ( $msg['message'] ?? '' ) ) );
-	$att  = $msg['attachments']['data'] ?? ( $msg['attachments'] ?? array() );
-	foreach ( (array) $att as $a ) {
-		$type  = (string) ( $a['type'] ?? ( isset( $a['image_data'] ) ? 'image' : ( isset( $a['video_data'] ) ? 'video' : 'file' ) ) );
-		$names = array(
-			'image'      => __( 'photo', 'shootbook' ),
-			'video'      => __( 'video', 'shootbook' ),
-			'audio'      => __( 'voice message', 'shootbook' ),
-			'share'      => __( 'shared post', 'shootbook' ),
+	$text = new Shootbook\Instagram\MessageText(
+		array(
+			'image'         => __( 'photo', 'shootbook' ),
+			'video'         => __( 'video', 'shootbook' ),
+			'audio'         => __( 'voice message', 'shootbook' ),
+			'share'         => __( 'shared post', 'shootbook' ),
 			'story_mention' => __( 'mention in a story', 'shootbook' ),
-			'ig_reel'    => __( 'reel', 'shootbook' ),
-		);
-		$text .= ( '' === $text ? '' : "\n" ) . '[' . ( $names[ $type ] ?? $type ) . ']';
-	}
-	if ( ! empty( $msg['reply_to']['story'] ) ) {
-		$text = '[' . __( 'reply to a story', 'shootbook' ) . '] ' . $text;
-	}
-	return '' === $text ? '[' . __( 'message', 'shootbook' ) . ']' : $text;
+			'ig_reel'       => __( 'reel', 'shootbook' ),
+			'reply_story'   => __( 'reply to a story', 'shootbook' ),
+			'message'       => __( 'message', 'shootbook' ),
+		)
+	);
+	return $text->of( (array) $msg );
 }
 
 /**
@@ -391,23 +386,12 @@ function bkb_ig_hook( WP_REST_Request $r ) {
 	$secret = bkb_ig_get( 'secret' );
 	$raw    = $r->get_body();
 	$sig    = (string) $r->get_header( 'x_hub_signature_256' );
-	if ( '' === $secret || ! hash_equals( 'sha256=' . hash_hmac( 'sha256', $raw, $secret ), $sig ) ) {
+	if ( ! Shootbook\Instagram\Webhook::signed( $raw, (string) $secret, $sig ) ) {
 		return new WP_REST_Response( array( 'ok' => false ), 403 );
 	}
 	bkb_ig_set( array( 'last_hook' => time() ) );
-	$j   = json_decode( $raw, true );
-	$own = bkb_ig_get( 'ig_id' );
-	foreach ( (array) ( $j['entry'] ?? array() ) as $entry ) {
-		foreach ( (array) ( $entry['messaging'] ?? array() ) as $m ) {
-			$msg = $m['message'] ?? null;
-			if ( ! is_array( $msg ) || ! empty( $msg['is_deleted'] ) || empty( $msg['mid'] ) ) {
-				continue;
-			}
-			$from     = (string) ( $m['sender']['id'] ?? '' );
-			$to       = (string) ( $m['recipient']['id'] ?? '' );
-			$incoming = empty( $msg['is_echo'] ) && $from !== $own;
-			bkb_ig_save( (string) $msg['mid'], $incoming ? $from : $to, $incoming, bkb_ig_text( $msg ), (int) floor( ( $m['timestamp'] ?? 0 ) / 1000 ) );
-		}
+	foreach ( Shootbook\Instagram\Webhook::messages( (array) json_decode( $raw, true ), (string) bkb_ig_get( 'ig_id' ) ) as $m ) {
+		bkb_ig_save( $m->mid, $m->person, $m->incoming, bkb_ig_text( $m->raw ), $m->time );
 	}
 	return new WP_REST_Response( array( 'ok' => true ), 200 );
 }
@@ -436,21 +420,8 @@ function bkb_ig_sync() {
 		bkb_ig_set( array( 'last_error' => $r->get_error_message() ) );
 		return 0;
 	}
-	foreach ( (array) ( $r['data'] ?? array() ) as $conv ) {
-		if ( strtotime( (string) ( $conv['updated_time'] ?? '' ) ) < $since ) {
-			continue;
-		}
-		$msgs = array_reverse( (array) ( $conv['messages']['data'] ?? array() ) );
-		foreach ( $msgs as $m ) {
-			$t = strtotime( (string) ( $m['created_time'] ?? '' ) );
-			if ( $t < $since ) {
-				continue;
-			}
-			$from     = (string) ( $m['from']['id'] ?? '' );
-			$incoming = $from !== $o['ig_id'];
-			$other    = $incoming ? $from : (string) ( $m['to']['data'][0]['id'] ?? '' );
-			$saved   += bkb_ig_save( (string) ( $m['id'] ?? '' ), $other, $incoming, bkb_ig_text( $m ), $t ) ? 1 : 0;
-		}
+	foreach ( Shootbook\Instagram\Conversations::messages( (array) $r, (int) $since, (string) $o['ig_id'] ) as $m ) {
+		$saved += bkb_ig_save( $m->mid, $m->person, $m->incoming, bkb_ig_text( $m->raw ), $m->time ) ? 1 : 0;
 	}
 	bkb_ig_set(
 		array(
@@ -466,11 +437,7 @@ add_action( 'bkb_ig_hourly', 'bkb_ig_sync' );
 
 /** Until when the studio can write to this client (unix time), or 0 if it cannot now. */
 function bkb_ig_window( $person ) {
-	if ( ! $person || ! $person['last_in'] ) {
-		return 0;
-	}
-	$until = strtotime( $person['last_in'] . ' UTC' ) + DAY_IN_SECONDS;
-	return $until > time() ? $until : 0;
+	return $person ? Shootbook\Instagram\ReplyWindow::until( $person['last_in'] ? (string) $person['last_in'] : null, time() ) : 0;
 }
 
 /** Send a text to the client in Direct and save it in the history. */

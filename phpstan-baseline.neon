@@ -2323,12 +2323,6 @@ parameters:
 			path: includes/instagram.php
 
 		-
-			message: '#^Parameter \#5 \$time of function bkb_ig_save expects int, int\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: includes/instagram.php
-
-		-
 			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
 			count: 1
