@@ -52,3 +52,14 @@ Shootbook\Plugin::boot( __FILE__ );
 function bkb_cron_hooks() {
 	return Shootbook\Core\LifecycleProvider::CRON_HOOKS;
 }
+
+/**
+ * A service of the plugin, for the code in includes/ that has not moved to classes yet.
+ *
+ * @template T of object
+ * @param class-string<T> $id Class or interface of the service.
+ * @return T
+ */
+function bkb_service_of( string $id ) {
+	return Shootbook\Plugin::instance()->container()->get( $id );
+}

@@ -272,10 +272,9 @@ add_action(
 			wp_die( 'Forbidden' );
 		}
 		check_admin_referer( 'bkb_status_' . $id );
-		update_post_meta( $id, '_bkb_status', $s );
-		$has = is_email( (string) get_post_meta( $id, '_bkb_email', true ) );
-		$ok  = $has ? bkb_mail_client( $id, $s ) : false;
-		do_action( 'bkb_status_changed', $id, $s );
+		$sent = bkb_service_of( Shootbook\Booking\ChangeStatus::class )->change( $id, Shootbook\Booking\BookingStatus::from( $s ) );
+		$has  = null !== $sent;
+		$ok   = true === $sent;
 		wp_safe_redirect( admin_url( 'post.php?post=' . $id . '&action=edit&bkb_mail=' . ( $has ? ( $ok ? '1' : '0' ) : '2' ) ) );
 		exit;
 	}
@@ -310,47 +309,7 @@ function bkb_move_form( $id, $b ) {
  * Busy time is checked without the request itself, unless $force.
  */
 function bkb_move_booking( $id, $date, $time, $force = false ) {
-	$tz    = wp_timezone();
-	$start = DateTime::createFromFormat( '!Y-m-d H:i', $date . ' ' . $time, $tz );
-	if ( ! $start || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) || ! preg_match( '/^\d{2}:\d{2}$/', $time ) ) {
-		return 'bad';
-	}
-	$old = bkb_get( $id );
-	$len = max( 0, (int) $old['end'] - (int) $old['start'] );
-	$s   = $start->getTimestamp();
-	$e   = $s + $len;
-	if ( ! $force ) {
-		$busy = bkb_busy( $s - DAY_IN_SECONDS, $e + DAY_IN_SECONDS );
-		foreach ( $busy as $i => $iv ) {
-			// The request's own place in the list.
-			if ( isset( $iv['loc'] ) && (int) $iv[0] === (int) $old['start'] && (int) $iv[1] === (int) $old['end'] && (string) $iv['loc'] === (string) $old['location'] ) {
-				unset( $busy[ $i ] );
-				break;
-			}
-		}
-		if ( ! bkb_is_free( $s, $e, $busy, (string) $old['location'] ) ) {
-			return 'busy';
-		}
-	}
-	update_post_meta( $id, '_bkb_date', $start->format( 'Y-m-d' ) );
-	update_post_meta( $id, '_bkb_time', $start->format( 'H:i' ) );
-	update_post_meta( $id, '_bkb_end', $e );
-	update_post_meta( $id, '_bkb_start', $s );
-	delete_post_meta( $id, '_bkb_reminded' );
-	$title = (string) get_the_title( $id );
-	$was   = (string) $old['date'] . ' ' . (string) $old['time'];
-	if ( '' !== trim( $was ) && 0 === strpos( $title, $was ) ) {
-		wp_update_post(
-			array(
-				'ID'         => $id,
-				'post_title' => $start->format( 'Y-m-d H:i' ) . substr( $title, strlen( $was ) ),
-			)
-		);
-	}
-	/* translators: 1: old date and time, 2: new date and time */
-	$note = sprintf( __( 'Moved from %1$s to %2$s', 'shootbook' ), wp_date( 'j.m.Y H:i', (int) $old['start'], $tz ), wp_date( 'j.m.Y H:i', $s, $tz ) );
-	do_action( 'bkb_booking_moved', $id, $old, $note );
-	return 'ok';
+	return bkb_service_of( Shootbook\Booking\MoveBooking::class )->move( (int) $id, (string) $date, (string) $time, (bool) $force )->value;
 }
 
 add_action(

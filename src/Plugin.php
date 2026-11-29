@@ -10,9 +10,11 @@ declare(strict_types=1);
 namespace Shootbook;
 
 use LogicException;
+use Shootbook\Booking\BookingProvider;
 use Shootbook\Core\Container;
 use Shootbook\Core\LifecycleProvider;
 use Shootbook\Core\ServiceProvider;
+use Shootbook\WordPress\WordPressProvider;
 
 /**
  * Builds the service container from the modules and connects them to WordPress.
@@ -103,7 +105,9 @@ final class Plugin {
 	 */
 	private function providers(): array {
 		return array(
+			new WordPressProvider(),
 			new LifecycleProvider(),
+			new BookingProvider(),
 		);
 	}
 }

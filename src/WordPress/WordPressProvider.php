@@ -1,0 +1,52 @@
+<?php
+/**
+ * WordPress platform.
+ *
+ * @package Shootbook
+ */
+
+declare(strict_types=1);
+
+namespace Shootbook\WordPress;
+
+use Shootbook\Booking\BookingRepository;
+use Shootbook\Booking\Lock;
+use Shootbook\Booking\Notifier;
+use Shootbook\Core\Clock;
+use Shootbook\Core\Container;
+use Shootbook\Core\Hooks;
+use Shootbook\Core\ServiceProvider;
+use Shootbook\Core\Settings;
+use Shootbook\Pricing\MoneyFormat;
+use Shootbook\Schedule\BusyTimes;
+
+/**
+ * The WordPress side of the plugin's ports: settings in an option, requests as posts,
+ * hooks, the clock, a database lock and wp_mail().
+ */
+final class WordPressProvider implements ServiceProvider {
+
+	/**
+	 * Adds the services of this module.
+	 *
+	 * @param Container $c The plugin's services.
+	 */
+	public function register( Container $c ): void {
+		$c->set( Settings::class, static fn () => new OptionSettings() );
+		$c->set( Hooks::class, static fn () => new WordPressHooks() );
+		$c->set( Clock::class, static fn () => new WordPressClock() );
+		$c->set( BusyTimes::class, static fn () => new SiteBusyTimes() );
+		$c->set( BookingRepository::class, static fn () => new PostBookingRepository() );
+		$c->set( Lock::class, static fn () => new DatabaseLock() );
+		$c->set( Notifier::class, static fn () => new MailNotifier() );
+		$c->set( MoneyFormat::class, static fn () => new SiteMoneyFormat() );
+	}
+
+	/**
+	 * Nothing to connect.
+	 *
+	 * @param Container $c The plugin's services.
+	 */
+	public function boot( Container $c ): void {
+	}
+}
