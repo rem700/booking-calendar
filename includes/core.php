@@ -121,7 +121,19 @@ function bkb_clean( $v, $max = 200 ) {
 
 /** POST /bk-booking/v1/request. */
 function bkb_handle_request( WP_REST_Request $r ) {
-	return bkb_service_of( Shootbook\Http\RequestController::class )->handle( $r );
+	return Shootbook\WordPress\WordPressRoutes::answer( bkb_service_of( Shootbook\Http\RequestController::class )->handle( Shootbook\WordPress\WordPressRoutes::request( $r ) ) );
+}
+
+/**
+ * Adds an address of the plugin's API under /bk-booking/v1/ (Shootbook\Core\Api\Routes). Call it on "rest_api_init".
+ *
+ * @param string   $method     GET or POST.
+ * @param string   $path       Like "/feed".
+ * @param callable $handler    Gets a Shootbook\Core\Api\ApiRequest, returns a Shootbook\Core\Api\ApiResponse.
+ * @param string   $capability The capability the user needs; '' for everybody.
+ */
+function bkb_api_route( $method, $path, $handler, $capability = '' ): void {
+	bkb_service_of( Shootbook\Core\Api\Routes::class )->add( (string) $method, (string) $path, $handler, (string) $capability );
 }
 
 /* ---------- a request as an array (also reads requests saved by version 1) ---------- */
@@ -132,10 +144,10 @@ function bkb_get( $id ) {
 
 /** Lines describing the booking, in a language: array( array( label, value ), … ). */
 function bkb_summary_lines( $b, $lang, $with_contact = false ) {
-	$t     = bkb_t( $lang );
-	$tz    = wp_timezone();
-	$prep  = (int) bkb_cfg( 'schedule' )['prep'];
-	$lines = array();
+	$t       = bkb_t( $lang );
+	$tz      = wp_timezone();
+	$prep    = (int) bkb_cfg( 'schedule' )['prep'];
+	$lines   = array();
 	$lines[] = array( $t['f_date'], wp_date( 'd.m.Y', (int) $b['start'], $tz ) . ', ' . wp_date( 'H:i', (int) $b['start'], $tz ) . '–' . wp_date( 'H:i', (int) $b['end'], $tz ) );
 	if ( '' !== (string) $b['service'] ) {
 		$lines[] = array( $t['service'], bkb_service_label( $b['service'], $lang ) );
@@ -361,9 +373,9 @@ function bkb_privacy_url( $lang ) {
 
 /** Everything the form needs, in the page language. */
 function bkb_front_config( $lang ) {
-	$t   = bkb_t( $lang );
-	$c   = bkb_cfg();
-	$lab = fn( $x ) => array(
+	$t    = bkb_t( $lang );
+	$c    = bkb_cfg();
+	$lab  = fn( $x ) => array(
 		'id'     => (string) $x['id'],
 		'label'  => bkb_l( $x['label'] ?? array(), $lang, (string) $x['id'] ),
 		'labels' => (array) ( $x['label'] ?? array() ),
@@ -501,9 +513,20 @@ add_action(
 				'posts_per_page' => 50,
 				'fields'         => 'ids',
 				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-					array( 'key' => '_bkb_status', 'value' => 'confirmed' ),
-					array( 'key' => '_bkb_start', 'value' => array( time() + 12 * HOUR_IN_SECONDS, time() + 30 * HOUR_IN_SECONDS ), 'compare' => 'BETWEEN', 'type' => 'NUMERIC' ),
-					array( 'key' => '_bkb_reminded', 'compare' => 'NOT EXISTS' ),
+					array(
+			'key'   => '_bkb_status',
+			'value' => 'confirmed',
+				),
+					array(
+				'key'     => '_bkb_start',
+				'value'   => array( time() + 12 * HOUR_IN_SECONDS, time() + 30 * HOUR_IN_SECONDS ),
+				'compare' => 'BETWEEN',
+				'type'    => 'NUMERIC',
+				),
+					array(
+				'key'     => '_bkb_reminded',
+				'compare' => 'NOT EXISTS',
+				),
 				),
 			)
 		);

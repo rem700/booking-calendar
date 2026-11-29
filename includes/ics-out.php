@@ -108,8 +108,16 @@ function bkb_feed_ics() {
 			'fields'         => 'ids',
 			'lang'           => '',
 			'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-				array( 'key' => '_bkb_status', 'value' => 'confirmed' ),
-				array( 'key' => '_bkb_end', 'value' => time() - 60 * DAY_IN_SECONDS, 'compare' => '>', 'type' => 'NUMERIC' ),
+				array(
+		'key'   => '_bkb_status',
+		'value' => 'confirmed',
+			),
+				array(
+			'key'     => '_bkb_end',
+			'value'   => time() - 60 * DAY_IN_SECONDS,
+			'compare' => '>',
+			'type'    => 'NUMERIC',
+			),
 			),
 		)
 	);
@@ -124,30 +132,23 @@ function bkb_feed_ics() {
 add_action(
 	'rest_api_init',
 	function () {
-		register_rest_route(
-			'bk-booking/v1',
+		bkb_api_route(
+			'GET',
 			'/feed',
-			array(
-				'methods'             => 'GET',
-				'permission_callback' => '__return_true',
-				'callback'            => function ( WP_REST_Request $r ) {
-					if ( ! hash_equals( bkb_feed_key(), (string) $r->get_param( 'key' ) ) ) {
-						return new WP_Error( 'forbidden', 'forbidden', array( 'status' => 403 ) );
-					}
-					$ics = bkb_feed_ics();
-					add_filter(
-						'rest_pre_serve_request',
-						function () use ( $ics ) {
-							header( 'Content-Type: text/calendar; charset=utf-8' );
-							header( 'Cache-Control: no-store' );
-							header( 'Content-Disposition: inline; filename="bookings.ics"' );
-							echo $ics; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-							return true;
-						}
-					);
-					return rest_ensure_response( '' );
-				},
-			)
+			function ( Shootbook\Core\Api\ApiRequest $r ) {
+				if ( ! hash_equals( bkb_feed_key(), (string) $r->param( 'key' ) ) ) {
+					return Shootbook\Core\Api\ApiResponse::error( 'forbidden', 'forbidden', 403 );
+				}
+				return Shootbook\Core\Api\ApiResponse::raw(
+					bkb_feed_ics(),
+					'text/calendar; charset=utf-8',
+					200,
+					array(
+						'Cache-Control'       => 'no-store',
+						'Content-Disposition' => 'inline; filename="bookings.ics"',
+					)
+				);
+			}
 		);
 	}
 );
