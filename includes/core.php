@@ -243,6 +243,20 @@ function bkb_send_mail( $to, $subject, $body, $headers = array(), $attachments =
 	return bkb_service_of( Shootbook\Core\Mail\Mailer::class )->send( new Shootbook\Core\Mail\Email( is_array( $to ) ? array_values( array_map( 'strval', $to ) ) : (string) $to, (string) $subject, (string) $body, array_values( (array) $headers ), array_values( (array) $attachments ) ) );
 }
 
+/**
+ * A request to another server through Shootbook\Core\Http\HttpClient: wp_remote_request() on WordPress.
+ *
+ * @param Shootbook\Core\Http\HttpRequest $request The request.
+ * @return Shootbook\Core\Http\HttpResponse|WP_Error The answer, or WP_Error when there is none.
+ */
+function bkb_http( Shootbook\Core\Http\HttpRequest $request ) {
+	try {
+		return bkb_service_of( Shootbook\Core\Http\HttpClient::class )->send( $request );
+	} catch ( Shootbook\Core\Http\HttpError $e ) {
+		return new WP_Error( $e->reason, $e->getMessage() );
+	}
+}
+
 function bkb_mail_team( $id ) {
 	$b    = bkb_get( $id );
 	$tz   = wp_timezone();

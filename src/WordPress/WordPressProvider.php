@@ -21,6 +21,7 @@ use Shootbook\Core\Clock;
 use Shootbook\Core\Container;
 use Shootbook\Core\EmailCheck;
 use Shootbook\Core\Hooks;
+use Shootbook\Core\Http\HttpClient;
 use Shootbook\Core\Mail\Mailer;
 use Shootbook\Core\ServiceProvider;
 use Shootbook\Core\Settings;
@@ -49,6 +50,7 @@ final class WordPressProvider implements ServiceProvider {
 		$c->set( Lock::class, static fn () => new DatabaseLock() );
 		$c->set( Notifier::class, static fn () => new MailNotifier() );
 		$c->set( Mailer::class, static fn () => new WordPressMailer() );
+		$c->set( HttpClient::class, static fn () => new WordPressHttpClient() );
 		$c->set( MoneyFormat::class, static fn () => new SiteMoneyFormat() );
 		$c->set( EmailCheck::class, static fn () => new WordPressEmailCheck() );
 		$c->set( ClientRepository::class, static fn () => new TableClientRepository() );

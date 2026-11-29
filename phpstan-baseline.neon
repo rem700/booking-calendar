@@ -1788,11 +1788,6 @@ parameters:
 			count: 1
 			path: includes/gcal.php
 
-		-
-			message: '#^Parameter \#2 \$args of function wp_remote_request expects array\{method\?\: string, timeout\?\: float, redirection\?\: int, httpversion\?\: string, user\-agent\?\: string, reject_unsafe_urls\?\: bool, blocking\?\: bool, headers\?\: array\|string, \.\.\.\}, array\{method\: string, timeout\: 15, headers\: array\{Authorization\: non\-falsy\-string, Content\-Type\?\: ''application/json''\}, body\?\: non\-empty\-string\|false\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: includes/gcal.php
 
 		-
 			message: '#^Function bkb_client_ics_cleanup\(\) has no return type specified\.$#'
@@ -2298,11 +2293,6 @@ parameters:
 			count: 1
 			path: includes/instagram.php
 
-		-
-			message: '#^Parameter \#2 \$args of function wp_remote_post expects array\{method\?\: string, timeout\?\: float, redirection\?\: int, httpversion\?\: string, user\-agent\?\: string, reject_unsafe_urls\?\: bool, blocking\?\: bool, headers\?\: array\|string, \.\.\.\}, array\{timeout\: 15, headers\: array\{Authorization\: non\-falsy\-string, Content\-Type\: ''application/json''\}, body\: non\-empty\-string\|false\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: includes/instagram.php
 
 		-
 			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'

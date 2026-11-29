@@ -101,22 +101,21 @@ function bkb_gcal_token() {
 /** A call to Google's token endpoint with the site's client. */
 function bkb_gcal_oauth( $args ) {
 	$o   = bkb_gcal_get();
-	$res = wp_remote_post(
-		'https://oauth2.googleapis.com/token',
-		array(
-			'timeout' => 15,
-			'body'    => $args + array(
+	$res = bkb_http(
+		Shootbook\Core\Http\HttpRequest::form(
+			'https://oauth2.googleapis.com/token',
+			$args + array(
 				'client_id'     => $o['client_id'],
 				'client_secret' => $o['client_secret'],
-			),
+			)
 		)
 	);
 	if ( is_wp_error( $res ) ) {
 		return $res;
 	}
-	$body = json_decode( wp_remote_retrieve_body( $res ), true );
+	$body = $res->json();
 	if ( ! is_array( $body ) || empty( $body['access_token'] ) ) {
-		$code = is_array( $body ) && ! empty( $body['error'] ) ? (string) $body['error'] : 'http_' . wp_remote_retrieve_response_code( $res );
+		$code = is_array( $body ) && ! empty( $body['error'] ) ? (string) $body['error'] : 'http_' . $res->status;
 		$msg  = is_array( $body ) && ! empty( $body['error_description'] ) ? (string) $body['error_description'] : $code;
 		return new WP_Error( $code, $msg );
 	}
@@ -137,21 +136,14 @@ function bkb_gcal_call( $method, $path, $query = array(), $body = null ) {
 	if ( is_wp_error( $token ) ) {
 		return $token;
 	}
-	$req = array(
-		'method'  => $method,
-		'timeout' => 15,
-		'headers' => array( 'Authorization' => 'Bearer ' . $token ),
-	);
-	if ( null !== $body ) {
-		$req['headers']['Content-Type'] = 'application/json';
-		$req['body']                    = wp_json_encode( $body );
-	}
-	$res = wp_remote_request( add_query_arg( array_map( 'rawurlencode', $query ), BKB_GCAL_API . $path ), $req );
+	$url  = add_query_arg( array_map( 'rawurlencode', $query ), BKB_GCAL_API . $path );
+	$auth = array( 'Authorization' => 'Bearer ' . $token );
+	$res  = bkb_http( null !== $body ? Shootbook\Core\Http\HttpRequest::json( $method, $url, $body, $auth ) : new Shootbook\Core\Http\HttpRequest( $method, $url, $auth ) );
 	if ( is_wp_error( $res ) ) {
 		return $res;
 	}
-	$code = (int) wp_remote_retrieve_response_code( $res );
-	$data = json_decode( wp_remote_retrieve_body( $res ), true );
+	$code = $res->status;
+	$data = $res->json();
 	if ( $code >= 300 ) {
 		$msg = is_array( $data ) && ! empty( $data['error']['message'] ) ? (string) $data['error']['message'] : 'HTTP ' . $code;
 		return new WP_Error( (string) $code, $msg );
@@ -308,7 +300,7 @@ function bkb_gcal_use_calendar( $id, $name ) {
 function bkb_gcal_disconnect() {
 	$o = bkb_gcal_get();
 	if ( '' !== $o['refresh'] ) {
-		wp_remote_post( 'https://oauth2.googleapis.com/revoke', array( 'timeout' => 10, 'body' => array( 'token' => $o['refresh'] ) ) );
+		bkb_http( Shootbook\Core\Http\HttpRequest::form( 'https://oauth2.googleapis.com/revoke', array( 'token' => $o['refresh'] ), 10 ) );
 	}
 	bkb_gcal_set(
 		array(

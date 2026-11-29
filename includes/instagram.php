@@ -134,23 +134,18 @@ function bkb_ig_person_by_client( $client_id ) {
 function bkb_ig_call( $method, $path, $args = array() ) {
 	$token = bkb_ig_get( 'token' );
 	$url   = 0 === strpos( $path, 'https://' ) ? $path : bkb_ig_api() . ltrim( $path, '/' );
-	$req   = array(
-		'timeout' => 15,
-		'headers' => array( 'Authorization' => 'Bearer ' . $token ),
+	$auth  = array( 'Authorization' => 'Bearer ' . $token );
+	$res   = bkb_http(
+		'POST' === $method
+			? Shootbook\Core\Http\HttpRequest::json( 'POST', $url, $args, $auth )
+			: Shootbook\Core\Http\HttpRequest::get( add_query_arg( array_map( 'rawurlencode', $args ), $url ), $auth )
 	);
-	if ( 'POST' === $method ) {
-		$req['headers']['Content-Type'] = 'application/json';
-		$req['body']                    = wp_json_encode( $args );
-		$res                            = wp_remote_post( $url, $req );
-	} else {
-		$res = wp_remote_get( add_query_arg( array_map( 'rawurlencode', $args ), $url ), $req );
-	}
 	if ( is_wp_error( $res ) ) {
 		return $res;
 	}
-	$body = json_decode( wp_remote_retrieve_body( $res ), true );
+	$body = $res->json();
 	if ( ! is_array( $body ) ) {
-		return new WP_Error( 'bkb_ig', 'HTTP ' . wp_remote_retrieve_response_code( $res ) );
+		return new WP_Error( 'bkb_ig', 'HTTP ' . $res->status );
 	}
 	if ( isset( $body['error'] ) ) {
 		return new WP_Error( 'bkb_ig', (string) ( $body['error']['message'] ?? 'error' ), $body['error'] );
