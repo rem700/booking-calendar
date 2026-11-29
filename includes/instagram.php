@@ -334,7 +334,7 @@ function bkb_ig_notify( $client_id, $text ) {
 	$who  = $c['name'] ? $c['name'] : '@' . $c['instagram'];
 	$body = $text . "\n\n" . ( $c['instagram'] ? 'https://instagram.com/' . $c['instagram'] . "\n" : '' ) . bkb_crm_client_url( $client_id );
 	/* translators: %s: client's name or @name */
-	wp_mail( bkb_notify_emails(), sprintf( __( 'New message on Instagram from %s', 'shootbook' ), $who ), $body );
+	bkb_send_mail( bkb_notify_emails(), sprintf( __( 'New message on Instagram from %s', 'shootbook' ), $who ), $body );
 }
 
 /* ---------- webhook ---------- */

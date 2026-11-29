@@ -230,6 +230,19 @@ function bkb_gcal_link( $b ) {
 
 /* ---------- emails ---------- */
 
+/**
+ * Sends an e-mail of the plugin through Shootbook\Core\Mail\Mailer: wp_mail() on WordPress.
+ *
+ * @param string|string[] $to          One address or several.
+ * @param string          $subject     Subject.
+ * @param string          $body        Text.
+ * @param string[]        $headers     Extra headers, such as Reply-To.
+ * @param string[]        $attachments Full paths of the files.
+ */
+function bkb_send_mail( $to, $subject, $body, $headers = array(), $attachments = array() ): bool {
+	return bkb_service_of( Shootbook\Core\Mail\Mailer::class )->send( new Shootbook\Core\Mail\Email( is_array( $to ) ? array_values( array_map( 'strval', $to ) ) : (string) $to, (string) $subject, (string) $body, array_values( (array) $headers ), array_values( (array) $attachments ) ) );
+}
+
 function bkb_mail_team( $id ) {
 	$b    = bkb_get( $id );
 	$tz   = wp_timezone();
@@ -240,7 +253,7 @@ function bkb_mail_team( $id ) {
 		. __( 'Add to Google Calendar:', 'shootbook' ) . ' ' . bkb_gcal_link( $b ) . "\n\n"
 		. __( 'The time is shown as busy on the site until the request is declined.', 'shootbook' ) . "\n";
 	$svc  = $b['service'] ? bkb_service_label( $b['service'], bkb_admin_lang() ) . ', ' : '';
-	return wp_mail(
+	return bkb_send_mail(
 		bkb_notify_emails(),
 		__( 'New request:', 'shootbook' ) . ' ' . $svc . wp_date( 'j.m H:i', (int) $b['start'], $tz ) . ' — ' . $b['name'],
 		$body,
@@ -272,7 +285,7 @@ function bkb_mail_client( $id, $type ) {
 	$subj = bkb_fill( $t[ $k . '_subj' ], $vars );
 	$body = bkb_fill( $t[ $k ], $vars );
 	$file = bkb_client_ics_file( $id, $type, $lang );
-	$ok   = wp_mail( $b['email'], $subj, $body, array( 'Reply-To: ' . bkb_site_name() . ' <' . bkb_reply_to() . '>' ), $file ? array( $file ) : array() );
+	$ok   = bkb_send_mail( $b['email'], $subj, $body, array( 'Reply-To: ' . bkb_site_name() . ' <' . bkb_reply_to() . '>' ), $file ? array( $file ) : array() );
 	bkb_client_ics_cleanup( $file );
 	return $ok;
 }

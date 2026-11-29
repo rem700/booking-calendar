@@ -317,7 +317,7 @@ add_action(
 		if ( '' === $text ) {
 			return; // Nothing to report: no e-mail.
 		}
-		wp_mail(
+		bkb_send_mail(
 			bkb_notify_emails(),
 			/* translators: 1: date, 2: site name */
 			sprintf( __( 'Summary %1$s: %2$s', 'shootbook' ), wp_date( 'j.m', null, $tz ), bkb_site_name() ),
