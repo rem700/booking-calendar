@@ -9,3 +9,9 @@
 /phpstan.neon.dist export-ignore
 /phpstan-baseline.neon export-ignore
 /phpunit.xml.dist export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/tsconfig.json export-ignore
+/webpack.config.js export-ignore
+/eslint.config.cjs export-ignore
+/vitest.config.mjs export-ignore

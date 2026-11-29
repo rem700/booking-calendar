@@ -1,0 +1,87 @@
+/** One thing to choose: a service, a location, a choice of an option, a session language. */
+export interface Choice {
+	id: string;
+	label: string;
+	labels: Record< string, string >;
+	price?: number;
+}
+
+export interface Package extends Choice {
+	hours: number;
+	price: number;
+	locations: string[];
+}
+
+export interface Option extends Choice {
+	type: 'yesno' | 'choice';
+	note: string;
+	default: string;
+	locations: string[];
+	choices: Choice[];
+	price: number;
+	per_hour: boolean;
+}
+
+/** The texts of the form in its language (bkb_t()). */
+export type Texts = Record< string, string > & {
+	wd: string[];
+	months: string[];
+};
+
+/** window.BKB, printed by bkb_front_config() and the "bkb_front_config" filter. */
+export interface BookingConfig {
+	lang: string;
+	api: string;
+	t: Texts;
+	privacy: string;
+	services: Choice[];
+	money: { currency: string; before: boolean; dec: string; thou: string };
+	locations: Choice[];
+	packages: Package[];
+	options: Option[];
+	durations: number[];
+	duration: number;
+	prep: number;
+	fields: {
+		phone: boolean;
+		details: {
+			on: boolean;
+			required: boolean;
+			label: string;
+			placeholder: string;
+		};
+		message: boolean;
+		slang: Choice[];
+	};
+	slang: string;
+	/** In the widget for other sites: the page that shows it and the visit source (embed/frame.ts). */
+	page?: string;
+	src?: string;
+}
+
+/** What the visitor has chosen. Add-ons read it as bkb.state. */
+export interface BookingState {
+	service: string;
+	location: string;
+	hours: number;
+	/** Package id, or ''. */
+	pack: string;
+	opts: Record< string, string >;
+	slang: string;
+	date: string;
+	time: string;
+}
+
+export type PriceFn = ( state: BookingState ) => string;
+
+/** window.bkb, for site add-ons. */
+export interface BookingApi {
+	state: BookingState;
+	config: BookingConfig;
+	form: HTMLFormElement;
+	setPrice: ( fn: PriceFn | null ) => void;
+	refresh: () => void;
+	recap: () => string[];
+	dateLabel: ( date: string ) => string;
+	endTime: ( time: string ) => string;
+}

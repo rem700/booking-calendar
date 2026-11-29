@@ -1,0 +1,79 @@
+/*
+ * The settings as the editor keeps them (bkb_default_config() and bkb_sanitize_config() on the PHP side).
+ * The editor changes them by path ("services.0.label.en"), so the shapes are kept loose.
+ */
+
+export type Labels = Record< string, string >;
+/** Opening hours of a day as [from, to] in hours, or null when closed. */
+export type Day = [ number, number ] | null;
+
+export interface Item {
+	id: string;
+	label: Labels;
+	price?: number | '';
+}
+
+export interface PackageItem extends Item {
+	hours: number;
+	locations?: string[];
+}
+
+export interface LocationItem extends Item {
+	address?: string;
+	capacity?: number;
+	days?: Record< string, Day >;
+}
+
+export interface OptionItem extends Item {
+	type: 'yesno' | 'choice';
+	note?: Labels;
+	default?: string;
+	locations?: string[];
+	choices?: Item[];
+	per_hour?: boolean;
+}
+
+export interface SlangChoice extends Item {
+	hide?: string[];
+}
+
+export interface Reply {
+	id: string;
+	title: string;
+	text: Labels;
+}
+
+export interface Settings {
+	languages?: string[];
+	schedule: {
+		days: Record< string, Day >;
+		step: number;
+		durations?: number[];
+		parallel?: boolean;
+		[ key: string ]: unknown;
+	};
+	services?: Item[];
+	price?: { currency?: string; before?: boolean };
+	locations?: LocationItem[];
+	packages?: PackageItem[];
+	options?: OptionItem[];
+	fields: {
+		slang?: { on?: boolean; choices?: SlangChoice[] };
+		[ key: string ]: unknown;
+	};
+	texts?: Record< string, Labels >;
+	replies?: Reply[] | null;
+	admin_lang?: string;
+	ics?: string;
+	[ key: string ]: unknown;
+}
+
+/** window.BKB_ADMIN, printed by SettingsScreen::scripts(). */
+export interface AdminConfig {
+	config: Settings;
+	langs: Record< string, string >;
+	texts: Record< string, Labels >;
+	icsStatus: number[];
+	replies: Reply[];
+	exportUrl: string;
+}

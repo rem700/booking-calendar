@@ -1,0 +1,320 @@
+/*
+ * The settings editor: tabs built from window.BKB_ADMIN. Every field keeps the path of its value
+ * in data-p; on "Save settings" the whole settings go to the server as JSON (SettingsScreen::save()).
+ */
+import { __ } from '@wordpress/i18n';
+import { esc } from '../../shared/html';
+import { Editor } from './editor';
+import { copy, fromHm } from './path';
+import { general } from './tabs/general';
+import { schedule } from './tabs/schedule';
+import { locations, options, packages, services } from './tabs/catalog';
+import { fields, style, texts } from './tabs/form';
+import { io, replies } from './tabs/replies';
+import type { AdminConfig, Day } from './types';
+
+type Tab = ( e: Editor ) => string;
+
+const RENDER: Record< string, Tab > = {
+	general,
+	schedule,
+	services,
+	packages,
+	locations,
+	options,
+	fields,
+	texts,
+	replies,
+	style,
+	io,
+};
+
+function tabs(): Array< [ string, string ] > {
+	return [
+		[ 'general', __( 'General', 'shootbook' ) ],
+		[ 'schedule', __( 'Schedule', 'shootbook' ) ],
+		[ 'services', __( 'Services', 'shootbook' ) ],
+		[ 'packages', __( 'Packages', 'shootbook' ) ],
+		[ 'locations', __( 'Locations', 'shootbook' ) ],
+		[ 'options', __( 'Options', 'shootbook' ) ],
+		[ 'fields', __( 'Form fields', 'shootbook' ) ],
+		[ 'texts', __( 'Texts', 'shootbook' ) ],
+		[ 'replies', __( 'Reply templates', 'shootbook' ) ],
+		[ 'style', __( 'Appearance', 'shootbook' ) ],
+		[ 'io', __( 'Import and export', 'shootbook' ) ],
+	];
+}
+
+/** A new item of the list at path. */
+export function blank( path: string ): Record< string, unknown > {
+	switch ( path ) {
+		case 'packages':
+			return { id: '', label: {}, hours: 5, price: '', locations: [] };
+		case 'locations':
+			return { id: '', label: {}, address: '', days: {} };
+		case 'options':
+			return {
+				id: '',
+				type: 'yesno',
+				label: {},
+				note: {},
+				default: '0',
+				locations: [],
+				choices: [],
+			};
+		case 'fields.slang.choices':
+			return { id: '', label: {}, hide: [] };
+		case 'replies':
+			return { id: '', title: '', text: {} };
+		default:
+			return { id: '', label: {} };
+	}
+}
+
+/** The value of a field by its data-t: bool, num, time, list (of hours) or id; text otherwise. */
+export function fieldValue(
+	type: string | null,
+	el: HTMLInputElement
+): unknown {
+	const v = el.value;
+	switch ( type ) {
+		case 'bool':
+			return el.checked;
+		case 'num':
+			return v === '' ? '' : parseFloat( v );
+		case 'time':
+			return fromHm( v );
+		case 'list':
+			return v
+				.split( /[,;\s]+/ )
+				.map( parseFloat )
+				.filter( ( x ) => x > 0 );
+		case 'id':
+			return v.replace( /[^\w\- .]/g, '' );
+		default:
+			return v;
+	}
+}
+
+function start(
+	A: AdminConfig,
+	root: HTMLElement,
+	form: HTMLFormElement
+): void {
+	const e = new Editor( A );
+	const TABS = tabs();
+	let tab = 'general';
+	try {
+		tab = sessionStorage.getItem( 'bkb_tab' ) || 'general';
+	} catch {}
+
+	function render(): void {
+		root.innerHTML =
+			'<nav class="nav-tab-wrapper">' +
+			TABS.map(
+				( t ) =>
+					'<a href="#" class="nav-tab' +
+					( t[ 0 ] === tab ? ' nav-tab-active' : '' ) +
+					'" data-tab="' +
+					t[ 0 ] +
+					'">' +
+					esc( t[ 1 ] ) +
+					'</a>'
+			).join( '' ) +
+			'</nav><div class="bkb-tab">' +
+			RENDER[ tab ]( e ) +
+			'</div>';
+	}
+
+	function importSettings(): void {
+		const msg = document.getElementById( 'bkb-import-msg' )!;
+		try {
+			const c = JSON.parse(
+				(
+					document.getElementById(
+						'bkb-import'
+					) as HTMLTextAreaElement
+				 ).value
+			);
+			const ics = e.S.ics;
+			e.S = c;
+			e.S.ics = ics;
+			msg.textContent = __(
+				'Loaded. Check the tabs and press “Save settings”.',
+				'shootbook'
+			);
+		} catch {
+			msg.textContent = __( 'This is not JSON.', 'shootbook' );
+		}
+	}
+
+	/** Add, delete and move the items of a list. */
+	function listAction( act: string, t: HTMLElement ): void {
+		const path = t.getAttribute( 'data-path' )!;
+		let list = e.get( path ) as unknown[];
+		if ( ! Array.isArray( list ) ) {
+			list = [];
+			e.set( path, list );
+		}
+		if (
+			act === 'del' &&
+			! window.confirm( __( 'Delete?', 'shootbook' ) )
+		) {
+			return;
+		}
+		const i = parseInt( t.getAttribute( 'data-i' )!, 10 );
+		if ( act === 'add' ) {
+			list.push( blank( path ) );
+		}
+		if ( act === 'del' ) {
+			list.splice( i, 1 );
+		}
+		if ( act === 'up' && i > 0 ) {
+			list.splice( i - 1, 0, list.splice( i, 1 )[ 0 ] );
+		}
+		if ( act === 'down' && i < list.length - 1 ) {
+			list.splice( i + 1, 0, list.splice( i, 1 )[ 0 ] );
+		}
+		render();
+	}
+
+	root.addEventListener( 'click', ( ev ) => {
+		const t = ev.target as HTMLElement;
+		if ( t.getAttribute( 'data-tab' ) ) {
+			ev.preventDefault();
+			tab = t.getAttribute( 'data-tab' )!;
+			try {
+				sessionStorage.setItem( 'bkb_tab', tab );
+			} catch {}
+			render();
+			return;
+		}
+		if ( t.getAttribute( 'data-textlang' ) ) {
+			e.textLang = t.getAttribute( 'data-textlang' );
+			render();
+			return;
+		}
+		const act = t.getAttribute( 'data-act' );
+		if ( ! act ) {
+			return;
+		}
+		if ( act === 'replies-reset' ) {
+			if (
+				window.confirm(
+					__(
+						'Replace the replies with the default ones? Your edits to the replies will be lost after saving.',
+						'shootbook'
+					)
+				)
+			) {
+				e.S.replies = copy( A.replies || [] );
+				render();
+			}
+			return;
+		}
+		if ( act === 'import' ) {
+			importSettings();
+			return;
+		}
+		listAction( act, t );
+	} );
+
+	/** The values of the checked boxes of one list. */
+	function checkedValues( attr: string, path: string ): string[] {
+		return Array.from(
+			root.querySelectorAll< HTMLInputElement >(
+				'[' + attr + '="' + path + '"]:checked'
+			),
+			( x ) => x.value
+		);
+	}
+
+	function onField( ev: Event ): void {
+		const t = ev.target as HTMLInputElement;
+		if ( t.hasAttribute( 'data-lang' ) ) {
+			const ls = Object.keys( A.langs ).filter(
+				( l ) =>
+					root.querySelector< HTMLInputElement >(
+						'[data-lang="' + l + '"]'
+					)!.checked
+			);
+			e.S.languages = ls.length ? ls : [ 'en' ];
+			return;
+		}
+		if ( t.hasAttribute( 'data-day' ) ) {
+			e.set(
+				t.getAttribute( 'data-day' )!,
+				t.checked ? [ 10, 18 ] : null
+			);
+			render();
+			return;
+		}
+		if ( t.hasAttribute( 'data-locday' ) ) {
+			const parts = t.getAttribute( 'data-locday' )!.split( '.' );
+			const dayKey = parts.pop()!;
+			let week = e.get( parts.join( '.' ) ) as
+				Record< string, Day > | undefined;
+			if ( ! week || Array.isArray( week ) ) {
+				week = {};
+				e.set( parts.join( '.' ), week );
+			}
+			if ( t.value === 'gen' ) {
+				delete week[ dayKey ];
+			} else {
+				week[ dayKey ] = t.value === 'own' ? [ 10, 18 ] : null;
+			}
+			render();
+			return;
+		}
+		if ( t.hasAttribute( 'data-optloc' ) ) {
+			const op = t.getAttribute( 'data-optloc' )!;
+			e.set( op + '.locations', checkedValues( 'data-optloc', op ) );
+			return;
+		}
+		if ( t.hasAttribute( 'data-hide' ) ) {
+			const hp = t.getAttribute( 'data-hide' )!;
+			e.set( hp + '.hide', checkedValues( 'data-hide', hp ) );
+			return;
+		}
+		const p = t.getAttribute( 'data-p' );
+		if ( ! p ) {
+			return;
+		}
+		const ty = t.getAttribute( 'data-t' );
+		const v = fieldValue( ty, t );
+		// An empty text is removed, so the default text of that language is used.
+		if ( /^texts\./.test( p ) && v === '' ) {
+			const tp = p.split( '.' );
+			if ( e.S.texts && e.S.texts[ tp[ 1 ] ] ) {
+				delete e.S.texts[ tp[ 1 ] ][ tp[ 2 ] ];
+			}
+			return;
+		}
+		e.set( p, v );
+		if (
+			t.getAttribute( 'data-rerender' ) ||
+			( ev.type === 'change' && ty === 'id' )
+		) {
+			render();
+		}
+	}
+	root.addEventListener( 'input', onField );
+	root.addEventListener( 'change', onField );
+
+	form.addEventListener( 'submit', () => {
+		(
+			document.getElementById( 'bkb-config-json' ) as HTMLInputElement
+		 ).value = JSON.stringify( e.S );
+	} );
+
+	render();
+}
+
+const config = window.BKB_ADMIN;
+const editorRoot = document.getElementById( 'bkb-editor' );
+const settingsForm = document.getElementById(
+	'bkb-settings-form'
+) as HTMLFormElement | null;
+if ( config && editorRoot && settingsForm ) {
+	start( config, editorRoot, settingsForm );
+}

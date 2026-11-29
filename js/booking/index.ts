@@ -1,0 +1,390 @@
+/*
+ * Booking Calendar form.
+ * Public API for site add-ons (window.bkb):
+ *   bkb.setPrice(fn)   fn(state) returns the price text, or '' to hide the price block
+ *   bkb.state          current choices: service, location, hours, pack (package id or ''), opts{}, slang, date, time
+ *   bkb.config         window.BKB as printed by the plugin
+ *   bkb.refresh()      redraw after changing something from outside
+ * Events on document: bkb:change and bkb:submitted, with detail = { state: … }.
+ * In the widget for other sites (embed.js), BKB.page and BKB.src come from the page that shows it.
+ * window.BKB_PREFILL (object or query string) set before this script preselects choices.
+ */
+import { esc } from '../shared/html';
+import { apiUrl, dateLabel, endTime, fill, fmtMin, money } from './format';
+import { doneHtml, formHtml } from './markup';
+import { priceAmount, recapParts } from './price';
+import { byId, initialState, optOn, packOn, preselection } from './state';
+import { Calendar } from './calendar';
+import { Validator } from './validate';
+import type { BookingConfig, BookingState, PriceFn } from './types';
+
+function emit( name: string, st: BookingState ): void {
+	try {
+		document.dispatchEvent(
+			new CustomEvent( name, { detail: { state: st } } )
+		);
+	} catch {}
+}
+
+function storedSource(): string {
+	try {
+		return localStorage.getItem( 'bkb_src' ) || '';
+	} catch {
+		return '';
+	}
+}
+
+function start( C: BookingConfig, root: HTMLElement ): void {
+	const T = C.t;
+	const P = C.packages || [];
+	document.body.classList.add( 'bk-has-booking' );
+	const opened = Date.now();
+	const RM =
+		typeof window.matchMedia === 'function'
+			? matchMedia( '(prefers-reduced-motion: reduce)' ).matches
+			: false;
+	const smooth = (): ScrollBehavior => ( RM ? 'auto' : 'smooth' );
+	let priceFn: PriceFn | null = null;
+
+	const st = initialState(
+		C,
+		preselection( location.search, window.BKB_PREFILL )
+	);
+
+	root.innerHTML = formHtml( C );
+	const form = root.querySelector( 'form' )!;
+	const q = < E extends HTMLElement >( sel: string ) =>
+		root.querySelector< E >( sel )!;
+	const timesEl = q( '.bkb-times' );
+	const errEl = q( '.bkb-err' );
+	const priceEl = q( '.bkb-price' );
+	const priceBox = q( '.bkb-price-box' );
+	const durEl = root.querySelector< HTMLElement >( '.bkb-dur' );
+	const recapEl = q( '.bkb-recap' );
+	const calendar = new Calendar( C, st, q( '.bkb-cal' ), timesEl );
+	const validator = new Validator( C, st, root, form );
+	const fields = form.elements as unknown as Record<
+		string,
+		HTMLInputElement | undefined
+	>;
+
+	const label = ( ds: string ) => dateLabel( T, ds );
+	const end = ( t: string ) => endTime( t, st.hours, C.prep );
+	const recap = () => recapParts( C, st );
+
+	function stateValue( k: string ): unknown {
+		if ( k.indexOf( 'o:' ) === 0 ) {
+			return st.opts[ k.slice( 2 ) ];
+		}
+		if ( k === 'hours' && st.pack ) {
+			return 'p:' + st.pack;
+		}
+		return st[ k as keyof BookingState ];
+	}
+
+	function syncSeg(): void {
+		root.querySelectorAll< HTMLButtonElement >( '.bkb-seg button' ).forEach(
+			( b ) => {
+				b.setAttribute(
+					'aria-pressed',
+					String( stateValue( b.getAttribute( 'data-k' )! ) ) ===
+						b.getAttribute( 'data-v' )
+						? 'true'
+						: 'false'
+				);
+				const v = b.getAttribute( 'data-v' )!;
+				if (
+					b.getAttribute( 'data-k' ) === 'hours' &&
+					v.indexOf( 'p:' ) === 0
+				) {
+					b.hidden = ! packOn( st, byId( P, v.slice( 2 ) )! );
+				}
+			}
+		);
+		C.options.forEach( ( o ) => {
+			const row = root.querySelector( '[data-row="o:' + o.id + '"]' );
+			if ( row ) {
+				row.classList.toggle( 'is-off', ! optOn( st, o ) );
+			}
+		} );
+	}
+
+	// The same sum the server saves with the request, unless a site script sets its own price.
+	function priceText(): string {
+		if ( ! priceFn ) {
+			const a = priceAmount( C, st );
+			return a === null ? '' : money( C.money, a );
+		}
+		try {
+			return String( priceFn( st ) || '' );
+		} catch {
+			return '';
+		}
+	}
+
+	function update(): void {
+		syncSeg();
+		const p = priceText();
+		priceBox.hidden = ! p;
+		if ( priceEl.textContent !== p ) {
+			priceEl.textContent = p;
+			if ( ! RM ) {
+				priceEl.classList.remove( 'bkb-pop' );
+				void priceEl.offsetWidth;
+				priceEl.classList.add( 'bkb-pop' );
+			}
+		}
+		if ( durEl ) {
+			durEl.textContent = C.prep
+				? fill( T.dur_note, {
+						prep: fmtMin( T, C.prep ),
+						total: fmtMin(
+							T,
+							Math.round( st.hours * 60 ) + C.prep
+						),
+					} )
+				: '';
+		}
+		let when = '';
+		if ( st.date ) {
+			when = st.time
+				? label( st.date ) + ', ' + st.time + '–' + end( st.time )
+				: label( st.date );
+		}
+		const svc = byId( C.services, st.service );
+		recapEl.innerHTML =
+			( svc
+				? '<div class="bkb-recap-pkg">' + esc( svc.label ) + '</div>'
+				: '' ) +
+			'<div class="bkb-recap-when' +
+			( when ? '' : ' is-empty' ) +
+			'">' +
+			esc( when || T.f_slot ) +
+			'</div>' +
+			'<div class="bkb-recap-opts">' +
+			esc( recap().join( ' · ' ) ) +
+			'</div>';
+		emit( 'bkb:change', st );
+	}
+
+	/* ---------- choices ---------- */
+	let touched = false;
+
+	function choose( k: string, v: string ): void {
+		if ( k.indexOf( 'o:' ) === 0 ) {
+			st.opts[ k.slice( 2 ) ] = v;
+		} else if ( k === 'hours' ) {
+			const pk = v.indexOf( 'p:' ) === 0 ? byId( P, v.slice( 2 ) ) : null;
+			st.pack = pk ? String( pk.id ) : '';
+			st.hours = pk ? pk.hours : parseFloat( v );
+		} else {
+			( st as unknown as Record< string, string > )[ k ] = v;
+		}
+		// A package that is not offered at the new location gives way to the usual length.
+		if (
+			k === 'location' &&
+			st.pack &&
+			! packOn( st, byId( P, st.pack )! )
+		) {
+			st.pack = '';
+			st.hours = C.duration;
+		}
+		if ( k === 'hours' || k === 'location' ) {
+			st.time = '';
+			calendar.load();
+		}
+		update();
+	}
+
+	root.addEventListener( 'click', ( e ) => {
+		const t = e.target as HTMLElement;
+		const b = t.closest ? t.closest( 'button' ) : null;
+		if ( ! b || ! root.contains( b ) || b.type === 'submit' ) {
+			return;
+		}
+		const k = b.getAttribute( 'data-k' );
+		if ( k ) {
+			choose( k, b.getAttribute( 'data-v' )! );
+		} else if ( b.classList.contains( 'bkb-nav' ) ) {
+			calendar.step( parseInt( b.getAttribute( 'data-d' )!, 10 ) );
+		} else if ( b.classList.contains( 'bkb-day' ) ) {
+			st.date = b.getAttribute( 'data-date' )!;
+			st.time = '';
+			calendar.render();
+			update();
+			const tl = timesEl.querySelector( '.bkb-tlist' );
+			if (
+				tl &&
+				tl.getBoundingClientRect().top > window.innerHeight - 80
+			) {
+				timesEl.scrollIntoView( {
+					behavior: smooth(),
+					block: 'center',
+				} );
+			}
+		} else if ( b.classList.contains( 'bkb-time' ) ) {
+			st.time = b.getAttribute( 'data-time' )!;
+			calendar.renderTimes();
+			update();
+			if ( touched ) {
+				validator.check( 'slot' );
+			}
+			errEl.textContent = '';
+		}
+	} );
+
+	/* ---------- fields ---------- */
+	form.addEventListener( 'change', ( e ) => {
+		if ( ( e.target as HTMLInputElement ).name === 'consent' && touched ) {
+			validator.check( 'consent' );
+		}
+	} );
+	[ 'name', 'email', 'details' ].forEach( ( n ) => {
+		const el = fields[ n ];
+		if ( ! el ) {
+			return;
+		}
+		el.addEventListener( 'blur', () => {
+			if ( el.value.trim() || touched ) {
+				validator.check( n );
+			}
+		} );
+		el.addEventListener( 'input', () => {
+			if ( el.getAttribute( 'aria-invalid' ) === 'true' ) {
+				validator.check( n );
+			}
+		} );
+	} );
+	[ 'name', 'phone', 'details', 'msg' ].forEach( ( n ) => {
+		const el = fields[ n ];
+		if ( el ) {
+			el.addEventListener( 'input', () => emit( 'bkb:change', st ) );
+		}
+	} );
+
+	/* ---------- sending ---------- */
+	function requestBody() {
+		const f = fields as Record< string, HTMLInputElement >;
+		const opts: Record< string, string > = {};
+		C.options.forEach( ( o ) => {
+			if ( optOn( st, o ) ) {
+				opts[ o.id ] = st.opts[ o.id ];
+			}
+		} );
+		return {
+			date: st.date,
+			time: st.time,
+			service: st.service,
+			location: st.location,
+			hours: st.hours,
+			pack: st.pack,
+			opts,
+			price: priceText().replace( /\u00a0/g, ' ' ),
+			name: f.name.value,
+			email: f.email.value.trim(),
+			phone: fields.phone ? fields.phone.value : '',
+			details: fields.details ? fields.details.value : '',
+			msg: fields.msg ? fields.msg.value : '',
+			slang: st.slang,
+			consent: f.consent.checked ? 1 : 0,
+			website: f.website.value,
+			el: Date.now() - opened,
+			ui: C.lang,
+			page: C.page || location.origin + location.pathname,
+			src: C.src != null ? C.src : storedSource(),
+		};
+	}
+
+	function sent( email: string ): void {
+		emit( 'bkb:submitted', st );
+		root.innerHTML = doneHtml( C, recapEl.innerHTML, priceText(), email );
+		const ok = q( '.bkb-ok' );
+		ok.scrollIntoView( { block: 'start' } );
+		ok.focus( { preventScroll: true } );
+	}
+
+	function failed( btn: HTMLButtonElement, status: number ): void {
+		btn.disabled = false;
+		btn.textContent = T.submit;
+		if ( status === 409 ) {
+			errEl.textContent = T.err_taken;
+			calendar.forget();
+			st.time = '';
+			calendar.load();
+			update();
+			document
+				.getElementById( 'bkb-slot' )!
+				.scrollIntoView( { behavior: smooth(), block: 'start' } );
+		} else if ( status === 422 ) {
+			errEl.textContent = T.err_fields;
+		} else {
+			errEl.textContent = T.err;
+		}
+	}
+
+	form.addEventListener( 'submit', ( e ) => {
+		e.preventDefault();
+		touched = true;
+		errEl.textContent = '';
+		const bad = validator.wrong();
+		if ( bad.length ) {
+			const first =
+				bad[ 0 ] === 'slot'
+					? document.getElementById( 'bkb-slot' )!
+					: ( fields[ bad[ 0 ] ] as HTMLInputElement );
+			first.scrollIntoView( { behavior: smooth(), block: 'center' } );
+			if ( bad[ 0 ] !== 'slot' ) {
+				setTimeout( () => first.focus( { preventScroll: true } ), 300 );
+			}
+			return;
+		}
+		const body = requestBody();
+		const btn = q< HTMLButtonElement >( '.bkb-submit' );
+		btn.disabled = true;
+		btn.textContent = T.sending;
+		fetch( apiUrl( C.api, 'request' ), {
+			method: 'POST',
+			credentials: 'omit',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify( body ),
+		} )
+			.then( ( r ) => r.json().then( ( j ) => ( { s: r.status, j } ) ) )
+			.then( ( res ) => {
+				if ( res.s === 200 && res.j && res.j.ok ) {
+					sent( body.email );
+					return;
+				}
+				failed( btn, res.s );
+			} )
+			.catch( () => {
+				btn.disabled = false;
+				btn.textContent = T.submit;
+				errEl.textContent = T.err;
+			} );
+	} );
+
+	window.bkb = {
+		state: st,
+		config: C,
+		form,
+		setPrice( fn ) {
+			priceFn = typeof fn === 'function' ? fn : null;
+			update();
+		},
+		refresh() {
+			update();
+		},
+		recap,
+		dateLabel: label,
+		endTime: end,
+	};
+
+	update();
+	calendar.load();
+}
+
+const config = window.BKB;
+const box = document.getElementById( 'bkb' );
+if ( config && box ) {
+	start( config, box );
+}
