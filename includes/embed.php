@@ -165,7 +165,7 @@ function bkb_embed_render() {
 	);
 	add_filter( 'bkb_front_config', fn( $c ) => $c + array( 'embed' => true ) );
 	$form = bkb_shortcode( array( 'lang' => $lang ) );
-	wp_enqueue_script( 'bkb-embed-frame', BKB_URL . 'assets/embed-frame.js', array( 'bk-booking' ), BKB_VER, true );
+	Shootbook\WordPress\Scripts::enqueue( 'bkb-embed-frame', 'embed-frame', array( 'bk-booking' ) );
 	?>
 <!doctype html>
 <html lang="<?php echo esc_attr( $lang ); ?>">

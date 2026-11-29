@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Shootbook\WordPress\Admin;
 
 use Shootbook\Admin\View;
+use Shootbook\WordPress\Scripts;
 
 /**
  * Booking settings: the editor, saving, the export, and the link from the list of plugins.
@@ -51,7 +52,7 @@ final class SettingsScreen implements Screen {
 			return;
 		}
 		wp_enqueue_style( 'bkb-admin', BKB_URL . 'assets/admin.css', array(), BKB_VER );
-		wp_enqueue_script( 'bkb-admin', BKB_URL . 'assets/admin.js', array( 'wp-i18n' ), BKB_VER, true );
+		Scripts::enqueue( 'bkb-admin', 'admin' );
 		wp_set_script_translations( 'bkb-admin', 'shootbook', BKB_DIR . 'languages' );
 		$texts = array();
 		foreach ( bkb_known_langs() as $l ) {

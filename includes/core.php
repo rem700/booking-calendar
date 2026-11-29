@@ -412,7 +412,7 @@ function bkb_shortcode( $atts ) {
 	$lang = bkb_page_lang( (string) $atts['lang'] );
 	$t    = bkb_t( $lang );
 	wp_enqueue_style( 'bk-booking', BKB_URL . 'assets/booking.css', array(), BKB_VER );
-	wp_enqueue_script( 'bk-booking', BKB_URL . 'assets/booking.js', array(), BKB_VER, true );
+	Shootbook\WordPress\Scripts::enqueue( 'bk-booking', 'booking' );
 	wp_add_inline_script( 'bk-booking', 'window.BKB=' . wp_json_encode( apply_filters( 'bkb_front_config', bkb_front_config( $lang ), $lang ) ) . ';', 'before' );
 	do_action( 'bkb_enqueue', $lang );
 	return '<div class="bkb" id="bkb" data-lang="' . esc_attr( $lang ) . '" style="' . esc_attr( bkb_style_attr() ) . '"><p class="bkb-loading">' . esc_html( $t['loading'] ) . '</p></div>';
