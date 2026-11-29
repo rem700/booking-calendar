@@ -53,9 +53,15 @@ export async function firstSlot(month, h = 1, loc = '') {
   return { date: days[0], time: body.slots[days[0]][0], slots: body.slots };
 }
 
-/** The month (YYYY-MM) that holds the first bookable day. */
+/**
+ * A month (YYYY-MM) with bookable days: the month of the first bookable day, or the next one
+ * when fewer than seven days of it are left (so a closed weekday at the end of a month does
+ * not leave a test with no free time).
+ */
 export function bookableMonth() {
   const d = new Date(Date.now() + 2 * 86400000);
+  const left = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1;
+  if (left < 7) d.setDate(d.getDate() + left);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 

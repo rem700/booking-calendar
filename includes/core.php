@@ -85,90 +85,33 @@ function bkb_busy( $from, $to ) {
  * requests in $loc count (and requests without a location), up to the location's capacity.
  */
 function bkb_is_free( $s, $e, $busy, $loc = '' ) {
-	$own = '' !== $loc && bkb_cfg( 'schedule' )['parallel'] ? bkb_location( $loc ) : null;
-	$cap = $own ? max( 1, (int) ( $own['capacity'] ?? 1 ) ) : 1;
-	$in  = array();
-	foreach ( $busy as $b ) {
-		if ( ! ( $s < $b[1] && $e > $b[0] ) ) {
-			continue;
-		}
-		if ( ! $own || ! isset( $b['loc'] ) || '' === $b['loc'] ) {
-			return false;
-		}
-		if ( $b['loc'] === $loc ) {
-			$in[] = array( max( $s, $b[0] ), min( $e, $b[1] ) );
-		}
-	}
-	return bkb_max_overlap( $in ) < $cap;
+	$own = '' !== (string) $loc && bkb_schedule()->parallel ? bkb_location_obj( (string) $loc ) : null;
+	return Shootbook\Schedule\Availability::is_free( (int) $s, (int) $e, bkb_intervals( $busy ), $own );
+}
+
+/**
+ * Busy intervals in the array form of the bkb_busy filter as objects.
+ *
+ * @param array<array<int|string, mixed>> $busy array( start, end, 'loc' => id ) items.
+ * @return list<Shootbook\Schedule\Interval>
+ */
+function bkb_intervals( $busy ) {
+	return array_values( array_map( array( Shootbook\Schedule\Interval::class, 'from_array' ), (array) $busy ) );
 }
 
 /** The largest number of intervals that overlap at one moment. */
 function bkb_max_overlap( $list ) {
-	$pts = array();
-	foreach ( $list as $i ) {
-		$pts[] = array( $i[0], 1 );
-		$pts[] = array( $i[1], -1 );
-	}
-	usort(
-		$pts,
-		function ( $a, $b ) {
-			return $a[0] === $b[0] ? $a[1] - $b[1] : $a[0] - $b[0];
-		}
-	);
-	$n   = 0;
-	$max = 0;
-	foreach ( $pts as $p ) {
-		$n  += $p[1];
-		$max = max( $max, $n );
-	}
-	return $max;
+	return Shootbook\Schedule\Availability::max_overlap( bkb_intervals( $list ) );
 }
 
 function bkb_at( DateTime $d, $hours ) {
-	$m = (int) round( (float) $hours * 60 );
-	return ( clone $d )->setTime( intdiv( $m, 60 ), $m % 60 )->getTimestamp();
+	return Shootbook\Schedule\SlotFinder::at( DateTimeImmutable::createFromMutable( $d ), (float) $hours );
 }
 
 /** Free start times for a month: array( 'Y-m-d' => array( 'H:i', … ) ). */
 function bkb_month_slots( $ym, $hours, $loc = '' ) {
-	$tz    = wp_timezone();
-	$s     = (array) bkb_cfg( 'schedule' );
-	$first = DateTime::createFromFormat( '!Y-m-d', $ym . '-01', $tz );
-	if ( ! $first ) {
-		return array();
-	}
-	$last = ( clone $first )->modify( 'last day of this month' )->setTime( 23, 59, 59 );
-	$min  = ( new DateTime( 'today', $tz ) )->modify( '+' . (int) $s['lead_days'] . ' days' );
-	$max  = ( new DateTime( 'today', $tz ) )->modify( '+' . (int) $s['horizon_days'] . ' days' )->setTime( 23, 59, 59 );
-	if ( $last < $min || $first > $max ) {
-		return array();
-	}
-	$dur  = bkb_block_seconds( $hours );
-	$step = max( 15, (int) $s['step'] ) * 60;
-	$now  = time();
-	$busy = bkb_busy( $first->getTimestamp(), $last->getTimestamp() + 1 );
-	$out  = array();
-	for ( $d = clone $first; $d <= $last; $d->modify( '+1 day' ) ) {
-		if ( $d < $min || $d > $max ) {
-			continue;
-		}
-		$h = bkb_hours( (int) $d->format( 'N' ), $loc );
-		if ( ! $h ) {
-			continue;
-		}
-		$open  = bkb_at( $d, $h[0] );
-		$close = bkb_at( $d, $h[1] );
-		$times = array();
-		for ( $t = $open; $t + $dur <= $close; $t += $step ) {
-			if ( $t > $now && bkb_is_free( $t, $t + $dur, $busy, $loc ) ) {
-				$times[] = wp_date( 'H:i', $t, $tz );
-			}
-		}
-		if ( $times ) {
-			$out[ $d->format( 'Y-m-d' ) ] = $times;
-		}
-	}
-	return $out;
+	$finder = new Shootbook\Schedule\SlotFinder( bkb_schedule(), wp_timezone() );
+	return $finder->month( (string) $ym, (float) $hours, bkb_location_obj( (string) $loc ), fn( $from, $to ) => bkb_intervals( bkb_busy( $from, $to ) ), time() );
 }
 
 /* ---------- price ---------- */
@@ -179,30 +122,7 @@ function bkb_month_slots( $ym, $hours, $loc = '' ) {
  * Then the price shown in the form, if any, comes from a script on the site (bkb.setPrice).
  */
 function bkb_price_amount( $service, $hours, $opts, $pack = '' ) {
-	$svc    = bkb_service( (string) $service );
-	$pk     = bkb_package( (string) $pack );
-	$amount = null;
-	if ( $pk && (float) ( $pk['price'] ?? 0 ) > 0 ) {
-		$amount = (float) $pk['price'];
-	} elseif ( $svc && (float) ( $svc['price'] ?? 0 ) > 0 ) {
-		$amount = (float) $svc['price'] * (float) $hours;
-	}
-	if ( null !== $amount ) {
-		foreach ( (array) bkb_cfg( 'options' ) as $o ) {
-			if ( ! isset( $opts[ $o['id'] ] ) ) {
-				continue;
-			}
-			$add = 0.0;
-			if ( 'choice' === $o['type'] ) {
-				$ch  = bkb_find( (array) $o['choices'], (string) $opts[ $o['id'] ] );
-				$add = $ch ? (float) ( $ch['price'] ?? 0 ) : 0.0;
-			} elseif ( '1' === (string) $opts[ $o['id'] ] ) {
-				$add = (float) ( $o['price'] ?? 0 );
-			}
-			$amount += ! empty( $o['per_hour'] ) ? $add * (float) $hours : $add;
-		}
-		$amount = round( $amount, 2 );
-	}
+	$amount = Shootbook\Pricing\PriceCalculator::from_config( (array) bkb_cfg() )->amount( (string) $service, (float) $hours, (array) $opts, (string) $pack );
 	return apply_filters( 'bkb_price', $amount, $service, $hours, $opts, (string) $pack );
 }
 

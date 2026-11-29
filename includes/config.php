@@ -216,37 +216,32 @@ function bkb_location_label( $id, $lang ) {
 
 /** Durations offered, in hours. */
 function bkb_durations() {
-	$d = array_values( array_filter( array_map( 'floatval', (array) bkb_cfg( 'schedule' )['durations'] ), fn( $x ) => $x > 0 && $x <= 24 ) );
-	return $d ? $d : array( 1 );
+	return bkb_schedule()->durations();
 }
 
 function bkb_valid_duration( $h ) {
-	$h = (float) $h;
-	foreach ( bkb_durations() as $d ) {
-		if ( abs( $d - $h ) < 0.01 ) {
-			return $d;
-		}
-	}
-	return null;
+	return bkb_schedule()->valid_duration( $h );
 }
 
 /** Total blocked time in seconds: chosen duration plus preparation. */
 function bkb_block_seconds( $h ) {
-	return (int) round( (float) $h * 3600 ) + 60 * max( 0, (int) bkb_cfg( 'schedule' )['prep'] );
+	return bkb_schedule()->block_seconds( (float) $h );
 }
 
 /** Working hours for an ISO weekday (1 = Mon … 7 = Sun) and a location: array( open, close ) in hours, or null when closed. */
 function bkb_hours( $wd, $loc = '' ) {
-	$days = (array) bkb_cfg( 'schedule' )['days'];
-	$h    = $days[ (string) $wd ] ?? null;
-	$l    = $loc ? bkb_location( $loc ) : null;
-	if ( $l && ! empty( $l['days'] ) && array_key_exists( (string) $wd, (array) $l['days'] ) ) {
-		$h = $l['days'][ (string) $wd ];
-	}
-	if ( ! is_array( $h ) || count( $h ) < 2 || (float) $h[1] <= (float) $h[0] ) {
-		return null;
-	}
-	return array( (float) $h[0], (float) $h[1] );
+	return bkb_schedule()->hours( (int) $wd, bkb_location_obj( (string) $loc ) );
+}
+
+/** The schedule part of the settings. */
+function bkb_schedule(): Shootbook\Schedule\Schedule {
+	return Shootbook\Schedule\Schedule::from_array( (array) bkb_cfg( 'schedule' ) );
+}
+
+/** A location of the settings for the schedule classes, or null. */
+function bkb_location_obj( string $id ): ?Shootbook\Schedule\Location {
+	$l = '' === $id ? null : bkb_location( $id );
+	return $l ? Shootbook\Schedule\Location::from_array( $l ) : null;
 }
 
 function bkb_package( $id ) {
