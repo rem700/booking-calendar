@@ -6,7 +6,11 @@ import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-export const { chromium } = require('playwright');
+const playwright = require('playwright');
+/** CHROMIUM_PATH: a Chromium already on the machine, when the browser of this Playwright version is not installed. */
+export const chromium = {
+  launch: (opts = {}) => playwright.chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, ...opts } : opts),
+};
 
 export const WP_URL = (process.env.WP_URL || 'http://127.0.0.1:8080').replace(/\/$/, '');
 export const WP_PATH = process.env.WP_PATH || '';
