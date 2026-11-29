@@ -14,7 +14,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 require_once __DIR__ . '/src/autoload.php';
 
-foreach ( Shootbook\Core\LifecycleProvider::CRON_HOOKS as $bkb_hook ) {
+foreach ( Shootbook\Core\Tasks\RecurringTasks::HOOKS as $bkb_hook ) {
 	wp_clear_scheduled_hook( $bkb_hook );
 }
 

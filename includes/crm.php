@@ -329,9 +329,7 @@ add_action(
 add_action(
 	'init',
 	function () {
-		if ( ! wp_next_scheduled( 'bkb_crm_tick' ) ) {
-			wp_schedule_event( time() + 120, 'hourly', 'bkb_crm_tick' );
-		}
+		bkb_task_keep( 'bkb_crm_tick', 'hourly', 120 );
 	}
 );
 

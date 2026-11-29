@@ -101,14 +101,8 @@ add_action(
 		}
 		// The checks run only while an account is connected.
 		$on = bkb_ig_connected();
-		foreach ( array( 'bkb_ig_hourly' => 'hourly', 'bkb_ig_daily' => 'daily' ) as $hook => $every ) {
-			$next = wp_next_scheduled( $hook );
-			if ( $on && ! $next ) {
-				wp_schedule_event( time() + 300, $every, $hook );
-			} elseif ( ! $on && $next ) {
-				wp_clear_scheduled_hook( $hook );
-			}
-		}
+		bkb_task_keep( 'bkb_ig_hourly', 'hourly', 300, $on );
+		bkb_task_keep( 'bkb_ig_daily', 'daily', 300, $on );
 	}
 );
 

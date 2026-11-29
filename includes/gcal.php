@@ -474,13 +474,7 @@ add_action( 'bkb_gcal_hourly', fn() => bkb_gcal_push_dirty( 50 ) );
 add_action(
 	'init',
 	function () {
-		$on   = bkb_gcal_connected();
-		$next = wp_next_scheduled( 'bkb_gcal_hourly' );
-		if ( $on && ! $next ) {
-			wp_schedule_event( time() + 600, 'hourly', 'bkb_gcal_hourly' );
-		} elseif ( ! $on && $next ) {
-			wp_clear_scheduled_hook( 'bkb_gcal_hourly' );
-		}
+		bkb_task_keep( 'bkb_gcal_hourly', 'hourly', 600, bkb_gcal_connected() );
 	}
 );
 

@@ -257,6 +257,18 @@ function bkb_http( Shootbook\Core\Http\HttpRequest $request ) {
 	}
 }
 
+/**
+ * Keeps a recurring task scheduled while it is needed (Shootbook\Core\Tasks\RecurringTasks).
+ *
+ * @param string $hook       The task's action.
+ * @param string $recurrence hourly or daily.
+ * @param int    $delay      Seconds from now to the first run.
+ * @param bool   $needed     Whether the task should run.
+ */
+function bkb_task_keep( $hook, $recurrence, $delay, $needed = true ): void {
+	bkb_service_of( Shootbook\Core\Tasks\RecurringTasks::class )->keep( (string) $hook, (string) $recurrence, (int) $delay, (bool) $needed );
+}
+
 function bkb_mail_team( $id ) {
 	$b    = bkb_get( $id );
 	$tz   = wp_timezone();
@@ -505,11 +517,7 @@ add_action(
 add_action(
 	'init',
 	function () {
-		if ( ! wp_next_scheduled( 'bkb_cleanup' ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'bkb_cleanup' );
-		}
-		if ( ! wp_next_scheduled( 'bkb_remind' ) ) {
-			wp_schedule_event( time() + 300, 'hourly', 'bkb_remind' );
-		}
+		bkb_task_keep( 'bkb_cleanup', 'daily', HOUR_IN_SECONDS );
+		bkb_task_keep( 'bkb_remind', 'hourly', 300 );
 	}
 );

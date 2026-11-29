@@ -9,6 +9,14 @@ const hooks = "['bkb_cleanup','bkb_remind','bkb_crm_tick']";
 before(() => { seed(); wpEval('do_action("init");'); });
 after(() => { wpEval(`require_once ABSPATH.'wp-admin/includes/plugin.php';activate_plugin(${plugin});`); });
 
+test('a page load schedules the tasks once, each with its own interval', () => {
+  const first = wpEval(`foreach(${hooks} as $h){echo $h,':',wp_get_schedule($h),' ';}`);
+  assert.equal(first.trim(), 'bkb_cleanup:daily bkb_remind:hourly bkb_crm_tick:hourly');
+  const before = wpEval("echo wp_next_scheduled('bkb_remind');");
+  wpEval('do_action("init");');
+  assert.equal(wpEval("echo wp_next_scheduled('bkb_remind');"), before);
+});
+
 test('deactivating stops all scheduled tasks', () => {
   wpEval(`require_once ABSPATH.'wp-admin/includes/plugin.php';deactivate_plugins(${plugin});`);
   const left = wpEval(`foreach(${hooks} as $h){if(wp_next_scheduled($h))echo $h,' ';}`);
