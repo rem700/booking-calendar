@@ -72,7 +72,14 @@ final class SettingsScreen implements Screen {
 					'texts'     => $texts,
 					'icsStatus' => $status,
 					'replies'   => bkb_default_replies(),
-					'exportUrl' => wp_nonce_url( admin_url( 'admin-post.php?action=bkb_export' ), 'bkb_export' ),
+					// The script escapes the address itself, so it gets "&", not the "&amp;" of wp_nonce_url().
+					'exportUrl' => add_query_arg(
+						array(
+							'action'   => 'bkb_export',
+							'_wpnonce' => wp_create_nonce( 'bkb_export' ),
+						),
+						admin_url( 'admin-post.php' )
+					),
 				)
 			) . ';',
 			'before'
