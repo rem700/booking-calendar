@@ -160,7 +160,7 @@ function bkb_gcal_call( $method, $path, $query = array(), $body = null ) {
 }
 
 function bkb_gcal_cal_path( $cal = null ) {
-	return 'calendars/' . rawurlencode( null === $cal ? bkb_gcal_get( 'calendar' ) : $cal ) . '/events';
+	return Shootbook\Calendar\Google\GoogleSync::events_path( null === $cal ? (string) bkb_gcal_get( 'calendar' ) : (string) $cal );
 }
 
 /* ---------- signing in ---------- */
@@ -369,54 +369,16 @@ function bkb_gcal_event_body( $id ) {
  * @return true|WP_Error
  */
 function bkb_gcal_push( $id ) {
-	$eid = (string) get_post_meta( $id, '_bkb_gcal_id', true );
-	$cal = (string) get_post_meta( $id, '_bkb_gcal_cal', true );
-	if ( ! bkb_gcal_connected() ) {
-		return true;
+	try {
+		bkb_service_of( Shootbook\Calendar\Google\GoogleSync::class )->push( (int) $id );
+	} catch ( Shootbook\Calendar\Google\GoogleError $e ) {
+		return new WP_Error( $e->error_code, $e->getMessage() );
 	}
-	$cur  = bkb_gcal_get( 'calendar' );
-	$want = bkb_gcal_wants( $id );
-	$r    = true;
-	// An event in another calendar (the calendar was changed) is removed first.
-	if ( '' !== $eid && ( ! $want || $cal !== $cur ) ) {
-		$r = bkb_gcal_call( 'DELETE', bkb_gcal_cal_path( '' !== $cal ? $cal : $cur ) . '/' . rawurlencode( $eid ) );
-		if ( is_wp_error( $r ) && ! in_array( $r->get_error_code(), array( '404', '410' ), true ) ) {
-			return bkb_gcal_failed( $id, $r );
-		}
-		delete_post_meta( $id, '_bkb_gcal_id' );
-		delete_post_meta( $id, '_bkb_gcal_cal' );
-		delete_post_meta( $id, '_bkb_gcal_uid' );
-		$eid = '';
-		$r   = true;
-	}
-	if ( $want ) {
-		$body = bkb_gcal_event_body( $id );
-		if ( '' !== $eid ) {
-			$r = bkb_gcal_call( 'PATCH', bkb_gcal_cal_path() . '/' . rawurlencode( $eid ), array(), $body );
-			if ( is_wp_error( $r ) && in_array( $r->get_error_code(), array( '404', '410' ), true ) ) {
-				$eid = ''; // Deleted in Google for good: make it again.
-			}
-		}
-		if ( '' === $eid ) {
-			$r = bkb_gcal_call( 'POST', bkb_gcal_cal_path(), array(), $body );
-		}
-		if ( is_wp_error( $r ) ) {
-			return bkb_gcal_failed( $id, $r );
-		}
-		update_post_meta( $id, '_bkb_gcal_id', (string) $r['id'] );
-		update_post_meta( $id, '_bkb_gcal_cal', $cur );
-		update_post_meta( $id, '_bkb_gcal_uid', (string) ( $r['iCalUID'] ?? '' ) );
-	}
-	delete_post_meta( $id, '_bkb_gcal_dirty' );
-	delete_post_meta( $id, '_bkb_gcal_error' );
-	bkb_gcal_set( array( 'last_push' => time() ) );
-	bkb_gcal_busy_flush();
 	return true;
 }
 
 function bkb_gcal_failed( $id, WP_Error $e ) {
-	update_post_meta( $id, '_bkb_gcal_dirty', time() );
-	update_post_meta( $id, '_bkb_gcal_error', $e->get_error_message() );
+	( new Shootbook\WordPress\MetaEventLinks() )->failed( (int) $id, $e->get_error_message() );
 	bkb_gcal_set( array( 'last_error' => $e->get_error_message() ) );
 	return $e;
 }
@@ -467,18 +429,7 @@ function bkb_gcal_push_dirty( $limit = 50 ) {
 	if ( ! bkb_gcal_connected() ) {
 		return 0;
 	}
-	$n = 0;
-	foreach ( bkb_gcal_dirty_ids( $limit ) as $id ) {
-		$r = bkb_gcal_push( $id );
-		if ( is_wp_error( $r ) ) {
-			if ( ! is_numeric( $r->get_error_code() ) ) {
-				break;
-			}
-			continue;
-		}
-		++$n;
-	}
-	return $n;
+	return bkb_service_of( Shootbook\Calendar\Google\GoogleSync::class )->push_all( bkb_gcal_dirty_ids( $limit ) );
 }
 
 /*
@@ -586,32 +537,7 @@ function bkb_gcal_busy( $from, $to ) {
 		$page  = (string) ( $r['nextPageToken'] ?? '' );
 	} while ( '' !== $page && count( $items ) < 10000 );
 
-	$tz   = wp_timezone();
-	$busy = array();
-	foreach ( $items as $e ) {
-		if ( 'cancelled' === ( $e['status'] ?? '' ) || ! empty( $e['extendedProperties']['private']['shootbook'] ) ) {
-			continue;
-		}
-		$allday = isset( $e['start']['date'] );
-		// Timed events always block, like in calendar feeds; an all-day event blocks only when marked "busy".
-		if ( $allday && 'transparent' === ( $e['transparency'] ?? '' ) ) {
-			continue;
-		}
-		try {
-			if ( $allday ) {
-				$s = ( new DateTime( $e['start']['date'], $tz ) )->getTimestamp();
-				$f = ( new DateTime( $e['end']['date'] ?? $e['start']['date'], $tz ) )->getTimestamp();
-			} else {
-				$s = ( new DateTime( (string) $e['start']['dateTime'] ) )->getTimestamp();
-				$f = ( new DateTime( (string) ( $e['end']['dateTime'] ?? $e['start']['dateTime'] ) ) )->getTimestamp();
-			}
-		} catch ( Exception $ex ) {
-			continue;
-		}
-		if ( $f > $s ) {
-			$busy[] = array( $s, $f, 'uid' => (string) ( $e['iCalUID'] ?? '' ) );
-		}
-	}
+	$busy = Shootbook\Calendar\Google\GoogleBusy::from_items( $items, wp_timezone() );
 	set_transient( $key, $busy, 2 * MINUTE_IN_SECONDS );
 	unset( $stale[ $win ] );
 	$stale[ $win ] = $busy;

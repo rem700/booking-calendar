@@ -10,6 +10,11 @@ declare(strict_types=1);
 namespace Shootbook\WordPress;
 
 use Shootbook\Booking\BookingRepository;
+use Shootbook\Calendar\Google\EventLinks;
+use Shootbook\Calendar\Google\EventSource;
+use Shootbook\Calendar\Google\GoogleAccount;
+use Shootbook\Calendar\Google\GoogleApi;
+use Shootbook\Calendar\Google\GoogleSync;
 use Shootbook\Booking\Lock;
 use Shootbook\Booking\Notifier;
 use Shootbook\Core\Clock;
@@ -25,7 +30,7 @@ use Shootbook\Schedule\BusyTimes;
 
 /**
  * The WordPress side of the plugin's ports: settings in an option, requests as posts,
- * clients in tables, hooks, the clock, a database lock and wp_mail().
+ * clients in tables, hooks, the clock, a database lock, wp_mail() and Google Calendar.
  */
 final class WordPressProvider implements ServiceProvider {
 
@@ -46,6 +51,14 @@ final class WordPressProvider implements ServiceProvider {
 		$c->set( EmailCheck::class, static fn () => new WordPressEmailCheck() );
 		$c->set( ClientRepository::class, static fn () => new TableClientRepository() );
 		$c->set( CrmTexts::class, static fn () => new WordPressCrmTexts() );
+		$c->set( GoogleApi::class, static fn () => new WordPressGoogleApi() );
+		$c->set( GoogleAccount::class, static fn () => new OptionGoogleAccount() );
+		$c->set( EventLinks::class, static fn () => new MetaEventLinks() );
+		$c->set( EventSource::class, static fn () => new SiteEventSource() );
+		$c->set(
+			GoogleSync::class,
+			static fn ( Container $c ) => new GoogleSync( $c->get( GoogleApi::class ), $c->get( GoogleAccount::class ), $c->get( EventLinks::class ), $c->get( EventSource::class ) )
+		);
 	}
 
 	/**

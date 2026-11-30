@@ -24,21 +24,12 @@ function bkb_is_own_event( $uid ) {
 }
 
 function bkb_ics_escape( $s ) {
-	return str_replace( array( '\\', ';', ',', "\r\n", "\n" ), array( '\\\\', '\\;', '\\,', '\\n', '\\n' ), (string) $s );
+	return Shootbook\Calendar\IcsWriter::escape( (string) $s );
 }
 
 /** Folds lines longer than 75 bytes, as RFC 5545 asks. */
 function bkb_ics_fold( $line ) {
-	$out = '';
-	while ( strlen( $line ) > 75 ) {
-		$cut = 75;
-		while ( $cut > 1 && ( ord( $line[ $cut ] ) & 0xC0 ) === 0x80 ) {
-			--$cut; // Do not split a UTF-8 character.
-		}
-		$out .= substr( $line, 0, $cut ) . "\r\n ";
-		$line  = substr( $line, $cut );
-	}
-	return $out . $line;
+	return Shootbook\Calendar\IcsWriter::fold( (string) $line );
 }
 
 /**
@@ -75,17 +66,7 @@ function bkb_ics_event( $b, $title, $text, $cancel = false ) {
 }
 
 function bkb_ics_calendar( $events, $method = 'PUBLISH', $name = '' ) {
-	$l = array( 'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Shootbook//' . BKB_VER . '//EN', 'CALSCALE:GREGORIAN', 'METHOD:' . $method );
-	if ( '' !== $name ) {
-		$l[] = 'X-WR-CALNAME:' . bkb_ics_escape( $name );
-		$l[] = 'X-PUBLISHED-TTL:PT15M';
-		$l[] = 'REFRESH-INTERVAL;VALUE=DURATION:PT15M';
-	}
-	foreach ( $events as $e ) {
-		$l = array_merge( $l, $e );
-	}
-	$l[] = 'END:VCALENDAR';
-	return implode( "\r\n", array_map( 'bkb_ics_fold', $l ) ) . "\r\n";
+	return Shootbook\Calendar\IcsWriter::calendar( (array) $events, (string) $method, (string) $name, BKB_VER );
 }
 
 /* Every change of time or status makes the booking newer for calendar apps. */

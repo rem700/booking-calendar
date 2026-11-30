@@ -2071,12 +2071,6 @@ parameters:
 			path: includes/ics.php
 
 		-
-			message: '#^Parameter \#2 \$string of function explode expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: includes/ics.php
-
-		-
 			message: '#^Function bkb_ig_back\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -2324,12 +2318,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#2 \$args of function wp_remote_post expects array\{method\?\: string, timeout\?\: float, redirection\?\: int, httpversion\?\: string, user\-agent\?\: string, reject_unsafe_urls\?\: bool, blocking\?\: bool, headers\?\: array\|string, \.\.\.\}, array\{timeout\: 15, headers\: array\{Authorization\: non\-falsy\-string, Content\-Type\: ''application/json''\}, body\: non\-empty\-string\|false\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: includes/instagram.php
-
-		-
-			message: '#^Parameter \#5 \$time of function bkb_ig_save expects int, int\|false given\.$#'
 			identifier: argument.type
 			count: 1
 			path: includes/instagram.php
