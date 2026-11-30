@@ -45,7 +45,8 @@ test('a request with a package takes its hours and price, options on top', async
   assert.equal(JSON.parse(last('end')) - start, 5 * 3600);
   const team = mails().find((m) => JSON.stringify(m.to).includes('team@example.test'));
   assert.match(team.message, /Package: 5 hours package/);
-  // The hours are taken: the same day has no time for the package any more.
+  // Once confirmed, the hours are taken: the same day has no time for the package any more.
+  wpEval("$p=get_posts(['post_type'=>'bk_booking','numberposts'=>1,'fields'=>'ids']);update_post_meta($p[0],'_bkb_status','confirmed');");
   const again = await slots('loc=hall-a&pack=five');
   assert.ok(!again[date] || !again[date].includes('13:00'));
 });

@@ -2113,3 +2113,81 @@ msgstr ""
 
 msgid "Site widget"
 msgstr ""
+
+msgid "Check a day"
+msgstr ""
+
+msgid "Everything that makes the time of a day busy in the booking form."
+msgstr ""
+
+msgid "Check"
+msgstr ""
+
+msgid "Working hours"
+msgstr ""
+
+msgid "Closed on this day of the week."
+msgstr ""
+
+msgid "Too soon: requests are taken from %d day ahead."
+msgid_plural "Too soon: requests are taken from %d days ahead."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+msgid "Too far: requests are taken up to %d day ahead."
+msgid_plural "Too far: requests are taken up to %d days ahead."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+msgid "What takes the time"
+msgstr ""
+
+msgid "Nothing."
+msgstr ""
+
+msgid "Time"
+msgstr ""
+
+msgid "What"
+msgstr ""
+
+msgid "Where from"
+msgstr ""
+
+msgid "Confirmed request"
+msgstr ""
+
+msgid "Request waiting for an answer"
+msgstr ""
+
+msgid "A request of this site"
+msgstr ""
+
+msgid "Event"
+msgstr ""
+
+msgid "iCal address %s"
+msgstr ""
+
+msgid "Google Calendar “%s”"
+msgstr ""
+
+msgid "Not counted: it is already one of the requests."
+msgstr ""
+
+msgid "Calendars that are read"
+msgstr ""
+
+msgid "not read: the same calendar comes from Google directly"
+msgstr ""
+
+msgid "None."
+msgstr ""
+
+msgid "Free start times"
+msgstr ""
+
+msgid "None"
+msgstr ""

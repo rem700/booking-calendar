@@ -17,6 +17,7 @@ use Shootbook\Core\Mail\Mailer;
 use Shootbook\Crm\ClientRepository;
 use Shootbook\Core\ServiceProvider;
 use Shootbook\Plugin;
+use Shootbook\Schedule\Slots;
 use Shootbook\WordPress\CrmQueries;
 use Shootbook\WordPress\ManualRequest;
 
@@ -34,6 +35,7 @@ final class AdminProvider implements ServiceProvider {
 		InstagramScreen::class,
 		GoogleCalendarScreen::class,
 		EmbedScreen::class,
+		DayCheckScreen::class,
 	);
 
 	/**
@@ -58,6 +60,7 @@ final class AdminProvider implements ServiceProvider {
 		$c->set( SettingsScreen::class, static fn ( Container $c ) => new SettingsScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( InstagramScreen::class, static fn ( Container $c ) => new InstagramScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( GoogleCalendarScreen::class, static fn ( Container $c ) => new GoogleCalendarScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
+		$c->set( DayCheckScreen::class, static fn ( Container $c ) => new DayCheckScreen( $c->get( View::class ), $c->get( Slots::class ) ) );
 		$c->set( EmbedScreen::class, static fn ( Container $c ) => new EmbedScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 	}
 

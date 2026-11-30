@@ -4,7 +4,7 @@ Tags: booking, appointments, calendar, photo studio, crm
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2.9.1
+Stable tag: 2.9.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -88,6 +88,11 @@ The plugin connects to outside services only in these cases.
 * Instagram links. A client card can contain a link to the client's Instagram profile or chat. Nothing is sent until you open it.
 
 == Changelog ==
+
+= 2.9.2 =
+
+* A request waiting for an answer no longer makes its time busy in the form. Only confirmed requests do.
+* Requests → Check a day shows what takes the time of a day: requests, calendar events and working hours.
 
 = 2.9.1 =
 

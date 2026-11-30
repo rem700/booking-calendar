@@ -25,7 +25,7 @@ interface BookingRepository {
 	public function get( int $id ): array;
 
 	/**
-	 * Requests that take time (waiting or confirmed) starting from a day before $from to $to,
+	 * Requests that take time (confirmed ones) starting from a day before $from to $to,
 	 * as busy intervals array( start, end, 'loc' => location ).
 	 *
 	 * @param int $from Start, Unix time.

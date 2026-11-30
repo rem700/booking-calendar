@@ -1,4 +1,4 @@
-// Several locations: a request blocks all of them, or only its own one when locations are booked separately.
+// Several locations: a confirmed request blocks all of them, or only its own one when locations are booked separately.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { seed, wpEval, api, firstSlot, bookableMonth, requestBody } from './lib.mjs';
@@ -10,7 +10,13 @@ const offered = async (loc) => {
   const { body } = await api(`slots?month=${month}&h=1&loc=${loc}`);
   return (body.slots[slot.date] || []).includes(slot.time);
 };
-const book = (email, loc = 'hall-a') => api('request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody({ date: slot.date, time: slot.time, email, location: loc })) });
+const confirmLast = () => wpEval("$p=get_posts(['post_type'=>'bk_booking','numberposts'=>1,'fields'=>'ids']);update_post_meta($p[0],'_bkb_status','confirmed');");
+/** Sends a request and confirms it, as only confirmed requests take the time. */
+const book = async (email, loc = 'hall-a') => {
+  const r = await api('request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody({ date: slot.date, time: slot.time, email, location: loc })) });
+  if (r.status === 200) confirmLast();
+  return r;
+};
 
 before(async () => {
   seed();

@@ -54,7 +54,7 @@ test('request: an unknown service is refused', async () => {
   assert.equal(r.status, 422);
 });
 
-test('form: pick a day and a time, send, see the thank-you, the time becomes busy, two e-mails go out', async () => {
+test('form: pick a day and a time, send, see the thank-you, the time stays free until confirmed, two e-mails go out', async () => {
   clearMail();
   const page = await browser.newPage();
   await page.goto(WP_URL + '/book/');
@@ -77,7 +77,7 @@ test('form: pick a day and a time, send, see the thank-you, the time becomes bus
   await page.close();
 
   const { body } = await api(`slots?month=${day.slice(0, 7)}&h=1&loc=hall-b`);
-  assert.ok(!body.slots[day]?.includes('12:00'), '12:00 is no longer offered');
+  assert.ok(body.slots[day]?.includes('12:00'), 'a request waiting for an answer does not take the time');
 
   const m = mails();
   assert.equal(m.length, 2, 'one e-mail to the team, one to the client');
@@ -86,14 +86,19 @@ test('form: pick a day and a time, send, see the thank-you, the time becomes bus
   assert.ok(team && /Anna Form/.test(team.message) && /Hall B/.test(team.message));
   assert.ok(client);
 
-  const status = wpEval("$p=get_posts(['post_type'=>'bk_booking','numberposts'=>1,'fields'=>'ids']);echo get_post_meta($p[0],'_bkb_status',true);");
-  assert.equal(status, 'pending');
+  const id = wpEval("$p=get_posts(['post_type'=>'bk_booking','numberposts'=>1,'fields'=>'ids']);echo $p[0];");
+  assert.equal(wpEval(`echo get_post_meta(${id},'_bkb_status',true);`), 'pending');
+  wpEval(`update_post_meta(${id},'_bkb_status','confirmed');`);
+  const after = await api(`slots?month=${day.slice(0, 7)}&h=1&loc=hall-b`);
+  assert.ok(!after.body.slots[day]?.includes('12:00'), 'a confirmed request takes the time');
 });
 
-test('request: the same time cannot be taken twice', async () => {
+test('request: a confirmed time cannot be asked for again; a waiting one can', async () => {
   const s = await firstSlot(bookableMonth(), 1, 'hall-a');
   const send = () => api('request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody({ date: s.date, time: s.time })) });
   assert.equal((await send()).status, 200);
+  assert.equal((await send()).status, 200, 'the first request still waits for an answer');
+  wpEval("$p=get_posts(['post_type'=>'bk_booking','numberposts'=>1,'fields'=>'ids']);update_post_meta($p[0],'_bkb_status','confirmed');");
   assert.equal((await send()).status, 409);
 });
 
@@ -110,9 +115,9 @@ test('source: a visit with utm_source is remembered in the browser', async () =>
   await page.close();
 });
 
-test('request: five requests for the same time at once give one booking', async () => {
+test('request: five requests for the same confirmed-free time at once are all kept for the owner to choose', async () => {
   const s = await firstSlot(bookableMonth(), 1, 'hall-a');
   const send = (i) => api('request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody({ date: s.date, time: s.time, email: `race${i}@example.test` })) });
   const res = await Promise.all([0, 1, 2, 3, 4].map(send));
-  assert.deepEqual(res.map((r) => r.status).sort(), [200, 409, 409, 409, 409]);
+  assert.deepEqual(res.map((r) => r.status), [200, 200, 200, 200, 200]);
 });
