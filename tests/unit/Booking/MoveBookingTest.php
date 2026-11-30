@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Shootbook\Tests\Booking;
 
+use Shootbook\Booking\BookingStatus;
 use Shootbook\Booking\MoveBooking;
 use Shootbook\Booking\MoveOutcome;
 
@@ -23,7 +24,9 @@ final class MoveBookingTest extends BookingTestCase {
 
 	private function booked( string $local, string $hall = 'hall-a', int $hours = 2 ): int {
 		$s = $this->at( $local );
-		return (int) $this->bookings->create( $this->request( array( 'location' => $hall ) ), $s, $s + $hours * 3600, 'standard' );
+		$id = (int) $this->bookings->create( $this->request( array( 'location' => $hall ) ), $s, $s + $hours * 3600, 'standard' );
+		$this->bookings->set_status( $id, BookingStatus::Confirmed );
+		return $id;
 	}
 
 	public function test_moves_and_keeps_the_length(): void {

@@ -150,7 +150,7 @@ final class InMemoryBookings implements BookingRepository, BusyTimes {
 	public function busy_between( int $from, int $to ): array {
 		$out = array();
 		foreach ( $this->rows as $r ) {
-			if ( in_array( $r['status'], array( 'pending', 'confirmed' ), true ) && $r['start'] >= $from - 86400 && $r['start'] <= $to ) {
+			if ( 'confirmed' === $r['status'] && $r['start'] >= $from - 86400 && $r['start'] <= $to ) {
 				$out[] = array(
 					$r['start'],
 					$r['end'],

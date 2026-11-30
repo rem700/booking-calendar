@@ -35,7 +35,7 @@ add_action(
 	}
 );
 
-/** Waiting and confirmed requests from a day before $from to $to, as busy intervals array( start, end, 'loc' => location ). */
+/** Confirmed requests from a day before $from to $to, as busy intervals array( start, end, 'loc' => location ). */
 function bkb_requests_in( $from, $to ) {
 	return bkb_service_of( Shootbook\Booking\BookingRepository::class )->busy_between( (int) $from, (int) $to );
 }

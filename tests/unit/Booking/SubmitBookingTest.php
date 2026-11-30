@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Shootbook\Tests\Booking;
 
+use Shootbook\Booking\BookingStatus;
 use Shootbook\Booking\SubmitBooking;
 use Shootbook\Booking\SubmitOutcome;
 use Shootbook\Tests\Fakes\FakeLock;
@@ -54,8 +55,17 @@ final class SubmitBookingTest extends BookingTestCase {
 		$this->assertSame( 1, $this->lock->released );
 	}
 
-	public function test_a_time_that_is_taken_is_refused(): void {
+	public function test_a_request_waiting_for_an_answer_does_not_take_the_time(): void {
 		$this->submit()->submit( $this->request(), array() );
+		[ $outcome ] = $this->submit()->submit( $this->request( array( 'time' => '13:00' ) ), array() );
+
+		$this->assertSame( SubmitOutcome::Saved, $outcome );
+		$this->assertCount( 2, $this->bookings->rows );
+	}
+
+	public function test_a_time_that_is_taken_is_refused(): void {
+		[ , $first ] = $this->submit()->submit( $this->request(), array() );
+		$this->bookings->set_status( (int) $first, BookingStatus::Confirmed );
 		[ $outcome, $id ] = $this->submit()->submit( $this->request( array( 'time' => '13:00' ) ), array() );
 
 		$this->assertSame( SubmitOutcome::Taken, $outcome );
@@ -65,7 +75,8 @@ final class SubmitBookingTest extends BookingTestCase {
 	}
 
 	public function test_the_other_hall_is_still_free(): void {
-		$this->submit()->submit( $this->request(), array() );
+		[ , $first ] = $this->submit()->submit( $this->request(), array() );
+		$this->bookings->set_status( (int) $first, BookingStatus::Confirmed );
 		[ $outcome ] = $this->submit()->submit( $this->request( array( 'location' => 'hall-b' ) ), array() );
 
 		$this->assertSame( SubmitOutcome::Saved, $outcome );

@@ -55,7 +55,8 @@ final class PostBookingRepository implements BookingRepository {
 	}
 
 	/**
-	 * Requests that take time, as busy intervals.
+	 * Confirmed requests as busy intervals. A request waiting for an answer does not take the time:
+	 * the owner decides which of several requests for the same time to confirm.
 	 *
 	 * @param int $from Start, Unix time.
 	 * @param int $to   End, Unix time.
@@ -69,9 +70,8 @@ final class PostBookingRepository implements BookingRepository {
 				'posts_per_page' => 500, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- a month of requests.
 				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 					array(
-						'key'     => '_bkb_status',
-						'value'   => array( BookingStatus::Pending->value, BookingStatus::Confirmed->value ),
-						'compare' => 'IN',
+						'key'   => '_bkb_status',
+						'value' => BookingStatus::Confirmed->value,
 					),
 					array(
 						'key'     => '_bkb_start',
