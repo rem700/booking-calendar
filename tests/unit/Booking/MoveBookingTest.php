@@ -23,7 +23,7 @@ final class MoveBookingTest extends BookingTestCase {
 	}
 
 	private function booked( string $local, string $hall = 'hall-a', int $hours = 2 ): int {
-		$s = $this->at( $local );
+		$s  = $this->at( $local );
 		$id = (int) $this->bookings->create( $this->request( array( 'location' => $hall ) ), $s, $s + $hours * 3600, 'standard' );
 		$this->bookings->set_status( $id, BookingStatus::Confirmed );
 		return $id;

@@ -72,7 +72,7 @@ final class DayCheckScreen implements Screen {
 
 		$free = array();
 		foreach ( $schedule->durations() as $h ) {
-			$month                         = $this->slots->month( $day->format( 'Y-m' ), $h, '' );
+			$month = $this->slots->month( $day->format( 'Y-m' ), $h, '' );
 			/* translators: %s: length of a session in hours. */
 			$free[ sprintf( __( '%s h', 'shootbook' ), number_format_i18n( $h, floor( $h ) === $h ? 0 : 1 ) ) ] = $month[ $day->format( 'Y-m-d' ) ] ?? array();
 		}
@@ -89,7 +89,7 @@ final class DayCheckScreen implements Screen {
 			'addresses' => array_map(
 				static fn ( string $url ) => array(
 					'name'    => self::address( $url ),
-					'skipped' => (bool) apply_filters( 'bkb_skip_ics', false, $url ),
+					'skipped' => self::skipped( $url ),
 				),
 				array_values( bkb_ics_urls() )
 			),
@@ -157,7 +157,7 @@ final class DayCheckScreen implements Screen {
 	private function feeds( int $from, int $to ): array {
 		$rows = array();
 		foreach ( bkb_ics_urls() as $url ) {
-			if ( apply_filters( 'bkb_skip_ics', false, $url ) ) {
+			if ( self::skipped( $url ) ) {
 				continue;
 			}
 			foreach ( bkb_ics_busy( bkb_ics_fetch( $url ), $from, $to ) as $b ) {
@@ -200,6 +200,15 @@ final class DayCheckScreen implements Screen {
 			);
 		}
 		return $rows;
+	}
+
+	/**
+	 * Whether an iCal address is left out of busy time, like in bkb_busy().
+	 *
+	 * @param string $url The address.
+	 */
+	private static function skipped( string $url ): bool {
+		return (bool) apply_filters( 'bkb_skip_ics', false, $url ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- a public hook of the plugin.
 	}
 
 	/**
