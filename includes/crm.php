@@ -11,25 +11,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BKB_CRM_DB', '2' );
+define( 'BKB_CRM_DB', Shootbook\WordPress\TableClientRepository::DB_VERSION );
 
 function bkb_crm_table( $name ) {
-	global $wpdb;
-	return $wpdb->prefix . 'bkb_' . $name;
+	return Shootbook\WordPress\TableClientRepository::table( (string) $name );
 }
 
 /** Pipeline stages, in order. */
 function bkb_crm_stages() {
-	return array(
-		'new'       => __( 'New request', 'shootbook' ),
-		'replied'   => __( 'Replied', 'shootbook' ),
-		'confirmed' => __( 'Confirmed', 'shootbook' ),
-		'prepaid'   => __( 'Prepaid', 'shootbook' ),
-		'done'      => __( 'Done', 'shootbook' ),
-		'photos'    => __( 'Photos delivered', 'shootbook' ),
-		'review'    => __( 'Review asked', 'shootbook' ),
-		'lost'      => __( 'Lost', 'shootbook' ),
-	);
+	$texts = bkb_service_of( Shootbook\Crm\CrmTexts::class );
+	$out   = array();
+	foreach ( Shootbook\Crm\Stage::cases() as $stage ) {
+		$out[ $stage->value ] = $texts->stage( $stage );
+	}
+	return $out;
 }
 
 function bkb_crm_stage_label( $s ) {
@@ -40,49 +35,7 @@ function bkb_crm_stage_label( $s ) {
 /* ---------- tables ---------- */
 
 function bkb_crm_install() {
-	global $wpdb;
-	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-	$cs = $wpdb->get_charset_collate();
-	dbDelta(
-		'CREATE TABLE ' . bkb_crm_table( 'clients' ) . " (
-			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-			email varchar(190) NOT NULL DEFAULT '',
-			instagram varchar(100) NOT NULL DEFAULT '',
-			name varchar(190) NOT NULL DEFAULT '',
-			phone varchar(100) NOT NULL DEFAULT '',
-			lang varchar(10) NOT NULL DEFAULT '',
-			source varchar(190) NOT NULL DEFAULT '',
-			stage varchar(20) NOT NULL DEFAULT 'new',
-			lost_reason varchar(190) NOT NULL DEFAULT '',
-			notes longtext NOT NULL,
-			created datetime NOT NULL,
-			last_contact datetime NOT NULL,
-			PRIMARY KEY  (id),
-			KEY email (email),
-			KEY instagram (instagram),
-			KEY stage (stage),
-			KEY last_contact (last_contact)
-		) $cs;"
-	);
-	dbDelta(
-		'CREATE TABLE ' . bkb_crm_table( 'events' ) . " (
-			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-			client_id bigint(20) unsigned NOT NULL DEFAULT 0,
-			booking_id bigint(20) unsigned NOT NULL DEFAULT 0,
-			type varchar(20) NOT NULL DEFAULT 'note',
-			body text NOT NULL,
-			source varchar(190) NOT NULL DEFAULT '',
-			due datetime NULL DEFAULT NULL,
-			done tinyint(1) NOT NULL DEFAULT 0,
-			created datetime NOT NULL,
-			PRIMARY KEY  (id),
-			KEY client_id (client_id),
-			KEY booking_id (booking_id),
-			KEY type_created (type,created),
-			KEY tasks (type,done,due)
-		) $cs;"
-	);
-	update_option( 'bkb_crm_db', BKB_CRM_DB, false );
+	Shootbook\WordPress\TableClientRepository::install();
 }
 
 add_action(
@@ -124,7 +77,7 @@ add_action(
 /* ---------- reading and writing ---------- */
 
 function bkb_crm_now() {
-	return current_time( 'mysql', true );
+	return bkb_service_of( Shootbook\Crm\CrmJournal::class )->now();
 }
 
 /** A UTC datetime from the database, shown in the site time zone. */
@@ -133,131 +86,49 @@ function bkb_crm_time( $utc, $fmt = 'j.m.Y H:i' ) {
 }
 
 function bkb_crm_client( $id ) {
-	global $wpdb;
-	return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . bkb_crm_table( 'clients' ) . ' WHERE id = %d', $id ), ARRAY_A ); // phpcs:ignore WordPress.DB
+	return bkb_service_of( Shootbook\Crm\ClientRepository::class )->find( (int) $id );
 }
 
 /** "@name", "name" or an instagram.com link: the bare handle in lower case. */
 function bkb_crm_ig_handle( $v ) {
-	$v = strtolower( trim( (string) $v ) );
-	if ( preg_match( '~instagram\.com/([a-z0-9._]+)~', $v, $m ) ) {
-		$v = $m[1];
-	}
-	return preg_replace( '/[^a-z0-9._]/', '', ltrim( $v, '@' ) );
+	return Shootbook\Crm\InstagramHandle::normalize( (string) $v );
 }
 
 function bkb_crm_client_by_instagram( $handle ) {
-	global $wpdb;
-	$handle = bkb_crm_ig_handle( $handle );
-	return '' === $handle ? null : $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . bkb_crm_table( 'clients' ) . ' WHERE instagram = %s ORDER BY id LIMIT 1', $handle ), ARRAY_A ); // phpcs:ignore WordPress.DB
+	return bkb_service_of( Shootbook\Crm\ClientRepository::class )->find_by_instagram( (string) $handle );
 }
 
 function bkb_crm_client_by_email( $email ) {
-	global $wpdb;
-	return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . bkb_crm_table( 'clients' ) . ' WHERE email = %s ORDER BY id LIMIT 1', strtolower( trim( $email ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB
+	return bkb_service_of( Shootbook\Crm\ClientRepository::class )->find_by_email( (string) $email );
 }
 
 function bkb_crm_update_client( $id, $data ) {
-	global $wpdb;
-	$wpdb->update( bkb_crm_table( 'clients' ), $data, array( 'id' => (int) $id ) ); // phpcs:ignore WordPress.DB
+	bkb_service_of( Shootbook\Crm\ClientRepository::class )->update( (int) $id, (array) $data );
 }
 
 function bkb_crm_add_event( $client_id, $type, $body, $extra = array() ) {
-	global $wpdb;
-	$row = array_merge(
-		array(
-			'client_id'  => (int) $client_id,
-			'booking_id' => 0,
-			'type'       => $type,
-			'body'       => (string) $body,
-			'source'     => '',
-			'created'    => bkb_crm_now(),
-		),
-		$extra
-	);
-	$wpdb->insert( bkb_crm_table( 'events' ), $row ); // phpcs:ignore WordPress.DB
-	$eid = (int) $wpdb->insert_id;
-	do_action( 'bkb_crm_event_added', $eid, $row );
-	return $eid;
+	return bkb_service_of( Shootbook\Crm\CrmJournal::class )->add_event( (int) $client_id, (string) $type, (string) $body, (array) $extra );
 }
 
 function bkb_crm_events( $client_id ) {
-	global $wpdb;
-	return $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . bkb_crm_table( 'events' ) . ' WHERE client_id = %d ORDER BY created DESC, id DESC', $client_id ), ARRAY_A ); // phpcs:ignore WordPress.DB
+	return bkb_service_of( Shootbook\Crm\ClientRepository::class )->events( (int) $client_id );
 }
 
 /** Change the stage and note it in the history. */
 function bkb_crm_set_stage( $client_id, $stage, $reason = '', $booking_id = 0 ) {
-	$c = bkb_crm_client( $client_id );
-	if ( ! $c || ! isset( bkb_crm_stages()[ $stage ] ) ) {
-		return;
-	}
-	$data = array( 'stage' => $stage );
-	if ( 'lost' === $stage ) {
-		$data['lost_reason'] = $reason;
-	}
-	bkb_crm_update_client( $client_id, $data );
-	if ( $c['stage'] !== $stage ) {
-		bkb_crm_add_event( $client_id, 'stage', bkb_crm_stage_label( $stage ) . ( $reason ? ': ' . $reason : '' ), array( 'booking_id' => (int) $booking_id ) );
-	}
+	bkb_service_of( Shootbook\Crm\CrmJournal::class )->set_stage( (int) $client_id, (string) $stage, (string) $reason, (int) $booking_id );
 }
 
 /* ---------- where the visitor came from ---------- */
 
 /** The first-visit record saved by the browser, cleaned. */
 function bkb_crm_src_clean( $raw ) {
-	$j = json_decode( (string) $raw, true );
-	if ( ! is_array( $j ) ) {
-		return array();
-	}
-	$out = array();
-	foreach ( array( 's', 'm', 'c', 'r', 'l', 'g', 'f' ) as $k ) {
-		if ( isset( $j[ $k ] ) && '' !== (string) $j[ $k ] ) {
-			$out[ $k ] = mb_substr( sanitize_text_field( (string) $j[ $k ] ), 0, 150 );
-		}
-	}
-	return $out;
+	return Shootbook\Crm\VisitSource::clean( (string) $raw, 'sanitize_text_field' );
 }
 
 /** A short name for the source: "Instagram", "Google", "newsletter / email"… */
 function bkb_crm_src_label( $src ) {
-	if ( ! empty( $src['s'] ) ) {
-		return $src['s'] . ( ! empty( $src['m'] ) ? ' / ' . $src['m'] : '' );
-	}
-	if ( ! empty( $src['g'] ) ) {
-		return 'Google Ads';
-	}
-	$host = strtolower( preg_replace( '/^(www|m|l|lm)\./', '', (string) ( $src['r'] ?? '' ) ) );
-	$map  = array(
-		'instagram'  => 'Instagram',
-		'facebook'   => 'Facebook',
-		'fb.'        => 'Facebook',
-		'google.'    => 'Google',
-		'bing.'      => 'Bing',
-		'yandex.'    => 'Yandex',
-		'duckduckgo' => 'DuckDuckGo',
-		'tiktok'     => 'TikTok',
-		'youtube'    => 'YouTube',
-		't.me'       => 'Telegram',
-		'telegram'   => 'Telegram',
-		'chatgpt'    => 'ChatGPT',
-		'openai'     => 'ChatGPT',
-		'perplexity' => 'Perplexity',
-		'claude.ai'  => 'Claude',
-		'tripadvisor' => 'Tripadvisor',
-	);
-	foreach ( $map as $k => $v ) {
-		if ( '' !== $host && false !== strpos( $host, $k ) ) {
-			return $v;
-		}
-	}
-	if ( '' !== $host ) {
-		return $host;
-	}
-	if ( ! empty( $src['f'] ) ) {
-		return 'Facebook / Instagram';
-	}
-	return __( 'Direct visit', 'shootbook' );
+	return Shootbook\Crm\VisitSource::label( (array) $src ) ?? __( 'Direct visit', 'shootbook' );
 }
 
 /* Save the first visit with the request. */
@@ -288,77 +159,7 @@ add_action(
 
 /** Find or create the client of a request and add the request to the history. */
 function bkb_crm_from_booking( $id, $backfill = false ) {
-	global $wpdb;
-	$b     = bkb_get( $id );
-	$email = strtolower( trim( (string) $b['email'] ) );
-	if ( ! is_email( $email ) ) {
-		return 0;
-	}
-	$post    = get_post( $id );
-	$when    = $backfill && $post ? $post->post_date_gmt : bkb_crm_now();
-	$src     = bkb_crm_src_clean( get_post_meta( $id, '_bkb_src', true ) );
-	$label   = $src ? bkb_crm_src_label( $src ) : ( ! $backfill && ! empty( bkb_cfg( 'crm' )['source'] ) ? __( 'Direct visit', 'shootbook' ) : '' );
-	$c       = bkb_crm_client_by_email( $email );
-	$lang    = $b['slang'] ? $b['slang'] : $b['ui'];
-	$stage   = 'new';
-	if ( $backfill ) {
-		$stage = array(
-			'confirmed' => ( (int) $b['end'] < time() ? 'done' : 'confirmed' ),
-			'declined'  => 'lost',
-		)[ $b['status'] ] ?? 'new';
-	}
-	if ( ! $c ) {
-		$wpdb->insert( // phpcs:ignore WordPress.DB
-			bkb_crm_table( 'clients' ),
-			array(
-				'email'        => $email,
-				'name'         => (string) $b['name'],
-				'phone'        => (string) $b['phone'],
-				'lang'         => (string) $lang,
-				'source'       => $label,
-				'stage'        => $stage,
-				'lost_reason'  => 'lost' === $stage ? __( 'Declined', 'shootbook' ) : '',
-				'notes'        => '',
-				'created'      => $when,
-				'last_contact' => $when,
-			)
-		);
-		$cid = (int) $wpdb->insert_id;
-	} else {
-		$cid  = (int) $c['id'];
-		$data = array(
-			'name'         => (string) $b['name'],
-			'last_contact' => $when,
-			'stage'        => $stage,
-			'lost_reason'  => 'lost' === $stage ? __( 'Declined', 'shootbook' ) : '',
-		);
-		if ( $b['phone'] ) {
-			$data['phone'] = (string) $b['phone'];
-		}
-		if ( $lang ) {
-			$data['lang'] = (string) $lang;
-		}
-		if ( '' === $c['source'] && '' !== $label ) {
-			$data['source'] = $label;
-		}
-		bkb_crm_update_client( $cid, $data );
-	}
-	if ( ! $cid ) {
-		return 0;
-	}
-	update_post_meta( $id, '_bkb_client', $cid );
-	$body = bkb_summary( $b, bkb_admin_lang(), true ) . ( $b['msg'] ? "\n\n" . __( 'Message:', 'shootbook' ) . "\n" . $b['msg'] : '' );
-	bkb_crm_add_event(
-		$cid,
-		'request',
-		$body,
-		array(
-			'booking_id' => (int) $id,
-			'source'     => $label,
-			'created'    => $when,
-		)
-	);
-	return $cid;
+	return bkb_service_of( Shootbook\Crm\CrmJournal::class )->from_booking( (int) $id, (bool) $backfill );
 }
 
 add_action(
@@ -371,17 +172,7 @@ add_action(
 add_action(
 	'bkb_status_changed',
 	function ( $id, $s ) {
-		$cid = (int) get_post_meta( $id, '_bkb_client', true );
-		if ( ! $cid ) {
-			$cid = bkb_crm_from_booking( $id );
-		}
-		if ( ! $cid ) {
-			return;
-		}
-		$mail = is_email( (string) get_post_meta( $id, '_bkb_email', true ) ) ? __( ', the client got an e-mail', 'shootbook' ) : '';
-		bkb_crm_add_event( $cid, 'status', ( 'confirmed' === $s ? __( 'Request confirmed', 'shootbook' ) : __( 'Request declined', 'shootbook' ) ) . $mail, array( 'booking_id' => (int) $id ) );
-		bkb_crm_set_stage( $cid, 'confirmed' === $s ? 'confirmed' : 'lost', 'confirmed' === $s ? '' : __( 'Declined', 'shootbook' ), $id );
-		bkb_crm_update_client( $cid, array( 'last_contact' => bkb_crm_now() ) );
+		bkb_service_of( Shootbook\Crm\CrmJournal::class )->status_changed( (int) $id, (string) $s );
 	},
 	10,
 	2
@@ -390,10 +181,7 @@ add_action(
 add_action(
 	'bkb_booking_moved',
 	function ( $id, $old, $note ) {
-		$cid = (int) get_post_meta( $id, '_bkb_client', true );
-		if ( $cid ) {
-			bkb_crm_add_event( $cid, 'status', $note, array( 'booking_id' => (int) $id ) );
-		}
+		bkb_service_of( Shootbook\Crm\CrmJournal::class )->moved( (int) $id, (string) $note );
 	},
 	10,
 	3

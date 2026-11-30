@@ -11,6 +11,7 @@ namespace Shootbook\WordPress;
 
 use Shootbook\Booking\BookingRepository;
 use Shootbook\Booking\BookingStatus;
+use Shootbook\Crm\VisitSource;
 
 /**
  * Keeps each request as a private bk_booking post with _bkb_* meta fields.
@@ -163,5 +164,44 @@ final class PostBookingRepository implements BookingRepository {
 				)
 			);
 		}
+	}
+
+	/**
+	 * The client the request belongs to, or 0.
+	 *
+	 * @param int $id Request id.
+	 */
+	public function client( int $id ): int {
+		return (int) get_post_meta( $id, '_bkb_client', true );
+	}
+
+	/**
+	 * Links the request to a client.
+	 *
+	 * @param int $id        Request id.
+	 * @param int $client_id Client id.
+	 */
+	public function set_client( int $id, int $client_id ): void {
+		update_post_meta( $id, '_bkb_client', $client_id );
+	}
+
+	/**
+	 * Where the visitor came from, cleaned.
+	 *
+	 * @param int $id Request id.
+	 * @return array<string, string>
+	 */
+	public function source( int $id ): array {
+		return VisitSource::clean( (string) get_post_meta( $id, '_bkb_src', true ), 'sanitize_text_field' );
+	}
+
+	/**
+	 * When the request was made, UTC, or null.
+	 *
+	 * @param int $id Request id.
+	 */
+	public function created( int $id ): ?string {
+		$post = get_post( $id );
+		return $post ? (string) $post->post_date_gmt : null;
 	}
 }

@@ -63,4 +63,34 @@ interface BookingRepository {
 	 * @param int    $end   New end, Unix time.
 	 */
 	public function reschedule( int $id, string $date, string $time, int $start, int $end ): void;
+
+	/**
+	 * The client the request belongs to, or 0.
+	 *
+	 * @param int $id Request id.
+	 */
+	public function client( int $id ): int;
+
+	/**
+	 * Links the request to a client.
+	 *
+	 * @param int $id        Request id.
+	 * @param int $client_id Client id.
+	 */
+	public function set_client( int $id, int $client_id ): void;
+
+	/**
+	 * Where the visitor came from, as saved with the request (see VisitSource), cleaned.
+	 *
+	 * @param int $id Request id.
+	 * @return array<string, string>
+	 */
+	public function source( int $id ): array;
+
+	/**
+	 * When the request was made, UTC as Y-m-d H:i:s, or null.
+	 *
+	 * @param int $id Request id.
+	 */
+	public function created( int $id ): ?string;
 }

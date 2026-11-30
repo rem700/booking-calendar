@@ -15,8 +15,12 @@ use Shootbook\Booking\BookingStatus;
 use Shootbook\Booking\Lock;
 use Shootbook\Booking\Notifier;
 use Shootbook\Core\Clock;
+use Shootbook\Core\EmailCheck;
 use Shootbook\Core\Hooks;
 use Shootbook\Core\Settings;
+use Shootbook\Crm\ClientRepository;
+use Shootbook\Crm\CrmTexts;
+use Shootbook\Crm\Stage;
 use Shootbook\Pricing\MoneyFormat;
 use Shootbook\Schedule\BusyTimes;
 
@@ -173,7 +177,7 @@ final class InMemoryBookings implements BookingRepository, BusyTimes {
 				'start'  => $start,
 				'end'    => $end,
 				'status' => 'pending',
-				'title'  => $data['date'] . ' ' . $data['time'] . ' — ' . $service,
+				'title'  => ( $data['date'] ?? '' ) . ' ' . ( $data['time'] ?? '' ) . ' — ' . $service,
 			)
 		);
 		return $id;
@@ -193,6 +197,111 @@ final class InMemoryBookings implements BookingRepository, BusyTimes {
 				'end'   => $end,
 			)
 		);
+	}
+
+	public function client( int $id ): int {
+		return (int) ( $this->rows[ $id ]['client'] ?? 0 );
+	}
+
+	public function set_client( int $id, int $client_id ): void {
+		$this->rows[ $id ]['client'] = $client_id;
+	}
+
+	public function source( int $id ): array {
+		return (array) ( $this->rows[ $id ]['src'] ?? array() );
+	}
+
+	public function created( int $id ): ?string {
+		return $this->rows[ $id ]['created'] ?? null;
+	}
+}
+
+/**
+ * Clients and events kept in memory.
+ */
+final class InMemoryClients implements ClientRepository {
+
+	/**
+	 * Clients by id.
+	 *
+	 * @var array<int, array<string, mixed>>
+	 */
+	public array $clients = array();
+
+	/**
+	 * Events in the order they were added.
+	 *
+	 * @var list<array<string, mixed>>
+	 */
+	public array $events = array();
+
+	public function find( int $id ): ?array {
+		return $this->clients[ $id ] ?? null;
+	}
+
+	public function find_by_email( string $email ): ?array {
+		foreach ( $this->clients as $c ) {
+			if ( strtolower( trim( $email ) ) === $c['email'] ) {
+				return $c;
+			}
+		}
+		return null;
+	}
+
+	public function find_by_instagram( string $handle ): ?array {
+		foreach ( $this->clients as $c ) {
+			if ( ( $c['instagram'] ?? '' ) === $handle ) {
+				return $c;
+			}
+		}
+		return null;
+	}
+
+	public function insert( array $row ): int {
+		$id                   = count( $this->clients ) + 1;
+		$this->clients[ $id ] = array_merge( $row, array( 'id' => $id ) );
+		return $id;
+	}
+
+	public function update( int $id, array $row ): void {
+		$this->clients[ $id ] = array_merge( $this->clients[ $id ], $row );
+	}
+
+	public function add_event( array $row ): int {
+		$this->events[] = $row;
+		return count( $this->events );
+	}
+
+	public function events( int $client_id ): array {
+		return array_values( array_filter( $this->events, static fn ( array $e ) => $e['client_id'] === $client_id ) );
+	}
+}
+
+/**
+ * Texts as their keys.
+ */
+final class KeyTexts implements CrmTexts {
+
+	public function stage( Stage $stage ): string {
+		return 'stage:' . $stage->value;
+	}
+
+	public function text( string $key ): string {
+		return '[' . $key . ']';
+	}
+
+	public function request( array $booking ): string {
+		return 'request of ' . $booking['name'];
+	}
+}
+
+/**
+ * An address is valid when it has an @.
+ */
+final class AtEmailCheck implements EmailCheck {
+
+	public function valid( string $email ): bool {
+		return str_contains( $email, '@' );
 	}
 }
 
