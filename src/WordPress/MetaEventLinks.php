@@ -16,6 +16,12 @@ use Shootbook\Calendar\Google\EventLinks;
  */
 final class MetaEventLinks implements EventLinks {
 
+	/** Option with the UIDs of events the site made: UID => when it was last seen. */
+	public const UIDS = 'bkb_gcal_uids';
+
+	/** How many UIDs are kept: far more than the requests of a few months. */
+	private const KEEP = 3000;
+
 	/**
 	 * Event ID and calendar of a booking.
 	 *
@@ -37,6 +43,7 @@ final class MetaEventLinks implements EventLinks {
 		update_post_meta( $id, '_bkb_gcal_id', $event );
 		update_post_meta( $id, '_bkb_gcal_cal', $calendar );
 		update_post_meta( $id, '_bkb_gcal_uid', $uid );
+		self::remember( $uid );
 	}
 
 	/**
@@ -45,6 +52,7 @@ final class MetaEventLinks implements EventLinks {
 	 * @param int $id Booking ID.
 	 */
 	public function forget( int $id ): void {
+		self::remember( (string) get_post_meta( $id, '_bkb_gcal_uid', true ) );
 		delete_post_meta( $id, '_bkb_gcal_id' );
 		delete_post_meta( $id, '_bkb_gcal_cal' );
 		delete_post_meta( $id, '_bkb_gcal_uid' );
@@ -69,5 +77,31 @@ final class MetaEventLinks implements EventLinks {
 	public function sent( int $id ): void {
 		delete_post_meta( $id, '_bkb_gcal_dirty' );
 		delete_post_meta( $id, '_bkb_gcal_error' );
+	}
+
+	/**
+	 * Keeps the UID of an event the site made, also after the event or the request is gone.
+	 * Google gives the calendar's iCal address with a delay of up to a day, so a removed
+	 * event can still come back through it and must not be taken for busy time.
+	 *
+	 * @param string $uid iCal UID of the event.
+	 */
+	public static function remember( string $uid ): void {
+		if ( '' === $uid ) {
+			return;
+		}
+		$uids = (array) get_option( self::UIDS, array() );
+		unset( $uids[ $uid ] );
+		$uids[ $uid ] = time();
+		update_option( self::UIDS, array_slice( $uids, -self::KEEP, null, true ), false );
+	}
+
+	/**
+	 * Whether the site made the event with this UID, now or before.
+	 *
+	 * @param string $uid iCal UID of the event.
+	 */
+	public static function known( string $uid ): bool {
+		return '' !== $uid && isset( ( (array) get_option( self::UIDS, array() ) )[ $uid ] );
 	}
 }

@@ -463,6 +463,7 @@ add_action(
 		if ( 'bk_booking' !== get_post_type( $id ) || '' === (string) get_post_meta( $id, '_bkb_gcal_id', true ) || ! bkb_gcal_connected() ) {
 			return;
 		}
+		Shootbook\WordPress\MetaEventLinks::remember( (string) get_post_meta( $id, '_bkb_gcal_uid', true ) );
 		$cal = (string) get_post_meta( $id, '_bkb_gcal_cal', true );
 		bkb_gcal_call( 'DELETE', bkb_gcal_cal_path( '' !== $cal ? $cal : null ) . '/' . rawurlencode( (string) get_post_meta( $id, '_bkb_gcal_id', true ) ) );
 		unset( $GLOBALS['bkb_gcal_queue'][ (int) $id ] );
@@ -555,7 +556,7 @@ add_filter(
 		if ( null === $uids ) {
 			$uids = array_flip( $wpdb->get_col( "SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_bkb_gcal_uid'" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		}
-		return isset( $uids[ $uid ] );
+		return isset( $uids[ $uid ] ) || Shootbook\WordPress\MetaEventLinks::known( $uid );
 	},
 	10,
 	2

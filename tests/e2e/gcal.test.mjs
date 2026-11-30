@@ -175,6 +175,26 @@ test('the site\'s events that come back through an iCal address are not busy tim
   assert.deepEqual(busy.map((x) => x['0']), [Date.UTC(2030, 0, 1, 14) / 1000]);
 });
 
+/** Busy time on 1 January 2030 with an iCal address that shows the given UID 10–11 and another event 14–15 (UTC). */
+function busyWithFeed(url, uid) {
+  return JSON.parse(wpEval(`add_filter('pre_http_request',function($p,$a,$u){if('${url}'!==$u)return $p;return ['headers'=>[],'body'=>"BEGIN:VCALENDAR\\r\\nBEGIN:VEVENT\\r\\nUID:${uid}\\r\\nDTSTART:20300101T100000Z\\r\\nDTEND:20300101T110000Z\\r\\nEND:VEVENT\\r\\nBEGIN:VEVENT\\r\\nUID:other\\r\\nDTSTART:20300101T140000Z\\r\\nDTEND:20300101T150000Z\\r\\nEND:VEVENT\\r\\nEND:VCALENDAR\\r\\n",'response'=>['code'=>200,'message'=>'OK'],'cookies'=>[]];},1,3);$c=get_option('bkb_config');$c['ics']='${url}';update_option('bkb_config',$c,false);bkb_cfg_reset();echo wp_json_encode(bkb_busy(strtotime('2030-01-01 00:00 UTC'),strtotime('2030-01-02 00:00 UTC')));`)).map((x) => x['0']);
+}
+
+test('a deleted request does not come back as busy time through a late iCal address', async () => {
+  seed(); connect(",'busy'=>false");
+  const b = await book();
+  await setStatus(b.id, 'confirmed');
+  const uid = meta(b.id, '_bkb_gcal_uid');
+  assert.match(uid, /@google\.com$/);
+  // Google shows the event in the calendar's iCal address for hours after it was removed.
+  wpEval(`wp_trash_post(${b.id});`);
+  assert.deepEqual(events(), {}, 'the event is removed from Google');
+  assert.equal(meta(b.id, '_bkb_gcal_uid'), '');
+  assert.deepEqual(busyWithFeed('http://feed.example.test/late.ics', uid), [Date.UTC(2030, 0, 1, 14) / 1000]);
+  wpEval(`wp_delete_post(${b.id},true);`);
+  assert.deepEqual(busyWithFeed('http://feed.example.test/late2.ics', uid), [Date.UTC(2030, 0, 1, 14) / 1000], 'also after the request is deleted for good');
+});
+
 test('when Google cannot be reached, the change waits and is sent later', async () => {
   seed(); connect();
   const b = await book();
