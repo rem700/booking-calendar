@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Shootbook
  * Description: Booking requests with a live calendar and a simple client list, made for photo studios, photographers and hourly rentals.
- * Version: 2.8.0
+ * Version: 2.9.0
  * Plugin URI: https://github.com/rem700/booking-calendar
  * Author: rem700
  * Author URI: https://github.com/rem700
