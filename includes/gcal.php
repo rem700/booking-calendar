@@ -548,9 +548,9 @@ add_filter(
  * Whether an iCal address is the one of the calendar that is read through the API: such an
  * address shows changes hours late, so a removed request would still block its time.
  */
-function bkb_gcal_is_own_feed( $url ) {
+function bkb_gcal_is_own_feed( string $url ): bool {
 	$cal = (string) bkb_gcal_get( 'calendar' );
-	if ( '' === $cal || ! preg_match( '~^https?://(www\.)?(calendar\.)?google\.com/calendar/ical/([^/]+)/~i', (string) $url, $m ) ) {
+	if ( '' === $cal || ! preg_match( '~^https?://(www\.)?(calendar\.)?google\.com/calendar/ical/([^/]+)/~i', $url, $m ) ) {
 		return false;
 	}
 	return 0 === strcasecmp( rawurldecode( $m[3] ), $cal );
@@ -559,7 +559,7 @@ function bkb_gcal_is_own_feed( $url ) {
 add_filter(
 	'bkb_skip_ics',
 	function ( $skip, $url ) {
-		return $skip || ( bkb_gcal_connected() && bkb_gcal_get( 'busy' ) && bkb_gcal_is_own_feed( $url ) );
+		return $skip || ( bkb_gcal_connected() && bkb_gcal_get( 'busy' ) && bkb_gcal_is_own_feed( (string) $url ) );
 	},
 	10,
 	2
