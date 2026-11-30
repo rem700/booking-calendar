@@ -15,6 +15,7 @@ use Shootbook\Core\Container;
 use Shootbook\Core\LifecycleProvider;
 use Shootbook\Core\ServiceProvider;
 use Shootbook\Crm\CrmProvider;
+use Shootbook\WordPress\Admin\AdminProvider;
 use Shootbook\WordPress\WordPressProvider;
 
 /**
@@ -110,6 +111,7 @@ final class Plugin {
 			new LifecycleProvider(),
 			new BookingProvider(),
 			new CrmProvider(),
+			new AdminProvider(),
 		);
 	}
 }

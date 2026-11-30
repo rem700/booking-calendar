@@ -275,6 +275,20 @@ final class InMemoryClients implements ClientRepository {
 	public function events( int $client_id ): array {
 		return array_values( array_filter( $this->events, static fn ( array $e ) => $e['client_id'] === $client_id ) );
 	}
+
+	public function finish_task( int $event_id ): int {
+		$i = $event_id - 1; // Event ids are positions from 1, as add_event() returns them.
+		if ( ! isset( $this->events[ $i ] ) ) {
+			return 0;
+		}
+		$this->events[ $i ]['done'] = 1;
+		return (int) $this->events[ $i ]['client_id'];
+	}
+
+	public function delete( int $id ): void {
+		unset( $this->clients[ $id ] );
+		$this->events = array_values( array_filter( $this->events, static fn ( array $e ) => (int) $e['client_id'] !== $id ) );
+	}
 }
 
 /**

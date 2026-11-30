@@ -158,4 +158,34 @@ final class TableClientRepository implements ClientRepository {
 		global $wpdb;
 		return array_values( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::table( 'events' ) . ' WHERE client_id = %d ORDER BY created DESC, id DESC', $client_id ), ARRAY_A ) ); // phpcs:ignore WordPress.DB
 	}
+
+	/**
+	 * Marks a task as done.
+	 *
+	 * @param int $event_id Event id of the task.
+	 */
+	public function finish_task( int $event_id ): int {
+		global $wpdb;
+		$cid = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT client_id FROM ' . self::table( 'events' ) . ' WHERE id = %d', $event_id ) ); // phpcs:ignore WordPress.DB
+		$wpdb->update( self::table( 'events' ), array( 'done' => 1 ), array( 'id' => $event_id ) ); // phpcs:ignore WordPress.DB
+		return $cid;
+	}
+
+	/**
+	 * Removes a client, their whole history and the links from their requests; the requests stay.
+	 *
+	 * @param int $id Client id.
+	 */
+	public function delete( int $id ): void {
+		global $wpdb;
+		$wpdb->delete( self::table( 'events' ), array( 'client_id' => $id ) ); // phpcs:ignore WordPress.DB
+		$wpdb->delete( self::table( 'clients' ), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB
+		$wpdb->delete( // phpcs:ignore WordPress.DB
+			$wpdb->postmeta,
+			array(
+				'meta_key'   => '_bkb_client', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value' => (string) $id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			)
+		);
+	}
 }

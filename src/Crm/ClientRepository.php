@@ -70,4 +70,19 @@ interface ClientRepository {
 	 * @return list<array<string, mixed>>
 	 */
 	public function events( int $client_id ): array;
+
+	/**
+	 * Marks a task as done.
+	 *
+	 * @param int $event_id Event id of the task.
+	 * @return int The client of the task, or 0.
+	 */
+	public function finish_task( int $event_id ): int;
+
+	/**
+	 * Removes a client, their whole history and the links from their requests.
+	 *
+	 * @param int $id Client id.
+	 */
+	public function delete( int $id ): void;
 }

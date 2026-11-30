@@ -79,12 +79,6 @@ parameters:
 			path: includes/admin.php
 
 		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, string\|false given\.$#'
-			identifier: argument.type
-			count: 2
-			path: includes/admin.php
-
-		-
 			message: '#^Function bkb_admin_lang\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -931,12 +925,6 @@ parameters:
 			path: includes/core.php
 
 		-
-			message: '#^Cannot call method setTime\(\) on DateTime\|false\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: includes/crm-admin.php
-
-		-
 			message: '#^Function bkb_crm_action_url\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -1053,12 +1041,6 @@ parameters:
 		-
 			message: '#^Function bkb_crm_stage_badge\(\) has parameter \$s with no type specified\.$#'
 			identifier: missingType.parameter
-			count: 1
-			path: includes/crm-admin.php
-
-		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, string\|false given\.$#'
-			identifier: argument.type
 			count: 1
 			path: includes/crm-admin.php
 
