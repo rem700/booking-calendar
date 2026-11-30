@@ -195,6 +195,14 @@ test('a deleted request does not come back as busy time through a late iCal addr
   assert.deepEqual(busyWithFeed('http://feed.example.test/late2.ics', uid), [Date.UTC(2030, 0, 1, 14) / 1000], 'also after the request is deleted for good');
 });
 
+test('the iCal address of the calendar read through Google is not used again', async () => {
+  seed(); connect();
+  const url = 'https://calendar.google.com/calendar/ical/studio%40example.test/private-abc/basic.ics';
+  assert.deepEqual(busyWithFeed(url, 'gone@google.com'), [], 'Google itself gives the busy time, without the delay of the iCal address');
+  connect(",'busy'=>false");
+  assert.equal(busyWithFeed(url, 'gone@google.com').length, 2, 'without reading Google, the address is used as before');
+});
+
 test('when Google cannot be reached, the change waits and is sent later', async () => {
   seed(); connect();
   const b = await book();

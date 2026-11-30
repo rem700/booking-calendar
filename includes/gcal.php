@@ -544,6 +544,27 @@ add_filter(
 	3
 );
 
+/**
+ * Whether an iCal address is the one of the calendar that is read through the API: such an
+ * address shows changes hours late, so a removed request would still block its time.
+ */
+function bkb_gcal_is_own_feed( $url ) {
+	$cal = (string) bkb_gcal_get( 'calendar' );
+	if ( '' === $cal || ! preg_match( '~^https?://(www\.)?(calendar\.)?google\.com/calendar/ical/([^/]+)/~i', (string) $url, $m ) ) {
+		return false;
+	}
+	return 0 === strcasecmp( rawurldecode( $m[3] ), $cal );
+}
+
+add_filter(
+	'bkb_skip_ics',
+	function ( $skip, $url ) {
+		return $skip || ( bkb_gcal_connected() && bkb_gcal_get( 'busy' ) && bkb_gcal_is_own_feed( $url ) );
+	},
+	10,
+	2
+);
+
 /* Events this site made in Google, when they come back through the calendar's iCal address. */
 add_filter(
 	'bkb_is_own_event',
