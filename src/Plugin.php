@@ -106,12 +106,20 @@ final class Plugin {
 	 * @return list<ServiceProvider>
 	 */
 	private function providers(): array {
-		return array(
+		$own = array(
 			new WordPressProvider(),
 			new LifecycleProvider(),
 			new BookingProvider(),
 			new CrmProvider(),
 			new AdminProvider(),
 		);
+		/**
+		 * Filters the modules of the plugin. A module added at the end can replace services of
+		 * the others, for example Shootbook Server puts its own Mailer in place of wp_mail().
+		 *
+		 * @param list<ServiceProvider> $own The plugin's modules.
+		 */
+		$all = apply_filters( 'bkb_service_providers', $own ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- a public hook of the plugin.
+		return is_array( $all ) ? array_values( array_filter( $all, static fn ( $p ): bool => $p instanceof ServiceProvider ) ) : $own;
 	}
 }

@@ -9,17 +9,15 @@ declare(strict_types=1);
 
 namespace Shootbook\Http;
 
+use Shootbook\Core\Api\ApiRequest;
+use Shootbook\Core\Api\ApiResponse;
+use Shootbook\Core\Api\Routes;
 use Shootbook\Schedule\Slots;
-use WP_Error;
-use WP_REST_Request;
-use WP_REST_Response;
 
 /**
- * GET /wp-json/bk-booking/v1/slots?month=2026-12&h=2&loc=studio[&pack=id]
+ * GET /bk-booking/v1/slots?month=2026-12&h=2&loc=studio[&pack=id]
  */
 final class SlotsController {
-
-	public const NAMESPACE = 'bk-booking/v1';
 
 	/**
 	 * Sets up the controller.
@@ -31,38 +29,28 @@ final class SlotsController {
 
 	/**
 	 * Adds the route.
+	 *
+	 * @param Routes $routes The API.
 	 */
-	public function register_routes(): void {
-		register_rest_route(
-			self::NAMESPACE,
-			'/slots',
-			array(
-				'methods'             => 'GET',
-				'permission_callback' => '__return_true',
-				'callback'            => array( $this, 'handle' ),
-			)
-		);
+	public function register_routes( Routes $routes ): void {
+		$routes->add( 'GET', '/slots', array( $this, 'handle' ) );
 	}
 
 	/**
 	 * Free start times of a month.
 	 *
-	 * @param WP_REST_Request $r The request.
-	 * @phpstan-param WP_REST_Request<array<string, mixed>> $r
-	 * @return WP_REST_Response|WP_Error
+	 * @param ApiRequest $r The request.
 	 */
-	public function handle( WP_REST_Request $r ) {
-		$ym = (string) $r->get_param( 'month' );
+	public function handle( ApiRequest $r ): ApiResponse {
+		$ym = (string) $r->param( 'month' );
 		if ( ! preg_match( '/^\d{4}-\d{2}$/', $ym ) ) {
-			return new WP_Error( 'bad', 'month', array( 'status' => 400 ) );
+			return ApiResponse::error( 'bad', 'month', 400 );
 		}
-		$loc = (string) $r->get_param( 'loc' );
+		$loc = (string) $r->param( 'loc' );
 		$loc = bkb_location( $loc ) ? $loc : '';
-		$pk  = bkb_package_at( (string) $r->get_param( 'pack' ), $loc );
-		$h   = $pk ? (float) $pk['hours'] : $this->slots->schedule()->valid_duration( $r->get_param( 'h' ) );
+		$pk  = bkb_package_at( (string) $r->param( 'pack' ), $loc );
+		$h   = $pk ? (float) $pk['hours'] : $this->slots->schedule()->valid_duration( $r->param( 'h' ) );
 		$h   = null === $h ? $this->slots->schedule()->durations()[0] : $h;
-		$res = rest_ensure_response( array( 'slots' => (object) $this->slots->month( $ym, $h, $loc ) ) );
-		$res->header( 'Cache-Control', 'no-store' );
-		return $res;
+		return ApiResponse::json( array( 'slots' => (object) $this->slots->month( $ym, $h, $loc ) ), 200, array( 'Cache-Control' => 'no-store' ) );
 	}
 }

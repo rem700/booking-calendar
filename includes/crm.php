@@ -192,11 +192,11 @@ add_action(
 /** What needs attention: used by the e-mail and by the REST endpoint. */
 function bkb_crm_digest_data() {
 	global $wpdb;
-	$tz    = wp_timezone();
-	$now   = time();
-	$today = new DateTime( 'today', $tz );
-	$tom   = ( clone $today )->modify( '+2 days' );
-	$sum   = function ( $id ) {
+	$tz        = wp_timezone();
+	$now       = time();
+	$today     = new DateTime( 'today', $tz );
+	$tom       = ( clone $today )->modify( '+2 days' );
+	$sum       = function ( $id ) {
 		$b   = bkb_get( $id );
 		$cid = (int) get_post_meta( $id, '_bkb_client', true );
 		return array(
@@ -208,7 +208,7 @@ function bkb_crm_digest_data() {
 			'url'     => admin_url( 'post.php?post=' . $id . '&action=edit' ),
 		);
 	};
-	$q = function ( $args ) {
+	$q         = function ( $args ) {
 		return get_posts(
 			array_merge(
 				array(
@@ -222,18 +222,45 @@ function bkb_crm_digest_data() {
 			)
 		);
 	};
-	$new  = $q( array( 'date_query' => array( array( 'after' => gmdate( 'Y-m-d H:i:s', $now - DAY_IN_SECONDS ), 'column' => 'post_date_gmt' ) ) ) );
-	$wait = $q(
+	$new       = $q(
 		array(
-			'date_query' => array( array( 'before' => gmdate( 'Y-m-d H:i:s', $now - DAY_IN_SECONDS ), 'column' => 'post_date_gmt' ) ),
-			'meta_query' => array( array( 'key' => '_bkb_status', 'value' => 'pending' ) ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			'date_query' => array(
+				array(
+					'after'  => gmdate( 'Y-m-d H:i:s', $now - DAY_IN_SECONDS ),
+					'column' => 'post_date_gmt',
+				),
+			),
 		)
 	);
-	$soon = $q(
+	$wait      = $q(
+		array(
+			'date_query' => array(
+				array(
+					'before' => gmdate( 'Y-m-d H:i:s', $now - DAY_IN_SECONDS ),
+					'column' => 'post_date_gmt',
+				),
+			),
+			'meta_query' => array(
+				array(
+					'key'   => '_bkb_status',
+					'value' => 'pending',
+				),
+			), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+		)
+	);
+	$soon      = $q(
 		array(
 			'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-				array( 'key' => '_bkb_status', 'value' => 'confirmed' ),
-				array( 'key' => '_bkb_start', 'value' => array( $today->getTimestamp(), $tom->getTimestamp() ), 'compare' => 'BETWEEN', 'type' => 'NUMERIC' ),
+				array(
+		'key'   => '_bkb_status',
+		'value' => 'confirmed',
+			),
+				array(
+			'key'     => '_bkb_start',
+			'value'   => array( $today->getTimestamp(), $tom->getTimestamp() ),
+			'compare' => 'BETWEEN',
+			'type'    => 'NUMERIC',
+			),
 			),
 			'meta_key'   => '_bkb_start', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 			'orderby'    => 'meta_value_num',
@@ -317,7 +344,7 @@ add_action(
 		if ( '' === $text ) {
 			return; // Nothing to report: no e-mail.
 		}
-		wp_mail(
+		bkb_send_mail(
 			bkb_notify_emails(),
 			/* translators: 1: date, 2: site name */
 			sprintf( __( 'Summary %1$s: %2$s', 'shootbook' ), wp_date( 'j.m', null, $tz ), bkb_site_name() ),
@@ -329,9 +356,7 @@ add_action(
 add_action(
 	'init',
 	function () {
-		if ( ! wp_next_scheduled( 'bkb_crm_tick' ) ) {
-			wp_schedule_event( time() + 120, 'hourly', 'bkb_crm_tick' );
-		}
+		bkb_task_keep( 'bkb_crm_tick', 'hourly', 120 );
 	}
 );
 
@@ -339,14 +364,6 @@ add_action(
 add_action(
 	'rest_api_init',
 	function () {
-		register_rest_route(
-			'bk-booking/v1',
-			'/crm/digest',
-			array(
-				'methods'             => 'GET',
-				'permission_callback' => fn() => current_user_can( 'manage_options' ),
-				'callback'            => fn() => rest_ensure_response( bkb_crm_digest_data() ),
-			)
-		);
+		bkb_api_route( 'GET', '/crm/digest', fn() => Shootbook\Core\Api\ApiResponse::json( bkb_crm_digest_data() ), 'manage_options' );
 	}
 );

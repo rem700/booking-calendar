@@ -121,7 +121,19 @@ function bkb_clean( $v, $max = 200 ) {
 
 /** POST /bk-booking/v1/request. */
 function bkb_handle_request( WP_REST_Request $r ) {
-	return bkb_service_of( Shootbook\Http\RequestController::class )->handle( $r );
+	return Shootbook\WordPress\WordPressRoutes::answer( bkb_service_of( Shootbook\Http\RequestController::class )->handle( Shootbook\WordPress\WordPressRoutes::request( $r ) ) );
+}
+
+/**
+ * Adds an address of the plugin's API under /bk-booking/v1/ (Shootbook\Core\Api\Routes). Call it on "rest_api_init".
+ *
+ * @param string   $method     GET or POST.
+ * @param string   $path       Like "/feed".
+ * @param callable $handler    Gets a Shootbook\Core\Api\ApiRequest, returns a Shootbook\Core\Api\ApiResponse.
+ * @param string   $capability The capability the user needs; '' for everybody.
+ */
+function bkb_api_route( $method, $path, $handler, $capability = '' ): void {
+	bkb_service_of( Shootbook\Core\Api\Routes::class )->add( (string) $method, (string) $path, $handler, (string) $capability );
 }
 
 /* ---------- a request as an array (also reads requests saved by version 1) ---------- */
@@ -132,10 +144,10 @@ function bkb_get( $id ) {
 
 /** Lines describing the booking, in a language: array( array( label, value ), … ). */
 function bkb_summary_lines( $b, $lang, $with_contact = false ) {
-	$t     = bkb_t( $lang );
-	$tz    = wp_timezone();
-	$prep  = (int) bkb_cfg( 'schedule' )['prep'];
-	$lines = array();
+	$t       = bkb_t( $lang );
+	$tz      = wp_timezone();
+	$prep    = (int) bkb_cfg( 'schedule' )['prep'];
+	$lines   = array();
 	$lines[] = array( $t['f_date'], wp_date( 'd.m.Y', (int) $b['start'], $tz ) . ', ' . wp_date( 'H:i', (int) $b['start'], $tz ) . '–' . wp_date( 'H:i', (int) $b['end'], $tz ) );
 	if ( '' !== (string) $b['service'] ) {
 		$lines[] = array( $t['service'], bkb_service_label( $b['service'], $lang ) );
@@ -230,6 +242,45 @@ function bkb_gcal_link( $b ) {
 
 /* ---------- emails ---------- */
 
+/**
+ * Sends an e-mail of the plugin through Shootbook\Core\Mail\Mailer: wp_mail() on WordPress.
+ *
+ * @param string|string[] $to          One address or several.
+ * @param string          $subject     Subject.
+ * @param string          $body        Text.
+ * @param string[]        $headers     Extra headers, such as Reply-To.
+ * @param string[]        $attachments Full paths of the files.
+ */
+function bkb_send_mail( $to, $subject, $body, $headers = array(), $attachments = array() ): bool {
+	return bkb_service_of( Shootbook\Core\Mail\Mailer::class )->send( new Shootbook\Core\Mail\Email( is_array( $to ) ? array_values( array_map( 'strval', $to ) ) : (string) $to, (string) $subject, (string) $body, array_values( (array) $headers ), array_values( (array) $attachments ) ) );
+}
+
+/**
+ * A request to another server through Shootbook\Core\Http\HttpClient: wp_remote_request() on WordPress.
+ *
+ * @param Shootbook\Core\Http\HttpRequest $request The request.
+ * @return Shootbook\Core\Http\HttpResponse|WP_Error The answer, or WP_Error when there is none.
+ */
+function bkb_http( Shootbook\Core\Http\HttpRequest $request ) {
+	try {
+		return bkb_service_of( Shootbook\Core\Http\HttpClient::class )->send( $request );
+	} catch ( Shootbook\Core\Http\HttpError $e ) {
+		return new WP_Error( $e->reason, $e->getMessage() );
+	}
+}
+
+/**
+ * Keeps a recurring task scheduled while it is needed (Shootbook\Core\Tasks\RecurringTasks).
+ *
+ * @param string $hook       The task's action.
+ * @param string $recurrence hourly or daily.
+ * @param int    $delay      Seconds from now to the first run.
+ * @param bool   $needed     Whether the task should run.
+ */
+function bkb_task_keep( $hook, $recurrence, $delay, $needed = true ): void {
+	bkb_service_of( Shootbook\Core\Tasks\RecurringTasks::class )->keep( (string) $hook, (string) $recurrence, (int) $delay, (bool) $needed );
+}
+
 function bkb_mail_team( $id ) {
 	$b    = bkb_get( $id );
 	$tz   = wp_timezone();
@@ -240,7 +291,7 @@ function bkb_mail_team( $id ) {
 		. __( 'Add to Google Calendar:', 'shootbook' ) . ' ' . bkb_gcal_link( $b ) . "\n\n"
 		. __( 'The time is shown as busy on the site until the request is declined.', 'shootbook' ) . "\n";
 	$svc  = $b['service'] ? bkb_service_label( $b['service'], bkb_admin_lang() ) . ', ' : '';
-	return wp_mail(
+	return bkb_send_mail(
 		bkb_notify_emails(),
 		__( 'New request:', 'shootbook' ) . ' ' . $svc . wp_date( 'j.m H:i', (int) $b['start'], $tz ) . ' — ' . $b['name'],
 		$body,
@@ -272,7 +323,7 @@ function bkb_mail_client( $id, $type ) {
 	$subj = bkb_fill( $t[ $k . '_subj' ], $vars );
 	$body = bkb_fill( $t[ $k ], $vars );
 	$file = bkb_client_ics_file( $id, $type, $lang );
-	$ok   = wp_mail( $b['email'], $subj, $body, array( 'Reply-To: ' . bkb_site_name() . ' <' . bkb_reply_to() . '>' ), $file ? array( $file ) : array() );
+	$ok   = bkb_send_mail( $b['email'], $subj, $body, array( 'Reply-To: ' . bkb_site_name() . ' <' . bkb_reply_to() . '>' ), $file ? array( $file ) : array() );
 	bkb_client_ics_cleanup( $file );
 	return $ok;
 }
@@ -322,9 +373,9 @@ function bkb_privacy_url( $lang ) {
 
 /** Everything the form needs, in the page language. */
 function bkb_front_config( $lang ) {
-	$t   = bkb_t( $lang );
-	$c   = bkb_cfg();
-	$lab = fn( $x ) => array(
+	$t    = bkb_t( $lang );
+	$c    = bkb_cfg();
+	$lab  = fn( $x ) => array(
 		'id'     => (string) $x['id'],
 		'label'  => bkb_l( $x['label'] ?? array(), $lang, (string) $x['id'] ),
 		'labels' => (array) ( $x['label'] ?? array() ),
@@ -462,9 +513,20 @@ add_action(
 				'posts_per_page' => 50,
 				'fields'         => 'ids',
 				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-					array( 'key' => '_bkb_status', 'value' => 'confirmed' ),
-					array( 'key' => '_bkb_start', 'value' => array( time() + 12 * HOUR_IN_SECONDS, time() + 30 * HOUR_IN_SECONDS ), 'compare' => 'BETWEEN', 'type' => 'NUMERIC' ),
-					array( 'key' => '_bkb_reminded', 'compare' => 'NOT EXISTS' ),
+					array(
+			'key'   => '_bkb_status',
+			'value' => 'confirmed',
+				),
+					array(
+				'key'     => '_bkb_start',
+				'value'   => array( time() + 12 * HOUR_IN_SECONDS, time() + 30 * HOUR_IN_SECONDS ),
+				'compare' => 'BETWEEN',
+				'type'    => 'NUMERIC',
+				),
+					array(
+				'key'     => '_bkb_reminded',
+				'compare' => 'NOT EXISTS',
+				),
 				),
 			)
 		);
@@ -478,11 +540,7 @@ add_action(
 add_action(
 	'init',
 	function () {
-		if ( ! wp_next_scheduled( 'bkb_cleanup' ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'bkb_cleanup' );
-		}
-		if ( ! wp_next_scheduled( 'bkb_remind' ) ) {
-			wp_schedule_event( time() + 300, 'hourly', 'bkb_remind' );
-		}
+		bkb_task_keep( 'bkb_cleanup', 'daily', HOUR_IN_SECONDS );
+		bkb_task_keep( 'bkb_remind', 'hourly', 300 );
 	}
 );

@@ -1,6 +1,6 @@
 <?php
 /**
- * The Calendar API through wp_remote_request().
+ * The Calendar API through bkb_gcal_call() and Shootbook\Core\Http\HttpClient.
  *
  * @package Shootbook
  */

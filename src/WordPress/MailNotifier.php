@@ -13,7 +13,7 @@ use Shootbook\Booking\BookingStatus;
 use Shootbook\Booking\Notifier;
 
 /**
- * Sends the plugin's e-mails with wp_mail() (bkb_mail_team(), bkb_mail_client()).
+ * Sends the e-mails about requests (bkb_mail_team(), bkb_mail_client(), which go through the Mailer).
  */
 final class MailNotifier implements Notifier {
 

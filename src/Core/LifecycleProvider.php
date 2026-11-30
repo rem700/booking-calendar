@@ -9,18 +9,14 @@ declare(strict_types=1);
 
 namespace Shootbook\Core;
 
+use Shootbook\Core\Tasks\RecurringTasks;
+use Shootbook\Core\Tasks\TaskScheduler;
 use Shootbook\Plugin;
 
 /**
  * Translations, the fixed admin language, upgrades from older versions, activation and deactivation.
  */
 final class LifecycleProvider implements ServiceProvider {
-
-	/**
-	 * Scheduled tasks of the plugin: removing old requests, reminders, the morning summary,
-	 * Instagram and Google Calendar.
-	 */
-	public const CRON_HOOKS = array( 'bkb_cleanup', 'bkb_remind', 'bkb_crm_tick', 'bkb_ig_hourly', 'bkb_ig_daily', 'bkb_gcal_hourly' );
 
 	/**
 	 * Adds the services of this module.
@@ -30,6 +26,7 @@ final class LifecycleProvider implements ServiceProvider {
 	public function register( Container $container ): void {
 		$container->set( AdminLanguage::class, static fn ( Container $c ) => new AdminLanguage( $c->get( Plugin::class )->dir() . 'languages/' ) );
 		$container->set( Upgrade::class, static fn () => new Upgrade( Plugin::VERSION ) );
+		$container->set( RecurringTasks::class, static fn ( Container $c ) => new RecurringTasks( $c->get( TaskScheduler::class ), $c->get( Clock::class ) ) );
 	}
 
 	/**
@@ -60,10 +57,8 @@ final class LifecycleProvider implements ServiceProvider {
 		// Stop the scheduled tasks; they are set up again on the next page load after activation.
 		register_deactivation_hook(
 			$file,
-			static function (): void {
-				foreach ( self::CRON_HOOKS as $hook ) {
-					wp_clear_scheduled_hook( $hook );
-				}
+			static function () use ( $container ): void {
+				$container->get( RecurringTasks::class )->stop_all();
 			}
 		);
 	}

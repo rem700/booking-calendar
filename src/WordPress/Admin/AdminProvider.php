@@ -13,6 +13,7 @@ use Shootbook\Admin\View;
 use Shootbook\Booking\ChangeStatus;
 use Shootbook\Booking\MoveBooking;
 use Shootbook\Core\Container;
+use Shootbook\Core\Mail\Mailer;
 use Shootbook\Crm\ClientRepository;
 use Shootbook\Core\ServiceProvider;
 use Shootbook\Plugin;
@@ -53,7 +54,7 @@ final class AdminProvider implements ServiceProvider {
 			BookingsScreen::class,
 			static fn ( Container $c ) => new BookingsScreen( $c->get( View::class ), $c->get( FormActions::class ), $c->get( ChangeStatus::class ), $c->get( MoveBooking::class ) )
 		);
-		$c->set( RepliesBox::class, static fn ( Container $c ) => new RepliesBox( $c->get( View::class ), $c->get( FormActions::class ) ) );
+		$c->set( RepliesBox::class, static fn ( Container $c ) => new RepliesBox( $c->get( View::class ), $c->get( FormActions::class ), $c->get( Mailer::class ) ) );
 		$c->set( SettingsScreen::class, static fn ( Container $c ) => new SettingsScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( InstagramScreen::class, static fn ( Container $c ) => new InstagramScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( GoogleCalendarScreen::class, static fn ( Container $c ) => new GoogleCalendarScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );

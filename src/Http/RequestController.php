@@ -12,12 +12,12 @@ namespace Shootbook\Http;
 use DateTime;
 use Shootbook\Booking\SubmitBooking;
 use Shootbook\Booking\SubmitOutcome;
-use WP_Error;
-use WP_REST_Request;
-use WP_REST_Response;
+use Shootbook\Core\Api\ApiRequest;
+use Shootbook\Core\Api\ApiResponse;
+use Shootbook\Core\Api\Routes;
 
 /**
- * POST /wp-json/bk-booking/v1/request: checks what the form sent and hands it to SubmitBooking.
+ * POST /bk-booking/v1/request: checks what the form sent and hands it to SubmitBooking.
  *
  * Errors the form knows: 400 bad or spam, 422 fields, 503 busy, 409 taken, 500 save.
  */
@@ -33,55 +33,47 @@ final class RequestController {
 
 	/**
 	 * Adds the route.
+	 *
+	 * @param Routes $routes The API.
 	 */
-	public function register_routes(): void {
-		register_rest_route(
-			SlotsController::NAMESPACE,
-			'/request',
-			array(
-				'methods'             => 'POST',
-				'permission_callback' => '__return_true',
-				'callback'            => array( $this, 'handle' ),
-			)
-		);
+	public function register_routes( Routes $routes ): void {
+		$routes->add( 'POST', '/request', array( $this, 'handle' ) );
 	}
 
 	/**
 	 * Handles the form.
 	 *
-	 * @param WP_REST_Request $r The request.
-	 * @phpstan-param WP_REST_Request<array<string, mixed>> $r
-	 * @return WP_REST_Response|WP_Error
+	 * @param ApiRequest $r The request.
 	 */
-	public function handle( WP_REST_Request $r ) {
-		$p = $r->get_json_params();
+	public function handle( ApiRequest $r ): ApiResponse {
+		$p = $r->json();
 		if ( ! is_array( $p ) ) {
-			return new WP_Error( 'bad', 'bad', array( 'status' => 400 ) );
+			return ApiResponse::error( 'bad', 'bad', 400 );
 		}
 		$d = $this->read( $p );
-		if ( $d instanceof WP_Error ) {
+		if ( $d instanceof ApiResponse ) {
 			return $d;
 		}
 		if ( ! DateTime::createFromFormat( 'Y-m-d H:i', $d['date'] . ' ' . $d['time'], wp_timezone() ) ) {
-			return new WP_Error( 'fields', 'fields', array( 'status' => 422 ) );
+			return ApiResponse::error( 'fields', 'fields', 422 );
 		}
 		[ $outcome ] = $this->submit->submit( $d, $p );
 		if ( SubmitOutcome::Saved !== $outcome ) {
-			return new WP_Error( $outcome->value, $outcome->value, array( 'status' => $outcome->http_status() ) );
+			return ApiResponse::error( $outcome->value, $outcome->value, $outcome->http_status() );
 		}
-		return rest_ensure_response( array( 'ok' => true ) );
+		return ApiResponse::json( array( 'ok' => true ) );
 	}
 
 	/**
 	 * The request's fields from what the form sent, checked against the settings.
 	 *
 	 * @param array<mixed> $p Parameters of the form.
-	 * @return array<string, mixed>|WP_Error
+	 * @return array<string, mixed>|ApiResponse The fields, or the error.
 	 */
 	private function read( array $p ) {
 		// Spam traps: the hidden field must stay empty; the form must be open at least 4 seconds.
 		if ( ! empty( $p['website'] ) || (int) ( $p['el'] ?? 0 ) < 4000 ) {
-			return new WP_Error( 'spam', 'spam', array( 'status' => 400 ) );
+			return ApiResponse::error( 'spam', 'spam', 400 );
 		}
 		$lang   = in_array( $p['ui'] ?? '', bkb_langs(), true ) ? $p['ui'] : bkb_langs()[0];
 		$fields = (array) bkb_cfg( 'fields' );
@@ -141,7 +133,7 @@ final class RequestController {
 		);
 		$need_details = ! empty( $fields['details']['on'] ) && ! empty( $fields['details']['required'] );
 		if ( $err || null === $hours || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d['date'] ) || ! preg_match( '/^\d{2}:\d{2}$/', $d['time'] ) || '' === $d['name'] || ! is_email( $d['email'] ) || ( $need_details && '' === trim( $d['details'] ) ) || ! $d['consent'] ) {
-			return new WP_Error( 'fields', 'fields', array( 'status' => 422 ) );
+			return ApiResponse::error( 'fields', 'fields', 422 );
 		}
 		return $d;
 	}

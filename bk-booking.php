@@ -50,7 +50,7 @@ Shootbook\Plugin::boot( __FILE__ );
  * @return list<string>
  */
 function bkb_cron_hooks() {
-	return Shootbook\Core\LifecycleProvider::CRON_HOOKS;
+	return Shootbook\Core\Tasks\RecurringTasks::HOOKS;
 }
 
 /**

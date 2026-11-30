@@ -16,12 +16,12 @@ function bkb_ics_fetch( $url ) {
 	if ( false !== $cached ) {
 		return $cached;
 	}
-	$res = wp_safe_remote_get( $url, array( 'timeout' => 15 ) );
-	if ( is_wp_error( $res ) || 200 !== wp_remote_retrieve_response_code( $res ) ) {
+	$res = bkb_http( new Shootbook\Core\Http\HttpRequest( 'GET', $url, array(), null, 15, true ) );
+	if ( is_wp_error( $res ) || 200 !== $res->status ) {
 		$stale = get_option( $key . '_stale', '' );
 		return $stale;
 	}
-	$body = (string) wp_remote_retrieve_body( $res );
+	$body = $res->body;
 	set_transient( $key, $body, 5 * MINUTE_IN_SECONDS );
 	update_option( $key . '_stale', $body, false );
 	return $body;

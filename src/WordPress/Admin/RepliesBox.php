@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Shootbook\WordPress\Admin;
 
 use Shootbook\Admin\View;
+use Shootbook\Core\Mail\Email;
+use Shootbook\Core\Mail\Mailer;
 use Shootbook\WordPress\Scripts;
 use WP_Post;
 
@@ -22,10 +24,15 @@ final class RepliesBox implements Screen {
 	/**
 	 * Sets up the box.
 	 *
-	 * @param View        $view  Templates.
-	 * @param FormActions $forms Form handlers.
+	 * @param View        $view   Templates.
+	 * @param FormActions $forms  Form handlers.
+	 * @param Mailer      $mailer Sends the reply.
 	 */
-	public function __construct( private readonly View $view, private readonly FormActions $forms ) {
+	public function __construct(
+		private readonly View $view,
+		private readonly FormActions $forms,
+		private readonly Mailer $mailer
+	) {
 	}
 
 	/** Adds the box to the request screen, the script and the e-mail handler. */
@@ -153,7 +160,7 @@ final class RepliesBox implements Screen {
 		if ( ! in_array( strtolower( $to ), $known, true ) ) {
 			wp_send_json_error( __( 'the address is not the client’s address', 'shootbook' ) );
 		}
-		$ok = wp_mail( $to, bkb_site_name(), $text, array( 'Reply-To: ' . bkb_site_name() . ' <' . bkb_reply_to() . '>' ) );
+		$ok = $this->mailer->send( new Email( $to, bkb_site_name(), $text, array( 'Reply-To: ' . bkb_site_name() . ' <' . bkb_reply_to() . '>' ) ) );
 		if ( ! $ok ) {
 			wp_send_json_error( __( 'the mail server did not accept the e-mail', 'shootbook' ) );
 		}

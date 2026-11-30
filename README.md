@@ -128,6 +128,7 @@ The same page shows a private calendar address (`GET /wp-json/bk-booking/v1/feed
 | `bkb_gcal_event` | filter | Change the Google Calendar event before it is sent. Args: `$event, $booking` |
 | `bkb_client_ics` | filter | Return `false` to send the client's e-mail without a calendar file. Args: `$send, $booking, $type` |
 | `bkb_enqueue` | action | Runs when the form assets load. Use it to add your own script. Args: `$lang` |
+| `bkb_service_providers` | filter | The modules (`Shootbook\Core\ServiceProvider`) the plugin starts. A module added at the end can replace a service, for example `Shootbook\Core\Mail\Mailer` to send the e-mails another way, or `Shootbook\Core\Http\HttpClient` for the requests to Google, Instagram and calendar links, `Shootbook\Core\Tasks\TaskScheduler` for the scheduled tasks, or `Shootbook\Core\Api\Routes` for the API addresses. Args: `$providers` |
 
 ### JavaScript
 

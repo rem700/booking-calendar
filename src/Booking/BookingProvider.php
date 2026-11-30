@@ -14,6 +14,7 @@ use Shootbook\Core\Container;
 use Shootbook\Core\Hooks;
 use Shootbook\Core\ServiceProvider;
 use Shootbook\Core\Settings;
+use Shootbook\Core\Api\Routes;
 use Shootbook\Http\RequestController;
 use Shootbook\Http\SlotsController;
 use Shootbook\Pricing\MoneyFormat;
@@ -79,8 +80,9 @@ final class BookingProvider implements ServiceProvider {
 		add_action(
 			'rest_api_init',
 			static function () use ( $c ): void {
-				$c->get( SlotsController::class )->register_routes();
-				$c->get( RequestController::class )->register_routes();
+				$routes = $c->get( Routes::class );
+				$c->get( SlotsController::class )->register_routes( $routes );
+				$c->get( RequestController::class )->register_routes( $routes );
 			}
 		);
 	}

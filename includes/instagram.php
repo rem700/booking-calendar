@@ -101,14 +101,8 @@ add_action(
 		}
 		// The checks run only while an account is connected.
 		$on = bkb_ig_connected();
-		foreach ( array( 'bkb_ig_hourly' => 'hourly', 'bkb_ig_daily' => 'daily' ) as $hook => $every ) {
-			$next = wp_next_scheduled( $hook );
-			if ( $on && ! $next ) {
-				wp_schedule_event( time() + 300, $every, $hook );
-			} elseif ( ! $on && $next ) {
-				wp_clear_scheduled_hook( $hook );
-			}
-		}
+		bkb_task_keep( 'bkb_ig_hourly', 'hourly', 300, $on );
+		bkb_task_keep( 'bkb_ig_daily', 'daily', 300, $on );
 	}
 );
 
@@ -134,23 +128,18 @@ function bkb_ig_person_by_client( $client_id ) {
 function bkb_ig_call( $method, $path, $args = array() ) {
 	$token = bkb_ig_get( 'token' );
 	$url   = 0 === strpos( $path, 'https://' ) ? $path : bkb_ig_api() . ltrim( $path, '/' );
-	$req   = array(
-		'timeout' => 15,
-		'headers' => array( 'Authorization' => 'Bearer ' . $token ),
+	$auth  = array( 'Authorization' => 'Bearer ' . $token );
+	$res   = bkb_http(
+		'POST' === $method
+			? Shootbook\Core\Http\HttpRequest::json( 'POST', $url, $args, $auth )
+			: Shootbook\Core\Http\HttpRequest::get( add_query_arg( array_map( 'rawurlencode', $args ), $url ), $auth )
 	);
-	if ( 'POST' === $method ) {
-		$req['headers']['Content-Type'] = 'application/json';
-		$req['body']                    = wp_json_encode( $args );
-		$res                            = wp_remote_post( $url, $req );
-	} else {
-		$res = wp_remote_get( add_query_arg( array_map( 'rawurlencode', $args ), $url ), $req );
-	}
 	if ( is_wp_error( $res ) ) {
 		return $res;
 	}
-	$body = json_decode( wp_remote_retrieve_body( $res ), true );
+	$body = $res->json();
 	if ( ! is_array( $body ) ) {
-		return new WP_Error( 'bkb_ig', 'HTTP ' . wp_remote_retrieve_response_code( $res ) );
+		return new WP_Error( 'bkb_ig', 'HTTP ' . $res->status );
 	}
 	if ( isset( $body['error'] ) ) {
 		return new WP_Error( 'bkb_ig', (string) ( $body['error']['message'] ?? 'error' ), $body['error'] );
@@ -334,7 +323,7 @@ function bkb_ig_notify( $client_id, $text ) {
 	$who  = $c['name'] ? $c['name'] : '@' . $c['instagram'];
 	$body = $text . "\n\n" . ( $c['instagram'] ? 'https://instagram.com/' . $c['instagram'] . "\n" : '' ) . bkb_crm_client_url( $client_id );
 	/* translators: %s: client's name or @name */
-	wp_mail( bkb_notify_emails(), sprintf( __( 'New message on Instagram from %s', 'shootbook' ), $who ), $body );
+	bkb_send_mail( bkb_notify_emails(), sprintf( __( 'New message on Instagram from %s', 'shootbook' ), $who ), $body );
 }
 
 /* ---------- webhook ---------- */
@@ -342,58 +331,36 @@ function bkb_ig_notify( $client_id, $text ) {
 add_action(
 	'rest_api_init',
 	function () {
-		register_rest_route(
-			'bk-booking/v1',
-			'/instagram',
-			array(
-				array(
-					'methods'             => 'GET',
-					'callback'            => 'bkb_ig_hook_verify',
-					'permission_callback' => '__return_true',
-				),
-				array(
-					'methods'             => 'POST',
-					'callback'            => 'bkb_ig_hook',
-					'permission_callback' => '__return_true',
-				),
-			)
-		);
+		bkb_api_route( 'GET', '/instagram', 'bkb_ig_hook_verify' );
+		bkb_api_route( 'POST', '/instagram', 'bkb_ig_hook' );
 	}
 );
 
 /** Meta checks the address once: it sends our verify token and expects the challenge back as plain text. */
-function bkb_ig_hook_verify( WP_REST_Request $r ) {
-	$q = $r->get_query_params();
+function bkb_ig_hook_verify( Shootbook\Core\Api\ApiRequest $r ) {
+	$q = $r->query();
 	// PHP turns "hub.mode" into "hub_mode".
 	$mode  = (string) ( $q['hub_mode'] ?? ( $q['hub.mode'] ?? '' ) );
 	$token = (string) ( $q['hub_verify_token'] ?? ( $q['hub.verify_token'] ?? '' ) );
 	$chal  = (string) ( $q['hub_challenge'] ?? ( $q['hub.challenge'] ?? '' ) );
 	if ( 'subscribe' !== $mode || ! hash_equals( bkb_ig_get( 'verify' ), $token ) ) {
-		return new WP_REST_Response( 'forbidden', 403 );
+		return Shootbook\Core\Api\ApiResponse::json( 'forbidden', 403 );
 	}
-	add_filter(
-		'rest_pre_serve_request',
-		function () use ( $chal ) {
-			header( 'Content-Type: text/plain; charset=utf-8' );
-			echo preg_replace( '/[^A-Za-z0-9_\-]/', '', $chal ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			return true;
-		}
-	);
-	return new WP_REST_Response( null, 200 );
+	return Shootbook\Core\Api\ApiResponse::raw( (string) preg_replace( '/[^A-Za-z0-9_\-]/', '', $chal ), 'text/plain; charset=utf-8' );
 }
 
-function bkb_ig_hook( WP_REST_Request $r ) {
+function bkb_ig_hook( Shootbook\Core\Api\ApiRequest $r ) {
 	$secret = bkb_ig_get( 'secret' );
-	$raw    = $r->get_body();
-	$sig    = (string) $r->get_header( 'x_hub_signature_256' );
+	$raw    = $r->body;
+	$sig    = $r->header( 'x_hub_signature_256' );
 	if ( ! Shootbook\Instagram\Webhook::signed( $raw, (string) $secret, $sig ) ) {
-		return new WP_REST_Response( array( 'ok' => false ), 403 );
+		return Shootbook\Core\Api\ApiResponse::json( array( 'ok' => false ), 403 );
 	}
 	bkb_ig_set( array( 'last_hook' => time() ) );
 	foreach ( Shootbook\Instagram\Webhook::messages( (array) json_decode( $raw, true ), (string) bkb_ig_get( 'ig_id' ) ) as $m ) {
 		bkb_ig_save( $m->mid, $m->person, $m->incoming, bkb_ig_text( $m->raw ), $m->time );
 	}
-	return new WP_REST_Response( array( 'ok' => true ), 200 );
+	return Shootbook\Core\Api\ApiResponse::json( array( 'ok' => true ) );
 }
 
 /* ---------- the hourly check ---------- */
