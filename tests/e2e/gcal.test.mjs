@@ -109,6 +109,7 @@ test('a new time moves the event, and the old time is free again', async () => {
 test('moving onto a busy time needs the tick', async () => {
   seed(); connect();
   const one = await book();
+  await setStatus(one.id, 'confirmed');
   const two = await book({ email: 'second@example.test' });
   await page.goto(WP_URL + `/wp-admin/post.php?post=${two.id}&action=edit`);
   await page.click('#bkb_details summary');
@@ -201,6 +202,23 @@ test('the iCal address of the calendar read through Google is not used again', a
   assert.deepEqual(busyWithFeed(url, 'gone@google.com'), [], 'Google itself gives the busy time, without the delay of the iCal address');
   connect(",'busy'=>false");
   assert.equal(busyWithFeed(url, 'gone@google.com').length, 2, 'without reading Google, the address is used as before');
+});
+
+test('"Check a day" shows what takes the time of a day', async () => {
+  seed(); connect();
+  const b = await book();
+  await setStatus(b.id, 'confirmed');
+  const d = b.date;
+  wpEval(`update_option('bkb_test_gcal_foreign',[['id'=>'x1','iCalUID'=>'x1@google.com','status'=>'confirmed','start'=>['dateTime'=>'${d}T16:00:00+01:00'],'end'=>['dateTime'=>'${d}T17:00:00+01:00']]],false);bkb_gcal_busy_flush();$c=get_option('bkb_config');$c['ics']="https://calendar.google.com/calendar/ical/studio%40example.test/private-secret/basic.ics";update_option('bkb_config',$c,false);`);
+  await page.goto(WP_URL + `/wp-admin/edit.php?post_type=bk_booking&page=bkb-day&date=${d}`);
+  const text = await page.textContent('.wrap');
+  assert.match(text, /10:00–18:00/);
+  assert.match(text, /Confirmed request/);
+  assert.match(text, new RegExp(`${b.time}–`));
+  assert.match(text, /16:00–17:00\s*Event\s*Google Calendar “studio@example\.test”/);
+  assert.match(text, /calendar\.google\.com\/calendar\/ical\/studio%40example\.test\/…\s*— not read/);
+  assert.doesNotMatch(text, /private-secret/, 'the secret part of the address is not shown');
+  assert.ok(await page.isVisible(`a[href*="post=${b.id}"]`), 'the request links to its page');
 });
 
 test('when Google cannot be reached, the change waits and is sent later', async () => {
