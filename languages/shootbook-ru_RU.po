@@ -2009,3 +2009,81 @@ msgstr "Сохранить список"
 
 msgid "Site widget"
 msgstr "Виджет для сайта"
+
+msgid "Check a day"
+msgstr "Проверка дня"
+
+msgid "Everything that makes the time of a day busy in the booking form."
+msgstr "Всё, что занимает время этого дня в форме записи."
+
+msgid "Check"
+msgstr "Проверить"
+
+msgid "Working hours"
+msgstr "Часы работы"
+
+msgid "Closed on this day of the week."
+msgstr "В этот день недели запись закрыта."
+
+msgid "Too soon: requests are taken from %d day ahead."
+msgid_plural "Too soon: requests are taken from %d days ahead."
+msgstr[0] "Слишком рано: заявки принимаются за %d день и больше."
+msgstr[1] "Слишком рано: заявки принимаются за %d дня и больше."
+msgstr[2] "Слишком рано: заявки принимаются за %d дней и больше."
+
+msgid "Too far: requests are taken up to %d day ahead."
+msgid_plural "Too far: requests are taken up to %d days ahead."
+msgstr[0] "Слишком далеко: заявки принимаются не дальше чем на %d день вперёд."
+msgstr[1] "Слишком далеко: заявки принимаются не дальше чем на %d дня вперёд."
+msgstr[2] "Слишком далеко: заявки принимаются не дальше чем на %d дней вперёд."
+
+msgid "What takes the time"
+msgstr "Что занимает время"
+
+msgid "Nothing."
+msgstr "Ничего."
+
+msgid "Time"
+msgstr "Время"
+
+msgid "What"
+msgstr "Что"
+
+msgid "Where from"
+msgstr "Откуда"
+
+msgid "Confirmed request"
+msgstr "Подтверждённая заявка"
+
+msgid "Request waiting for an answer"
+msgstr "Заявка ждёт ответа"
+
+msgid "A request of this site"
+msgstr "Заявка этого сайта"
+
+msgid "Event"
+msgstr "Событие"
+
+msgid "iCal address %s"
+msgstr "iCal-адрес %s"
+
+msgid "Google Calendar “%s”"
+msgstr "Google Календарь «%s»"
+
+msgid "Not counted: it is already one of the requests."
+msgstr "Не учитывается: это уже одна из заявок."
+
+msgid "Calendars that are read"
+msgstr "Какие календари читаются"
+
+msgid "not read: the same calendar comes from Google directly"
+msgstr "не читается: этот календарь приходит из Google напрямую"
+
+msgid "None."
+msgstr "Нет."
+
+msgid "Free start times"
+msgstr "Свободное время начала"
+
+msgid "None"
+msgstr "Нет"
