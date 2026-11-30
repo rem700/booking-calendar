@@ -35,6 +35,28 @@ jobs:
       - name: Unit tests
         run: composer test
 
+  js:
+    name: Scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Types
+        run: npm run check-types
+      - name: Coding standard
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Built files match js/
+        run: |
+          npm run build
+          git status --porcelain assets
+          test -z "$(git status --porcelain assets)"
+
   e2e:
     name: Browser tests
     runs-on: ubuntu-latest
@@ -65,7 +87,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+          cache: npm
+      - run: npm ci && npx playwright install --with-deps chromium
       - run: tests/e2e/setup-wp.sh "$WP_PATH" "$WP_URL"
       - name: Start WordPress
         run: |

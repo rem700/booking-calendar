@@ -1,0 +1,22 @@
+{
+	"name": "shootbook",
+	"private": true,
+	"description": "Scripts of the Shootbook plugin. The sources are in js/, the built files in assets/ go into the plugin.",
+	"license": "GPL-2.0-or-later",
+	"scripts": {
+		"build": "wp-scripts build",
+		"start": "wp-scripts start",
+		"check-types": "tsc --noEmit",
+		"lint": "wp-scripts lint-js js",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@wordpress/i18n": "^7.2.0"
+	},
+	"devDependencies": {
+		"@wordpress/scripts": "^37.2.0",
+		"typescript": "^5.9.3",
+		"vite": "^8.4.0",
+		"vitest": "^5.1.2"
+	}
+}

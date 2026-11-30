@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Shootbook\WordPress\Admin;
 
 use Shootbook\Admin\View;
+use Shootbook\WordPress\Scripts;
 
 /**
  * Form on other sites: the code to paste into Framer, Webflow, Tilda or Wix, a preview,
@@ -50,7 +51,7 @@ final class EmbedScreen implements Screen {
 			return;
 		}
 		wp_enqueue_style( 'bkb-admin', BKB_URL . 'assets/admin.css', array(), BKB_VER );
-		wp_enqueue_script( 'bkb-embed-admin', BKB_URL . 'assets/embed-admin.js', array(), BKB_VER, true );
+		Scripts::enqueue( 'bkb-embed-admin', 'embed-admin' );
 		$s = (array) bkb_cfg( 'style' );
 		wp_add_inline_script(
 			'bkb-embed-admin',

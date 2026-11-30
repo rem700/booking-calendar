@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Shootbook\WordPress\Admin;
 
 use Shootbook\Admin\View;
+use Shootbook\WordPress\Scripts;
 
 /**
  * Connecting Instagram Direct, checking for messages now, and disconnecting.
@@ -98,7 +99,7 @@ final class InstagramScreen implements Screen {
 
 	/** The script that sends from the card and from the replies. */
 	public static function enqueue(): void {
-		wp_enqueue_script( 'bkb-ig', BKB_URL . 'assets/instagram.js', array( 'wp-i18n' ), BKB_VER, true );
+		Scripts::enqueue( 'bkb-ig', 'instagram' );
 		wp_set_script_translations( 'bkb-ig', 'shootbook', BKB_DIR . 'languages' );
 		wp_localize_script(
 			'bkb-ig',

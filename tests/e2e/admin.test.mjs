@@ -70,6 +70,20 @@ test('settings screen loads with the tabs and saves without changes', async () =
   assert.equal(wpEval("echo wp_json_encode(get_option('bkb_config'));"), before);
 });
 
+test('the export button downloads the settings without the calendar addresses', async () => {
+  wpEval("$c=get_option('bkb_config');$c['ics']='https://calendar.example.test/secret.ics';update_option('bkb_config',$c);");
+  await page.goto(WP_URL + '/wp-admin/edit.php?post_type=bk_booking&page=bkb-settings');
+  await page.click('[data-tab="io"]');
+  const href = await page.$eval('#bkb-editor a.button', (a) => a.href);
+  const res = await page.request.get(href);
+  assert.equal(res.status(), 200);
+  assert.match(res.headers()['content-disposition'] || '', /attachment; filename="booking-settings-/);
+  const json = await res.json();
+  assert.equal(json.site_name, 'Test Studio');
+  assert.equal(json.ics, undefined);
+  seed();
+});
+
 test('own sources from the settings appear in the manual source list, none by default', async () => {
   const list = () => wpEval("echo implode('|', bkb_crm_manual_sources());");
   assert.doesNotMatch(list(), /IPAR/);

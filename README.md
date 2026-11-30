@@ -180,7 +180,17 @@ composer analyse   # PHPStan level 8; phpstan-baseline.neon lists what the code 
 composer test      # unit tests in tests/unit, no WordPress needed
 ```
 
-Browser tests: see [tests/README.md](tests/README.md). GitHub Actions runs all of them on every pull request.
+The scripts are TypeScript in `js/` and are built with `@wordpress/scripts` into `assets/` under the same file names, so the translations in `languages/` and the widget address on other sites stay the same. The built files are in the repository and in the plugin ZIP, so a site needs no Node.js. After a change in `js/`:
+
+```sh
+npm ci
+npm run build        # js/ into assets/*.js and assets/*.asset.php (the WordPress scripts each file needs)
+npm run check-types  # TypeScript
+npm run lint         # WordPress rules for JavaScript
+npm test             # tests of the scripts in tests/js (Vitest)
+```
+
+Browser tests: see [tests/README.md](tests/README.md). GitHub Actions runs all of them on every pull request and checks that `assets/` matches `js/`.
 
 ## License
 

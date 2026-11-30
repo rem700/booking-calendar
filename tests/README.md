@@ -15,7 +15,7 @@ End-to-end tests run against a throwaway local WordPress with this plugin instal
 - WordPress with this folder linked or copied to `wp-content/plugins/bk-booking` and pretty permalinks on
 - The site's time zone Europe/Budapest (the tests give event times in it) and `WP_DEBUG_LOG` on (one test reads the log)
 - A web server for it that can answer several requests at once (the calendar feed test loads a file from the same site), for example `PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8080` in the WordPress folder
-- Node.js 18 or newer and Playwright with Chromium (`npm i -g playwright && npx playwright install chromium`)
+- Node.js 18 or newer and Playwright with Chromium (`npm ci && npx playwright install chromium`). If a Chromium is already on the machine, `CHROMIUM_PATH=/path/to/chrome` uses it instead
 - A must-use plugin that writes e-mails to a file instead of sending them:
 
 ```php

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Shootbook\WordPress\Admin;
 
 use Shootbook\Admin\View;
+use Shootbook\WordPress\Scripts;
 use WP_Post;
 
 /**
@@ -56,7 +57,7 @@ final class RepliesBox implements Screen {
 			wp_enqueue_style( 'bkb-admin', BKB_URL . 'assets/admin.css', array(), BKB_VER );
 		}
 		/* Enqueued by render() where the replies are shown. */
-		wp_register_script( 'bkb-replies', BKB_URL . 'assets/replies.js', array( 'wp-i18n' ), BKB_VER, true );
+		Scripts::register( 'bkb-replies', 'replies' );
 		wp_set_script_translations( 'bkb-replies', 'shootbook', BKB_DIR . 'languages' );
 	}
 
