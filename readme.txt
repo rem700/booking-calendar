@@ -4,7 +4,7 @@ Tags: booking, appointments, calendar, photo studio, crm
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2.9.0
+Stable tag: 2.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -88,6 +88,10 @@ The plugin connects to outside services only in these cases.
 * Instagram links. A client card can contain a link to the client's Instagram profile or chat. Nothing is sent until you open it.
 
 == Changelog ==
+
+= 2.9.1 =
+
+* A deleted or declined request no longer keeps its time busy when the Google Calendar it was sent to is also added as an iCal address.
 
 = 2.9.0 =
 

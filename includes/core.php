@@ -49,6 +49,9 @@ function bkb_ics_urls() {
 function bkb_busy( $from, $to ) {
 	$busy = array();
 	foreach ( bkb_ics_urls() as $url ) {
+		if ( apply_filters( 'bkb_skip_ics', false, $url ) ) {
+			continue;
+		}
 		$busy = array_merge( $busy, bkb_ics_busy( bkb_ics_fetch( $url ), $from, $to ) );
 	}
 	// The site's own bookings may come back through a calendar that shows them: they are counted as requests below.
