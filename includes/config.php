@@ -58,6 +58,7 @@ function bkb_default_config() {
 			'heading_font' => '',
 			'body_font'    => '',
 		),
+		'forms'          => array(),
 		'retention_days' => 365,
 		'reminder'       => true,
 		'admin_lang'     => '',
@@ -425,28 +426,7 @@ function bkb_sanitize_config( $c ) {
 		}
 		$out['options'][] = $o;
 	}
-	$f             = (array) ( $c['fields'] ?? array() );
-	$out['fields'] = array(
-		'phone'   => array( 'on' => ! empty( $f['phone']['on'] ) ),
-		'details' => array(
-			'on'          => ! empty( $f['details']['on'] ),
-			'required'    => ! empty( $f['details']['required'] ),
-			'label'       => bkb_clean_labels( $f['details']['label'] ?? array() ),
-			'placeholder' => bkb_clean_labels( $f['details']['placeholder'] ?? array() ),
-		),
-		'message' => array( 'on' => ! empty( $f['message']['on'] ) ),
-		'slang'   => array( 'on' => ! empty( $f['slang']['on'] ), 'choices' => array() ),
-	);
-	foreach ( (array) ( $f['slang']['choices'] ?? array() ) as $ch ) {
-		$cid = bkb_clean_id( $ch['id'] ?? '' );
-		if ( '' !== $cid ) {
-			$out['fields']['slang']['choices'][] = array(
-				'id'    => $cid,
-				'label' => bkb_clean_labels( $ch['label'] ?? array() ),
-				'hide'  => array_values( array_intersect( (array) ( $ch['hide'] ?? array() ), bkb_known_langs() ) ),
-			);
-		}
-	}
+	$out['fields'] = bkb_clean_fields( $c['fields'] ?? array() );
 	$out['texts'] = array();
 	$keys         = array_keys( bkb_default_texts( 'en' ) );
 	foreach ( (array) ( $c['texts'] ?? array() ) as $lang => $tx ) {
@@ -459,16 +439,8 @@ function bkb_sanitize_config( $c ) {
 			}
 		}
 	}
-	$st           = (array) ( $c['style'] ?? array() );
-	$color        = fn( $v, $def ) => preg_match( '/^#[0-9a-f]{3,8}$/i', (string) $v ) ? (string) $v : $def;
-	$font         = fn( $v ) => preg_replace( '/[^\w\s,\'"\-]/u', '', (string) $v );
-	$out['style'] = array(
-		'paper'        => $color( $st['paper'] ?? '', $d['style']['paper'] ),
-		'ink'          => $color( $st['ink'] ?? '', $d['style']['ink'] ),
-		'accent'       => $color( $st['accent'] ?? '', $d['style']['accent'] ),
-		'heading_font' => $font( $st['heading_font'] ?? '' ),
-		'body_font'    => $font( $st['body_font'] ?? '' ),
-	);
+	$out['style'] = bkb_clean_style( $c['style'] ?? array() );
+	$out['forms'] = bkb_clean_forms( $c['forms'] ?? array() );
 	$out['retention_days'] = max( 30, min( 3650, (int) ( $c['retention_days'] ?? 365 ) ) );
 	$out['reminder']       = ! empty( $c['reminder'] );
 	$out['admin_lang']     = in_array( $c['admin_lang'] ?? '', array( 'en', 'ru' ), true ) ? $c['admin_lang'] : '';
@@ -502,4 +474,97 @@ function bkb_sanitize_config( $c ) {
 		'sources'     => sanitize_textarea_field( (string) ( $crm['sources'] ?? '' ) ),
 	);
 	return $out;
+}
+
+/** The fields of a form as the settings keep them. */
+function bkb_clean_fields( $f ) {
+	$f   = (array) $f;
+	$out = array(
+		'phone'   => array( 'on' => ! empty( $f['phone']['on'] ) ),
+		'details' => array(
+			'on'          => ! empty( $f['details']['on'] ),
+			'required'    => ! empty( $f['details']['required'] ),
+			'label'       => bkb_clean_labels( $f['details']['label'] ?? array() ),
+			'placeholder' => bkb_clean_labels( $f['details']['placeholder'] ?? array() ),
+		),
+		'message' => array( 'on' => ! empty( $f['message']['on'] ) ),
+		'slang'   => array( 'on' => ! empty( $f['slang']['on'] ), 'choices' => array() ),
+	);
+	foreach ( (array) ( $f['slang']['choices'] ?? array() ) as $ch ) {
+		$cid = bkb_clean_id( $ch['id'] ?? '' );
+		if ( '' !== $cid ) {
+			$out['slang']['choices'][] = array(
+				'id'    => $cid,
+				'label' => bkb_clean_labels( $ch['label'] ?? array() ),
+				'hide'  => array_values( array_intersect( (array) ( $ch['hide'] ?? array() ), bkb_known_langs() ) ),
+			);
+		}
+	}
+	return $out;
+}
+
+/** The look of a form as the settings keep it. */
+function bkb_clean_style( $st ) {
+	$st    = (array) $st;
+	$d     = bkb_default_config()['style'];
+	$color = fn( $v, $def ) => preg_match( '/^#[0-9a-f]{3,8}$/i', (string) $v ) ? (string) $v : $def;
+	$font  = fn( $v ) => preg_replace( '/[^\w\s,\'"\-]/u', '', (string) $v );
+	return array(
+		'paper'        => $color( $st['paper'] ?? '', $d['paper'] ),
+		'ink'          => $color( $st['ink'] ?? '', $d['ink'] ),
+		'accent'       => $color( $st['accent'] ?? '', $d['accent'] ),
+		'heading_font' => $font( $st['heading_font'] ?? '' ),
+		'body_font'    => $font( $st['body_font'] ?? '' ),
+	);
+}
+
+/**
+ * The forms added next to the main one. The main form keeps its fields and look in the
+ * top-level "fields" and "style", as before; each added form has its own copy.
+ */
+function bkb_clean_forms( $forms ) {
+	$out  = array();
+	$seen = array( 'main' => true );
+	foreach ( (array) $forms as $x ) {
+		$id = strtolower( (string) preg_replace( '/[^a-z0-9_\-]/i', '', (string) ( $x['id'] ?? '' ) ) );
+		$id = substr( $id, 0, 40 );
+		if ( '' === $id || isset( $seen[ $id ] ) ) {
+			continue;
+		}
+		$seen[ $id ] = true;
+		$name        = sanitize_text_field( (string) ( $x['name'] ?? '' ) );
+		$out[]       = array(
+			'id'     => $id,
+			'name'   => '' !== $name ? $name : $id,
+			'fields' => bkb_clean_fields( $x['fields'] ?? array() ),
+			'style'  => bkb_clean_style( $x['style'] ?? array() ),
+		);
+	}
+	return $out;
+}
+
+/**
+ * A form by its code: id, name, fields and look. An unknown or empty code gives the main form,
+ * so old pages and widgets keep working.
+ */
+function bkb_form( $id = '' ) {
+	$id = (string) $id;
+	if ( '' !== $id && 'main' !== $id ) {
+		$f = bkb_find( bkb_cfg( 'forms' ), $id );
+		if ( $f ) {
+			$def = bkb_default_config();
+			return array(
+				'id'     => (string) $f['id'],
+				'name'   => (string) $f['name'],
+				'fields' => bkb_merge( $def['fields'], (array) ( $f['fields'] ?? array() ) ),
+				'style'  => bkb_merge( $def['style'], (array) ( $f['style'] ?? array() ) ),
+			);
+		}
+	}
+	return array(
+		'id'     => 'main',
+		'name'   => __( 'Main', 'shootbook' ),
+		'fields' => (array) bkb_cfg( 'fields' ),
+		'style'  => (array) bkb_cfg( 'style' ),
+	);
 }
