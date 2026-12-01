@@ -616,9 +616,38 @@ function bkb_clean_forms( $forms ) {
 			'name'   => '' !== $name ? $name : $id,
 			'fields' => bkb_clean_fields( $x['fields'] ?? array() ),
 			'style'  => bkb_clean_style( $x['style'] ?? array() ),
+			'only'   => bkb_clean_only( $x['only'] ?? array() ),
 		);
 	}
 	return $out;
+}
+
+/**
+ * Which services, locations, packages and options a form shows, by their codes. An empty list
+ * means all of them.
+ */
+function bkb_clean_only( $o ) {
+	$o   = (array) $o;
+	$out = array();
+	foreach ( array( 'services', 'locations', 'packages', 'options' ) as $k ) {
+		$out[ $k ] = array_values( array_unique( array_filter( array_map( 'bkb_clean_id', (array) ( $o[ $k ] ?? array() ) ) ) ) );
+	}
+	return $out;
+}
+
+/**
+ * The items of a list ("services", "locations", "packages", "options") that a form shows.
+ *
+ * @param array  $form A form from bkb_form().
+ * @param string $kind The list.
+ * @param array  $list The items, each with an "id".
+ */
+function bkb_form_items( $form, $kind, $list ) {
+	$only = (array) ( $form['only'][ $kind ] ?? array() );
+	if ( ! $only ) {
+		return array_values( (array) $list );
+	}
+	return array_values( array_filter( (array) $list, fn( $x ) => in_array( (string) ( $x['id'] ?? '' ), $only, true ) ) );
 }
 
 /**
@@ -636,6 +665,7 @@ function bkb_form( $id = '' ) {
 				'name'   => (string) $f['name'],
 				'fields' => bkb_merge( $def['fields'], (array) ( $f['fields'] ?? array() ) ),
 				'style'  => bkb_merge( $def['style'], (array) ( $f['style'] ?? array() ) ),
+				'only'   => bkb_clean_only( $f['only'] ?? array() ),
 			);
 		}
 	}
@@ -644,5 +674,6 @@ function bkb_form( $id = '' ) {
 		'name'   => __( 'Main', 'shootbook' ),
 		'fields' => (array) bkb_cfg( 'fields' ),
 		'style'  => (array) bkb_cfg( 'style' ),
+		'only'   => bkb_clean_only( array() ),
 	);
 }

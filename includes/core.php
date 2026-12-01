@@ -399,7 +399,7 @@ function bkb_front_config( $lang, $form = '' ) {
 		'labels' => (array) ( $x['label'] ?? array() ),
 	);
 	$opts = array();
-	foreach ( (array) $c['options'] as $o ) {
+	foreach ( bkb_form_items( $fm, 'options', $c['options'] ) as $o ) {
 		$opts[] = array_merge(
 			$lab( $o ),
 			array(
@@ -430,21 +430,21 @@ function bkb_front_config( $lang, $form = '' ) {
 		'api'       => esc_url_raw( rest_url( 'bk-booking/v1/' ) ),
 		't'         => $t,
 		'privacy'   => bkb_privacy_url( $lang ),
-		'services'  => array_map( fn( $s ) => $lab( $s ) + array( 'price' => (float) ( $s['price'] ?? 0 ) ), (array) $c['services'] ),
+		'services'  => array_map( fn( $s ) => $lab( $s ) + array( 'price' => (float) ( $s['price'] ?? 0 ) ), bkb_form_items( $fm, 'services', $c['services'] ) ),
 		'money'     => array(
 			'currency' => (string) ( $c['price']['currency'] ?? '' ),
 			'before'   => ! empty( $c['price']['before'] ),
 			'dec'      => $GLOBALS['wp_locale']->number_format['decimal_point'] ?? '.',
 			'thou'     => $GLOBALS['wp_locale']->number_format['thousands_sep'] ?? ' ',
 		),
-		'locations' => array_map( $lab, (array) $c['locations'] ),
+		'locations' => array_map( $lab, bkb_form_items( $fm, 'locations', $c['locations'] ) ),
 		'packages'  => array_map(
 			fn( $x ) => $lab( $x ) + array(
 				'hours'     => (float) $x['hours'],
 				'price'     => (float) ( $x['price'] ?? 0 ),
 				'locations' => array_values( (array) ( $x['locations'] ?? array() ) ),
 			),
-			(array) $c['packages']
+			bkb_form_items( $fm, 'packages', $c['packages'] )
 		),
 		'options'   => $opts,
 		'durations' => bkb_durations(),

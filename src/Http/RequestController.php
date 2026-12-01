@@ -82,10 +82,11 @@ final class RequestController {
 		$loc    = (string) ( $p['location'] ?? '' );
 		$hours  = bkb_valid_duration( $p['hours'] ?? 0 );
 		$err    = false;
-		if ( bkb_cfg( 'services' ) && ! bkb_service( $svc ) ) {
+		$in    = static fn( string $kind, string $id ): bool => (bool) bkb_form_items( $form, $kind, array( array( 'id' => $id ) ) );
+		if ( bkb_cfg( 'services' ) && ( ! bkb_service( $svc ) || ! $in( 'services', $svc ) ) ) {
 			$err = true;
 		}
-		if ( bkb_cfg( 'locations' ) && ! bkb_location( $loc ) ) {
+		if ( bkb_cfg( 'locations' ) && ( ! bkb_location( $loc ) || ! $in( 'locations', $loc ) ) ) {
 			$err = true;
 		}
 		if ( ! bkb_cfg( 'services' ) ) {
@@ -97,12 +98,12 @@ final class RequestController {
 		// A package sets the length itself.
 		$pack = (string) ( $p['pack'] ?? '' );
 		if ( '' !== $pack ) {
-			$pk    = bkb_package_at( $pack, $loc );
+			$pk    = $in( 'packages', $pack ) ? bkb_package_at( $pack, $loc ) : null;
 			$hours = $pk ? (float) $pk['hours'] : null;
 			$pack  = $pk ? (string) $pk['id'] : '';
 		}
 		$opts = array();
-		foreach ( bkb_options_for( $loc ) as $o ) {
+		foreach ( bkb_form_items( $form, 'options', bkb_options_for( $loc ) ) as $o ) {
 			$v = (string) ( $p['opts'][ $o['id'] ] ?? '' );
 			if ( 'choice' === $o['type'] ) {
 				$ids = array_column( (array) $o['choices'], 'id' );
