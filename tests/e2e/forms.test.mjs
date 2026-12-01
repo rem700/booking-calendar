@@ -52,7 +52,7 @@ test('a request is checked against the fields of its form and keeps the form', a
   assert.equal(r.status, 422, 'the details field of this form is required');
   r = await post(requestBody({ date: s.date, time: s.time, form: 'props', details: 'Two light stands' }));
   assert.equal(r.status, 200);
-  const saved = JSON.parse(wpEval(`$p=get_posts(['post_type'=>'bk_booking','numberposts'=>1,'post_status'=>'any']);echo wp_json_encode(bkb_get($p[0]->ID));`));
+  const saved = JSON.parse(wpEval(`$p=get_posts(['post_type'=>'bk_booking','numberposts'=>1,'post_status'=>'any','orderby'=>'ID']);echo wp_json_encode(bkb_get($p[0]->ID));`));
   assert.equal(saved.form, 'props');
   assert.equal(saved.phone, '', 'this form has no phone field');
   assert.equal(saved.details, 'Two light stands');
@@ -89,5 +89,93 @@ test('the widget page puts the chosen form into the code', async () => {
   await page.selectOption('#bkb-e-form', 'props');
   assert.match(await page.inputValue('#bkb-e-code'), /data-form="props"/);
   assert.match(await page.inputValue('#bkb-e-url'), /&form=props/);
+  await page.close();
+});
+
+const OWN = [
+  { id: 'models', type: 'number', label: { en: 'Models' }, required: true },
+  { id: 'bg', type: 'choice', label: { en: 'Background' }, choices: [{ id: 'white', label: { en: 'White' } }, { id: 'black', label: { en: 'Black' } }] },
+  { id: 'pets', type: 'check', label: { en: 'With a pet' } },
+  { id: 'idea', type: 'textarea', label: { en: 'Idea' }, placeholder: { en: 'Mood, references' } },
+  { type: 'text', label: { en: 'No code' } },
+];
+
+test('own fields: the form shows them, checks the required ones and sends the answers', async () => {
+  seed();
+  setForms([{ ...PROPS, fields: { ...PROPS.fields, details: { on: false }, custom: OWN } }]);
+  const cfg = JSON.parse(wpEval(`echo wp_json_encode(bkb_form('props')['fields']['custom']);`));
+  assert.deepEqual(cfg.map((f) => f.id), ['models', 'bg', 'pets', 'idea', 'field5'], 'a field without a code gets one');
+
+  const page = await browser.newPage();
+  await page.goto(WP_URL + '/?bkb_embed=1&lang=en&form=props');
+  await page.waitForSelector('.bkb-form');
+  assert.match(await page.textContent('[data-f="x-models"] label'), /Models \*/);
+  assert.equal(await page.locator('select#bkb-x-bg option').count(), 3);
+  assert.equal(await page.getAttribute('#bkb-x-idea', 'placeholder'), 'Mood, references');
+  assert.equal(await page.locator('[data-f="x-pets"] input[type=checkbox]').count(), 1);
+
+  for (let i = 0; i < 2 && !(await page.$('.bkb-day[data-date]')); i++) {
+    await page.click('.bkb-nav[data-d="1"]');
+    await page.waitForTimeout(500);
+  }
+  await page.click('.bkb-day[data-date] >> nth=0');
+  await page.click('.bkb-times button >> nth=0');
+  await page.fill('#bkb-name', 'Own Fields');
+  await page.fill('#bkb-email', 'own@example.test');
+  await page.check('input[name=consent]', { force: true });
+  await page.waitForTimeout(4000); // the form must be open 4 seconds
+  await page.click('.bkb-submit');
+  assert.match(await page.textContent('#bkb-x-models-err'), /fill in/);
+  await page.fill('#bkb-x-models', '3');
+  await page.selectOption('#bkb-x-bg', 'black');
+  await page.check('#bkb-x-pets', { force: true });
+  await page.fill('#bkb-x-idea', 'Film noir');
+  await page.click('.bkb-submit');
+  await page.waitForSelector('.bkb-ok');
+  await page.close();
+
+  const saved = JSON.parse(wpEval(`$p=get_posts(['post_type'=>'bk_booking','numberposts'=>1,'post_status'=>'any','orderby'=>'ID']);echo wp_json_encode(bkb_get($p[0]->ID));`));
+  assert.deepEqual(saved.extra, { models: '3', bg: 'black', pets: '1', idea: 'Film noir' });
+  const lines = JSON.parse(wpEval(`$p=get_posts(['post_type'=>'bk_booking','numberposts'=>1,'post_status'=>'any','orderby'=>'ID']);echo wp_json_encode(bkb_summary_lines(bkb_get($p[0]->ID),'en',true));`));
+  const text = lines.map((l) => l.join(': ')).join('\n');
+  assert.match(text, /Models: 3/);
+  assert.match(text, /Background: Black/);
+  assert.match(text, /With a pet: Yes/);
+  assert.match(text, /Idea: Film noir/);
+});
+
+test('own fields: the server refuses a request without a required answer and drops answers it does not know', async () => {
+  const s = await firstSlot(bookableMonth(), 1, 'hall-a');
+  let r = await post(requestBody({ date: s.date, time: s.time, form: 'props', extra: { bg: 'white' } }));
+  assert.equal(r.status, 422);
+  r = await post(requestBody({ date: s.date, time: s.time, form: 'props', extra: { models: 'many', bg: 'pink' } }));
+  assert.equal(r.status, 422, 'a number field takes only a number');
+  r = await post(requestBody({ date: s.date, time: s.time, form: 'props', extra: { models: '2,5', bg: 'pink', other: 'x' } }));
+  assert.equal(r.status, 200);
+  const saved = JSON.parse(wpEval(`$p=get_posts(['post_type'=>'bk_booking','numberposts'=>1,'post_status'=>'any','orderby'=>'ID']);echo wp_json_encode(bkb_get($p[0]->ID));`));
+  assert.deepEqual(saved.extra, { models: '2.5' });
+});
+
+test('own fields are added in the settings', async () => {
+  setForms([]);
+  const page = await browser.newPage();
+  await login(page);
+  await page.goto(WP_URL + '/wp-admin/edit.php?post_type=bk_booking&page=bkb-settings');
+  await page.click('[data-tab="fields"]');
+  await page.click('[data-act="add"][data-path="fields.custom"]');
+  await page.selectOption('[data-p="fields.custom.0.type"]', 'choice');
+  await page.fill('[data-p="fields.custom.0.label.en"]', 'Background');
+  await page.fill('[data-p="fields.custom.0.id"]', 'bg');
+  await page.click('[data-act="add"][data-path="fields.custom.0.choices"]');
+  await page.fill('[data-p="fields.custom.0.choices.0.label.en"]', 'White');
+  await page.fill('[data-p="fields.custom.0.choices.0.id"]', 'white');
+  await page.check('[data-p="fields.custom.0.required"]');
+  await Promise.all([page.waitForNavigation(), page.click('#bkb-settings-form button[type="submit"]')]);
+  const own = JSON.parse(wpEval(`echo wp_json_encode(bkb_cfg('fields')['custom']);`));
+  assert.equal(own.length, 1);
+  assert.equal(own[0].id, 'bg');
+  assert.equal(own[0].type, 'choice');
+  assert.equal(own[0].required, true);
+  assert.deepEqual(own[0].choices, [{ id: 'white', label: { en: 'White' } }]);
   await page.close();
 });
