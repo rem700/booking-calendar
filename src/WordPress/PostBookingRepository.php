@@ -26,7 +26,7 @@ final class PostBookingRepository implements BookingRepository {
 	/**
 	 * Meta fields of a request, read by get(). The last ones were saved by version 1.
 	 */
-	private const FIELDS = array( 'date', 'time', 'service', 'location', 'hours', 'pack', 'opts', 'price', 'name', 'email', 'phone', 'details', 'slang', 'msg', 'ui', 'page', 'form', 'extra', 'start', 'end', 'status', 'pkg', 'loc', 'h', 'ph', 'smk', 'vid', 'guests' );
+	private const FIELDS = array( 'date', 'time', 'service', 'location', 'hours', 'pack', 'opts', 'price', 'name', 'email', 'phone', 'details', 'slang', 'msg', 'ui', 'page', 'form', 'extra', 'flex', 'start', 'end', 'status', 'pkg', 'loc', 'h', 'ph', 'smk', 'vid', 'guests' );
 
 	/**
 	 * A request as an array (also reads requests saved by version 1).
@@ -153,6 +153,7 @@ final class PostBookingRepository implements BookingRepository {
 		$was = (string) get_post_meta( $id, '_bkb_date', true ) . ' ' . (string) get_post_meta( $id, '_bkb_time', true );
 		update_post_meta( $id, '_bkb_date', $date );
 		update_post_meta( $id, '_bkb_time', $time );
+		delete_post_meta( $id, '_bkb_flex' ); // The time is set now.
 		update_post_meta( $id, '_bkb_end', $end );
 		update_post_meta( $id, '_bkb_start', $start );
 		delete_post_meta( $id, '_bkb_reminded' );

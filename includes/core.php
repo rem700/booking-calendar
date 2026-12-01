@@ -151,7 +151,7 @@ function bkb_summary_lines( $b, $lang, $with_contact = false ) {
 	$tz      = wp_timezone();
 	$prep    = (int) bkb_cfg( 'schedule' )['prep'];
 	$lines   = array();
-	$lines[] = array( $t['f_date'], wp_date( 'd.m.Y', (int) $b['start'], $tz ) . ', ' . wp_date( 'H:i', (int) $b['start'], $tz ) . '–' . wp_date( 'H:i', (int) $b['end'], $tz ) );
+	$lines[] = array( $t['f_date'], bkb_is_flex( $b ) ? wp_date( 'd.m.Y', (int) $b['start'], $tz ) . ', ' . $t['time_open'] : wp_date( 'd.m.Y', (int) $b['start'], $tz ) . ', ' . wp_date( 'H:i', (int) $b['start'], $tz ) . '–' . wp_date( 'H:i', (int) $b['end'], $tz ) );
 	if ( '' !== (string) $b['service'] ) {
 		$lines[] = array( $t['service'], bkb_service_label( $b['service'], $lang ) );
 	}
@@ -215,6 +215,21 @@ function bkb_summary_lines( $b, $lang, $with_contact = false ) {
 		}
 	}
 	return apply_filters( 'bkb_summary_lines', $lines, $b, $lang, $with_contact );
+}
+
+/** The first and the last day a request may ask for, YYYY-MM-DD, by the lead and horizon days. */
+function bkb_request_days() {
+	$sch   = (array) bkb_cfg( 'schedule' );
+	$today = new DateTimeImmutable( 'today', wp_timezone() );
+	return array(
+		$today->modify( '+' . (int) $sch['lead_days'] . ' days' )->format( 'Y-m-d' ),
+		$today->modify( '+' . (int) $sch['horizon_days'] . ' days' )->format( 'Y-m-d' ),
+	);
+}
+
+/** A request sent without a time (layout "request"), whose time the owner has not set yet. */
+function bkb_is_flex( $b ) {
+	return ! empty( $b['flex'] ) && '' === (string) ( $b['time'] ?? '' );
 }
 
 function bkb_slang_label( $id, $lang, $form = '' ) {
@@ -428,6 +443,7 @@ function bkb_front_config( $lang, $form = '' ) {
 		'lang'      => $lang,
 		'form'      => $fm['id'],
 		'layout'    => $fm['layout'],
+		'days'      => 'request' === $fm['layout'] ? bkb_request_days() : null,
 		'api'       => esc_url_raw( rest_url( 'bk-booking/v1/' ) ),
 		't'         => $t,
 		'privacy'   => bkb_privacy_url( $lang ),

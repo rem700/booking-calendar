@@ -20,6 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php endforeach; ?>
 	<tr><th style="padding:8px 10px"><?php esc_html_e( 'Message', 'shootbook' ); ?></th><td style="padding:8px 10px"><?php echo nl2br( esc_html( '' !== $v['msg'] ? $v['msg'] : '—' ) ); ?></td></tr>
 </table>
+<?php if ( ! empty( $v['flex'] ) ) : ?>
+	<div class="notice notice-warning inline"><p><?php esc_html_e( 'The client did not choose a time. Agree on it, set it below under “Change the time”, then confirm the request.', 'shootbook' ); ?></p></div>
+<?php endif; ?>
 <p style="margin:16px 0 6px">
 	<?php foreach ( $v['actions'] as $a ) : ?>
 		<a class="button <?php echo esc_attr( $a['class'] ); ?>" href="<?php echo esc_url( $a['url'] ); ?>"><?php echo esc_html( $a['label'] ); ?></a>

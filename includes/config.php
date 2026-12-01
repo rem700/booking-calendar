@@ -684,10 +684,11 @@ function bkb_form( $id = '' ) {
 }
 
 /**
- * How a form is laid out: "all" shows every step at once, "steps" one step after another.
+ * How a form is laid out: "all" shows every step at once, "steps" one step after another,
+ * "request" asks for a day instead of a free time.
  *
  * @param mixed $v The saved value.
  */
 function bkb_clean_layout( $v ) {
-	return in_array( $v, array( 'all', 'steps' ), true ) ? $v : 'all';
+	return in_array( $v, array( 'all', 'steps', 'request' ), true ) ? $v : 'all';
 }

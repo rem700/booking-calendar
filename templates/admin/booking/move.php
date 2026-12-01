@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 <?php
 // The request screen is one big form, so these fields belong to a form printed after it (form="bkb-move").
 ?>
-<details style="margin-top:14px"><summary style="cursor:pointer"><?php esc_html_e( 'Change the time', 'shootbook' ); ?></summary><div style="margin-top:8px">
+<details style="margin-top:14px"<?php echo ! empty( $v['flex'] ) ? ' open' : ''; ?>><summary style="cursor:pointer"><?php esc_html_e( 'Change the time', 'shootbook' ); ?></summary><div style="margin-top:8px">
 	<label><?php esc_html_e( 'Date', 'shootbook' ); ?> <input type="date" name="date" required value="<?php echo esc_attr( $v['move']['date'] ); ?>" form="bkb-move"></label>
 	<label><?php esc_html_e( 'Start', 'shootbook' ); ?> <input type="time" name="time" step="900" required value="<?php echo esc_attr( $v['move']['time'] ); ?>" form="bkb-move"></label>
 	<label style="white-space:nowrap"><input type="checkbox" name="force" value="1" form="bkb-move"> <?php esc_html_e( 'even if the time is busy', 'shootbook' ); ?></label>

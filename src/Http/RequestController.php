@@ -54,7 +54,7 @@ final class RequestController {
 		if ( $d instanceof ApiResponse ) {
 			return $d;
 		}
-		if ( ! DateTime::createFromFormat( 'Y-m-d H:i', $d['date'] . ' ' . $d['time'], wp_timezone() ) ) {
+		if ( ! DateTime::createFromFormat( 'Y-m-d H:i', $d['date'] . ' ' . ( empty( $d['flex'] ) ? $d['time'] : '00:00' ), wp_timezone() ) ) {
 			return ApiResponse::error( 'fields', 'fields', 422 );
 		}
 		[ $outcome ] = $this->submit->submit( $d, $p );
@@ -82,7 +82,7 @@ final class RequestController {
 		$loc    = (string) ( $p['location'] ?? '' );
 		$hours  = bkb_valid_duration( $p['hours'] ?? 0 );
 		$err    = false;
-		$in    = static fn( string $kind, string $id ): bool => (bool) bkb_form_items( $form, $kind, array( array( 'id' => $id ) ) );
+		$in     = static fn( string $kind, string $id ): bool => (bool) bkb_form_items( $form, $kind, array( array( 'id' => $id ) ) );
 		if ( bkb_cfg( 'services' ) && ( ! bkb_service( $svc ) || ! $in( 'services', $svc ) ) ) {
 			$err = true;
 		}
@@ -113,8 +113,8 @@ final class RequestController {
 			}
 			$opts[ $o['id'] ] = $v;
 		}
-		$slangs       = array_column( (array) ( $fields['slang']['choices'] ?? array() ), 'id' );
-		$d            = array(
+		$slangs = array_column( (array) ( $fields['slang']['choices'] ?? array() ), 'id' );
+		$d      = array(
 			'date'     => (string) ( $p['date'] ?? '' ),
 			'time'     => (string) ( $p['time'] ?? '' ),
 			'service'  => $svc,
@@ -134,10 +134,20 @@ final class RequestController {
 			'page'     => wp_validate_redirect( esc_url_raw( (string) ( $p['page'] ?? '' ) ), home_url( '/' ) ),
 			'consent'  => ! empty( $p['consent'] ),
 		);
+		// Layout "request": a day without a time, inside the days the form takes requests for.
+		$flex = 'request' === $form['layout'];
+		if ( $flex ) {
+			$d['time']        = '';
+			$d['flex']        = '1';
+			[ $first, $last ] = bkb_request_days();
+			if ( $d['date'] < $first || $d['date'] > $last ) {
+				$err = true;
+			}
+		}
 		$extra        = bkb_clean_extra( $fields['custom'] ?? array(), $p['extra'] ?? array() );
 		$d['extra']   = (array) $extra;
 		$need_details = ! empty( $fields['details']['on'] ) && ! empty( $fields['details']['required'] );
-		if ( $err || null === $hours || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d['date'] ) || ! preg_match( '/^\d{2}:\d{2}$/', $d['time'] ) || '' === $d['name'] || ! is_email( $d['email'] ) || ( $need_details && '' === trim( $d['details'] ) ) || ! $d['consent'] || null === $extra ) {
+		if ( $err || null === $hours || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d['date'] ) || ( ! $flex && ! preg_match( '/^\d{2}:\d{2}$/', $d['time'] ) ) || '' === $d['name'] || ! is_email( $d['email'] ) || ( $need_details && '' === trim( $d['details'] ) ) || ! $d['consent'] || null === $extra ) {
 			return ApiResponse::error( 'fields', 'fields', 422 );
 		}
 		return $d;
