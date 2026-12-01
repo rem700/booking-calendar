@@ -45,6 +45,8 @@ export interface BookingConfig {
 	form?: string;
 	/** "all": every step at once; "steps": one step after another; "request": a day without a time. */
 	layout?: string;
+	/** Drawn in the preview of the settings page: nothing is sent. */
+	preview?: boolean;
 	/** Layout "request": the first and the last day a request can ask for, YYYY-MM-DD. */
 	days?: [ string, string ];
 	api: string;

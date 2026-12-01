@@ -435,6 +435,9 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 			}
 			return;
 		}
+		if ( C.preview ) {
+			return;
+		}
 		const body = requestBody();
 		const btn = q< HTMLButtonElement >( '.bkb-submit' );
 		btn.disabled = true;
