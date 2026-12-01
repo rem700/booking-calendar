@@ -164,6 +164,16 @@ function start(
 		}
 	} );
 	let pvTimer = 0;
+	/** The admin language when the form speaks it, otherwise the first form language. */
+	function previewLang(): string {
+		const ls = e.langs();
+		const al = String(
+			e.S.admin_lang || document.documentElement.lang || ''
+		)
+			.slice( 0, 2 )
+			.toLowerCase();
+		return ls.indexOf( al ) >= 0 ? al : ls[ 0 ];
+	}
 	function preview(): void {
 		const on = !! A.preview && PREVIEW_TABS.indexOf( tab ) >= 0;
 		pv.hidden = ! on;
@@ -179,7 +189,7 @@ function start(
 			pvForm.action =
 				A.preview!.url +
 				'&lang=' +
-				encodeURIComponent( e.langs()[ 0 ] ) +
+				encodeURIComponent( previewLang() ) +
 				'&form=' +
 				encodeURIComponent( f ? f.id : '' );
 			(
