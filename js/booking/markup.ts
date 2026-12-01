@@ -240,6 +240,31 @@ function details( C: BookingConfig ): string {
 	);
 }
 
+/** The row of step names above a form that shows one step at a time. */
+function stepBar( C: BookingConfig, session: boolean ): string {
+	const T = C.t;
+	const names = ( session ? [ T.h_service ] : [] ).concat( [
+		T.h_date,
+		T.h_details,
+	] );
+	return (
+		'<ol class="bkb-bar">' +
+		names
+			.map(
+				( t, i ) =>
+					'<li><button type="button" data-step="' +
+					i +
+					'"><span class="bkb-n">' +
+					pad( i + 1 ) +
+					'</span>' +
+					esc( t ) +
+					'</button></li>'
+			)
+			.join( '' ) +
+		'</ol>'
+	);
+}
+
 /** The whole form: three numbered steps and the summary with the price and the button. */
 export function formHtml( C: BookingConfig ): string {
 	const T = C.t;
@@ -255,8 +280,13 @@ export function formHtml( C: BookingConfig ): string {
 		);
 	};
 	const session = sessionRows( C );
+	const steps = C.layout === 'steps';
 	let html =
-		'<form class="bkb-form" novalidate><div class="bkb-top' +
+		'<form class="bkb-form' +
+		( steps ? ' bkb-steps' : '' ) +
+		'" novalidate>' +
+		( steps ? stepBar( C, !! session ) : '' ) +
+		'<div class="bkb-top' +
 		( session ? '' : ' bkb-top-single' ) +
 		'">';
 	if ( session ) {
@@ -279,6 +309,14 @@ export function formHtml( C: BookingConfig ): string {
 		head( T.h_details ) +
 		details( C ) +
 		'</section>';
+	if ( steps ) {
+		html +=
+			'<div class="bkb-stepnav"><button type="button" class="bkb-back">' +
+			esc( T.step_back ) +
+			'</button><button type="button" class="bkb-next">' +
+			esc( T.step_next ) +
+			'</button></div>';
+	}
 	html +=
 		'<div class="bkb-stub"><div class="bkb-stub-main"><div class="bkb-lbl">' +
 		esc( T.recap ) +

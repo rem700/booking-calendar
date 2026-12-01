@@ -427,6 +427,7 @@ function bkb_front_config( $lang, $form = '' ) {
 	return array(
 		'lang'      => $lang,
 		'form'      => $fm['id'],
+		'layout'    => $fm['layout'],
 		'api'       => esc_url_raw( rest_url( 'bk-booking/v1/' ) ),
 		't'         => $t,
 		'privacy'   => bkb_privacy_url( $lang ),

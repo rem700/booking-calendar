@@ -60,6 +60,7 @@ function bkb_default_config() {
 			'body_font'    => '',
 		),
 		'forms'          => array(),
+		'layout'         => 'all',
 		'retention_days' => 365,
 		'reminder'       => true,
 		'admin_lang'     => '',
@@ -441,7 +442,8 @@ function bkb_sanitize_config( $c ) {
 		}
 	}
 	$out['style'] = bkb_clean_style( $c['style'] ?? array() );
-	$out['forms'] = bkb_clean_forms( $c['forms'] ?? array() );
+	$out['forms']  = bkb_clean_forms( $c['forms'] ?? array() );
+	$out['layout'] = bkb_clean_layout( $c['layout'] ?? '' );
 	$out['retention_days'] = max( 30, min( 3650, (int) ( $c['retention_days'] ?? 365 ) ) );
 	$out['reminder']       = ! empty( $c['reminder'] );
 	$out['admin_lang']     = in_array( $c['admin_lang'] ?? '', array( 'en', 'ru' ), true ) ? $c['admin_lang'] : '';
@@ -617,6 +619,7 @@ function bkb_clean_forms( $forms ) {
 			'fields' => bkb_clean_fields( $x['fields'] ?? array() ),
 			'style'  => bkb_clean_style( $x['style'] ?? array() ),
 			'only'   => bkb_clean_only( $x['only'] ?? array() ),
+			'layout' => bkb_clean_layout( $x['layout'] ?? '' ),
 		);
 	}
 	return $out;
@@ -666,6 +669,7 @@ function bkb_form( $id = '' ) {
 				'fields' => bkb_merge( $def['fields'], (array) ( $f['fields'] ?? array() ) ),
 				'style'  => bkb_merge( $def['style'], (array) ( $f['style'] ?? array() ) ),
 				'only'   => bkb_clean_only( $f['only'] ?? array() ),
+				'layout' => bkb_clean_layout( $f['layout'] ?? '' ),
 			);
 		}
 	}
@@ -675,5 +679,15 @@ function bkb_form( $id = '' ) {
 		'fields' => (array) bkb_cfg( 'fields' ),
 		'style'  => (array) bkb_cfg( 'style' ),
 		'only'   => bkb_clean_only( array() ),
+		'layout' => bkb_clean_layout( bkb_cfg( 'layout' ) ),
 	);
+}
+
+/**
+ * How a form is laid out: "all" shows every step at once, "steps" one step after another.
+ *
+ * @param mixed $v The saved value.
+ */
+function bkb_clean_layout( $v ) {
+	return in_array( $v, array( 'all', 'steps' ), true ) ? $v : 'all';
 }

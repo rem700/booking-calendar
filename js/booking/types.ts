@@ -43,6 +43,8 @@ export interface BookingConfig {
 	lang: string;
 	/** Code of the form: "main" or one of the added forms. */
 	form?: string;
+	/** "all": every step at once; "steps": one step after another. */
+	layout?: string;
 	api: string;
 	t: Texts;
 	privacy: string;

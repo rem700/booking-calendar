@@ -196,10 +196,64 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 		update();
 	}
 
+	/* ---------- one step at a time ---------- */
+	const stepEls = Array.from(
+		root.querySelectorAll< HTMLElement >( '.bkb-step' )
+	);
+	let cur = 0;
+
+	function showStep( i: number, scroll: boolean ): void {
+		if ( C.layout !== 'steps' ) {
+			return;
+		}
+		cur = Math.max( 0, Math.min( i, stepEls.length - 1 ) );
+		stepEls.forEach( ( el, j ) =>
+			el.classList.toggle( 'is-cur', j === cur )
+		);
+		root.querySelectorAll( '.bkb-bar button' ).forEach( ( b, j ) => {
+			b.classList.toggle( 'is-done', j < cur );
+			if ( j === cur ) {
+				b.setAttribute( 'aria-current', 'step' );
+			} else {
+				b.removeAttribute( 'aria-current' );
+			}
+		} );
+		form.classList.toggle( 'is-first', cur === 0 );
+		form.classList.toggle( 'is-last', cur === stepEls.length - 1 );
+		if ( scroll && form.getBoundingClientRect().top < 0 ) {
+			form.scrollIntoView( { behavior: smooth(), block: 'start' } );
+		}
+	}
+
+	/** The current step is filled in well enough to go on. */
+	function stepOk(): boolean {
+		touched = true;
+		return stepEls[ cur ].id === 'bkb-slot'
+			? validator.check( 'slot' )
+			: true;
+	}
+
 	root.addEventListener( 'click', ( e ) => {
 		const t = e.target as HTMLElement;
 		const b = t.closest ? t.closest( 'button' ) : null;
 		if ( ! b || ! root.contains( b ) || b.type === 'submit' ) {
+			return;
+		}
+		if ( b.classList.contains( 'bkb-next' ) ) {
+			if ( stepOk() ) {
+				showStep( cur + 1, true );
+			}
+			return;
+		}
+		if ( b.classList.contains( 'bkb-back' ) ) {
+			showStep( cur - 1, true );
+			return;
+		}
+		if ( b.hasAttribute( 'data-step' ) ) {
+			const to = parseInt( b.getAttribute( 'data-step' )!, 10 );
+			if ( to <= cur || ( to === cur + 1 && stepOk() ) ) {
+				showStep( to, true );
+			}
 			return;
 		}
 		const k = b.getAttribute( 'data-k' );
@@ -350,6 +404,9 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 		touched = true;
 		errEl.textContent = '';
 		const bad = validator.wrong();
+		if ( bad.length && bad[ 0 ] === 'slot' ) {
+			showStep( stepEls.indexOf( q( '#bkb-slot' ) ), false );
+		}
 		if ( bad.length ) {
 			const first =
 				bad[ 0 ] === 'slot'
@@ -402,6 +459,7 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 		endTime: end,
 	};
 
+	showStep( 0, false );
 	update();
 	calendar.load();
 }
