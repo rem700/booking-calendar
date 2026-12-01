@@ -2114,3 +2114,33 @@ msgstr "У каждой формы свои поля и вид. Услуги, р
 
 msgid "A new form starts as a copy of the fields and look of the main form."
 msgstr "Новая форма начинается с копии полей и вида основной формы."
+
+msgid "Own fields"
+msgstr "Свои поля"
+
+msgid "They come after the fields above, in this order. The answers are in the request and in the e-mail to you."
+msgstr "Идут после полей выше, в этом порядке. Ответы видны в заявке и в письме вам."
+
+msgid "Line"
+msgstr "Строка"
+
+msgid "Text of several lines"
+msgstr "Текст в несколько строк"
+
+msgid "List to choose from"
+msgstr "Список для выбора"
+
+msgid "Tick box"
+msgstr "Галочка"
+
+msgid "Number"
+msgstr "Число"
+
+msgid "Kind"
+msgstr "Тип"
+
+msgid "Text before a choice"
+msgstr "Текст до выбора"
+
+msgid "Add field"
+msgstr "Добавить поле"

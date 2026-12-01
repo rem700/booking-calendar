@@ -2218,3 +2218,33 @@ msgstr ""
 
 msgid "A new form starts as a copy of the fields and look of the main form."
 msgstr ""
+
+msgid "Own fields"
+msgstr ""
+
+msgid "They come after the fields above, in this order. The answers are in the request and in the e-mail to you."
+msgstr ""
+
+msgid "Line"
+msgstr ""
+
+msgid "Text of several lines"
+msgstr ""
+
+msgid "List to choose from"
+msgstr ""
+
+msgid "Tick box"
+msgstr ""
+
+msgid "Number"
+msgstr ""
+
+msgid "Kind"
+msgstr ""
+
+msgid "Text before a choice"
+msgstr ""
+
+msgid "Add field"
+msgstr ""

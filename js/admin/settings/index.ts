@@ -53,6 +53,17 @@ export function blank( path: string ): Record< string, unknown > {
 	if ( /(^|\.)fields\.slang\.choices$/.test( path ) ) {
 		path = 'fields.slang.choices';
 	}
+	// The own fields of a form; the choices of a list get the default below.
+	if ( /(^|\.)fields\.custom$/.test( path ) ) {
+		return {
+			id: '',
+			type: 'text',
+			label: {},
+			placeholder: {},
+			required: false,
+			choices: [],
+		};
+	}
 	switch ( path ) {
 		case 'packages':
 			return { id: '', label: {}, hours: 5, price: '', locations: [] };
@@ -319,7 +330,8 @@ function start(
 		e.set( p, v );
 		if (
 			t.getAttribute( 'data-rerender' ) ||
-			( ev.type === 'change' && ( ty === 'id' || ty === 'formid' ) )
+			( ev.type === 'change' &&
+				( ty === 'id' || /^forms\.\d+\.id$/.test( p ) ) )
 		) {
 			render();
 		}

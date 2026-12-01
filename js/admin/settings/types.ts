@@ -37,6 +37,16 @@ export interface SlangChoice extends Item {
 	hide?: string[];
 }
 
+/** A field the owner adds to a form. */
+export interface CustomField {
+	id: string;
+	type: 'text' | 'textarea' | 'choice' | 'check' | 'number';
+	label: Labels;
+	placeholder?: Labels;
+	required?: boolean;
+	choices?: Item[];
+}
+
 /** A form added next to the main one, with its own fields and look. */
 export interface FormItem {
 	id: string;

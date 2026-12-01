@@ -2,7 +2,7 @@
 import { __ } from '@wordpress/i18n';
 import { esc } from '../../../shared/html';
 import { Editor, addBtn, listTools, row } from '../editor';
-import type { SlangChoice } from '../types';
+import type { CustomField, SlangChoice } from '../types';
 
 /** Which form the tab changes, when there is more than one. */
 function formPicker( e: Editor ): string {
@@ -30,6 +30,108 @@ function formPicker( e: Editor ): string {
 			)
 			.join( '' ) +
 		'</select></label></p>'
+	);
+}
+
+/** Names of the kinds of own fields. */
+function fieldTypes(): Array< [ string, string ] > {
+	return [
+		[ 'text', __( 'Line', 'shootbook' ) ],
+		[ 'textarea', __( 'Text of several lines', 'shootbook' ) ],
+		[ 'choice', __( 'List to choose from', 'shootbook' ) ],
+		[ 'check', __( 'Tick box', 'shootbook' ) ],
+		[ 'number', __( 'Number', 'shootbook' ) ],
+	];
+}
+
+/** The own fields of the shown form: kind, code, label, hint, required, and the choices of a list. */
+function customFields( e: Editor, b: string ): string {
+	const path = b + 'fields.custom';
+	const list = ( e.get( path ) as CustomField[] ) || [];
+	return (
+		list
+			.map( ( f, i ) => {
+				const p = path + '.' + i;
+				const choices = f.choices || [];
+				return (
+					'<div class="bkb-choice bkb-own">' +
+					'<label class="bkb-id"><span>' +
+					__( 'Kind', 'shootbook' ) +
+					'</span><select data-p="' +
+					p +
+					'.type" data-rerender="1">' +
+					fieldTypes()
+						.map(
+							( t ) =>
+								'<option value="' +
+								t[ 0 ] +
+								'"' +
+								( t[ 0 ] === ( f.type || 'text' )
+									? ' selected'
+									: '' ) +
+								'>' +
+								esc( t[ 1 ] ) +
+								'</option>'
+						)
+						.join( '' ) +
+					'</select></label>' +
+					'<label class="bkb-id"><span>' +
+					__( 'Code', 'shootbook' ) +
+					'</span><input type="text" data-p="' +
+					p +
+					'.id" data-t="formid" value="' +
+					esc( f.id ) +
+					'" placeholder="' +
+					esc( __( 'Latin letters, no spaces', 'shootbook' ) ) +
+					'"></label>' +
+					'<div class="bkb-sub">' +
+					__( 'Label', 'shootbook' ) +
+					'</div>' +
+					e.labels( p + '.label' ) +
+					( f.type === 'check'
+						? ''
+						: '<div class="bkb-sub">' +
+							( f.type === 'choice'
+								? __( 'Text before a choice', 'shootbook' )
+								: __( 'Placeholder', 'shootbook' ) ) +
+							'</div>' +
+							e.labels( p + '.placeholder' ) ) +
+					'<p>' +
+					e.check( p + '.required', __( 'Required', 'shootbook' ) ) +
+					'</p>' +
+					( f.type === 'choice'
+						? '<div class="bkb-sub">' +
+							__( 'Choices', 'shootbook' ) +
+							'</div>' +
+							choices
+								.map(
+									( c, j ) =>
+										'<div class="bkb-choice">' +
+										e.idInput(
+											p + '.choices.' + j + '.id'
+										) +
+										e.labels(
+											p + '.choices.' + j + '.label',
+											c.id
+										) +
+										listTools(
+											p + '.choices',
+											j,
+											choices.length
+										) +
+										'</div>'
+								)
+								.join( '' ) +
+							addBtn(
+								p + '.choices',
+								__( 'Add choice', 'shootbook' )
+							)
+						: '' ) +
+					listTools( path, i, list.length ) +
+					'</div>'
+				);
+			} )
+			.join( '' ) + addBtn( path, __( 'Add field', 'shootbook' ) )
 	);
 }
 
@@ -180,6 +282,14 @@ export function fields( e: Editor ): string {
 					b + 'fields.slang.choices',
 					__( 'Add language', 'shootbook' )
 				)
+		) +
+		row(
+			__( 'Own fields', 'shootbook' ),
+			customFields( e, b ),
+			__(
+				'They come after the fields above, in this order. The answers are in the request and in the e-mail to you.',
+				'shootbook'
+			)
 		) +
 		'</table>'
 	);
