@@ -217,8 +217,12 @@ function bkb_summary_lines( $b, $lang, $with_contact = false ) {
 	return apply_filters( 'bkb_summary_lines', $lines, $b, $lang, $with_contact );
 }
 
-/** The first and the last day a request may ask for, YYYY-MM-DD, by the lead and horizon days. */
-function bkb_request_days() {
+/**
+ * The first and the last day a request may ask for, YYYY-MM-DD, by the lead and horizon days.
+ *
+ * @return array{0: string, 1: string}
+ */
+function bkb_request_days(): array {
 	$sch   = (array) bkb_cfg( 'schedule' );
 	$today = new DateTimeImmutable( 'today', wp_timezone() );
 	return array(
@@ -227,11 +231,20 @@ function bkb_request_days() {
 	);
 }
 
-/** A request sent without a time (layout "request"), whose time the owner has not set yet. */
-function bkb_is_flex( $b ) {
-	return ! empty( $b['flex'] ) && '' === (string) ( $b['time'] ?? '' );
+/**
+ * A request sent without a time (layout "request"), whose time the owner has not set yet.
+ *
+ * @param mixed $b The booking.
+ */
+function bkb_is_flex( $b ): bool {
+	return is_array( $b ) && ! empty( $b['flex'] ) && '' === (string) ( $b['time'] ?? '' );
 }
 
+/**
+ * The name of a session language in a language of the site.
+ *
+ * @param mixed $form The code of the booking's form.
+ */
 function bkb_slang_label( $id, $lang, $form = '' ) {
 	$c = bkb_find( bkb_form( $form )['fields']['slang']['choices'] ?? array(), $id );
 	return $c ? bkb_l( $c['label'], $lang, $id ) : $id;
@@ -403,7 +416,11 @@ function bkb_privacy_url( $lang ) {
 	return get_privacy_policy_url();
 }
 
-/** Everything the form needs, in the page language. $form is the code of the form, '' for the main one. */
+/**
+ * Everything the form needs, in the page language.
+ *
+ * @param mixed $form The code of the form, '' for the main one.
+ */
 function bkb_front_config( $lang, $form = '' ) {
 	$t    = bkb_t( $lang );
 	$c    = bkb_cfg();
@@ -498,6 +515,11 @@ function bkb_front_config( $lang, $form = '' ) {
 	);
 }
 
+/**
+ * The colors, fonts and corners of a form as CSS variables for its style attribute.
+ *
+ * @param mixed $form The code of the form.
+ */
 function bkb_style_attr( $form = '' ) {
 	$s   = (array) apply_filters( 'bkb_style', (array) bkb_form( $form )['style'], bkb_form( $form )['id'] );
 	$css = '--ink:' . $s['ink'] . ';--cream:' . $s['paper'] . ';--gold:' . $s['accent'] . ';';

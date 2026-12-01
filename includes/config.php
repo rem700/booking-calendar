@@ -484,8 +484,13 @@ function bkb_sanitize_config( $c ) {
 	return $out;
 }
 
-/** The fields of a form as the settings keep them. */
-function bkb_clean_fields( $f ) {
+/**
+ * The fields of a form as the settings keep them.
+ *
+ * @param mixed $f The fields as sent.
+ * @return array<string, mixed>
+ */
+function bkb_clean_fields( $f ): array {
 	$f   = (array) $f;
 	$out = array(
 		'phone'   => array( 'on' => ! empty( $f['phone']['on'] ) ),
@@ -542,8 +547,12 @@ function bkb_clean_fields( $f ) {
 	return $out;
 }
 
-/** Kinds of the fields a form can add: a line, a longer text, a list to choose from, a tick, a number. */
-function bkb_field_types() {
+/**
+ * Kinds of the fields a form can add: a line, a longer text, a list to choose from, a tick, a number.
+ *
+ * @return list<string>
+ */
+function bkb_field_types(): array {
 	return array( 'text', 'textarea', 'choice', 'check', 'number' );
 }
 
@@ -551,10 +560,11 @@ function bkb_field_types() {
  * The answers to a form's own fields from what the form sent, by field code. Empty answers are left out.
  * Returns null when a required field is empty.
  *
- * @param array $custom The form's own fields.
- * @param mixed $sent   What the form sent under "extra".
+ * @param array<int, array<string, mixed>> $custom The form's own fields.
+ * @param mixed                            $sent   What the form sent under "extra".
+ * @return array<string, string>|null
  */
-function bkb_clean_extra( $custom, $sent ) {
+function bkb_clean_extra( $custom, $sent ): ?array {
 	$sent = is_array( $sent ) ? $sent : array();
 	$out  = array();
 	foreach ( (array) $custom as $f ) {
@@ -588,8 +598,13 @@ function bkb_clean_extra( $custom, $sent ) {
 	return $out;
 }
 
-/** The look of a form as the settings keep it. */
-function bkb_clean_style( $st ) {
+/**
+ * The look of a form as the settings keep it.
+ *
+ * @param mixed $st The look as sent.
+ * @return array<string, mixed>
+ */
+function bkb_clean_style( $st ): array {
 	$st    = (array) $st;
 	$d     = bkb_default_config()['style'];
 	$color = fn( $v, $def ) => preg_match( '/^#[0-9a-f]{3,8}$/i', (string) $v ) ? (string) $v : $def;
@@ -614,7 +629,7 @@ function bkb_clean_style( $st ) {
  *
  * @param mixed $css The CSS.
  */
-function bkb_clean_css( $css ) {
+function bkb_clean_css( $css ): string {
 	$css = str_replace( array( '<', "\0" ), '', (string) $css );
 	return mb_substr( trim( $css ), 0, 20000 );
 }
@@ -622,8 +637,11 @@ function bkb_clean_css( $css ) {
 /**
  * The forms added next to the main one. The main form keeps its fields and look in the
  * top-level "fields" and "style", as before; each added form has its own copy.
+ *
+ * @param mixed $forms The forms as sent.
+ * @return list<array<string, mixed>>
  */
-function bkb_clean_forms( $forms ) {
+function bkb_clean_forms( $forms ): array {
 	$out  = array();
 	$seen = array( 'main' => true );
 	foreach ( (array) $forms as $x ) {
@@ -649,8 +667,11 @@ function bkb_clean_forms( $forms ) {
 /**
  * Which services, locations, packages and options a form shows, by their codes. An empty list
  * means all of them.
+ *
+ * @param mixed $o The lists as sent.
+ * @return array<string, list<string>>
  */
-function bkb_clean_only( $o ) {
+function bkb_clean_only( $o ): array {
 	$o   = (array) $o;
 	$out = array();
 	foreach ( array( 'services', 'locations', 'packages', 'options' ) as $k ) {
@@ -662,11 +683,12 @@ function bkb_clean_only( $o ) {
 /**
  * The items of a list ("services", "locations", "packages", "options") that a form shows.
  *
- * @param array  $form A form from bkb_form().
- * @param string $kind The list.
- * @param array  $list The items, each with an "id".
+ * @param array<string, mixed>             $form A form from bkb_form().
+ * @param string                           $kind The list.
+ * @param array<int, array<string, mixed>> $list The items, each with an "id".
+ * @return list<array<string, mixed>>
  */
-function bkb_form_items( $form, $kind, $list ) {
+function bkb_form_items( $form, $kind, $list ): array {
 	$only = (array) ( $form['only'][ $kind ] ?? array() );
 	if ( ! $only ) {
 		return array_values( (array) $list );
@@ -677,8 +699,11 @@ function bkb_form_items( $form, $kind, $list ) {
 /**
  * A form by its code: id, name, fields and look. An unknown or empty code gives the main form,
  * so old pages and widgets keep working.
+ *
+ * @param mixed $id The code of the form.
+ * @return array{id: string, name: string, fields: array<string, mixed>, style: array<string, mixed>, only: array<string, list<string>>, layout: string}
  */
-function bkb_form( $id = '' ) {
+function bkb_form( $id = '' ): array {
 	$id = (string) $id;
 	if ( '' !== $id && 'main' !== $id ) {
 		$f = bkb_find( bkb_cfg( 'forms' ), $id );
@@ -710,6 +735,6 @@ function bkb_form( $id = '' ) {
  *
  * @param mixed $v The saved value.
  */
-function bkb_clean_layout( $v ) {
+function bkb_clean_layout( $v ): string {
 	return in_array( $v, array( 'all', 'steps', 'request' ), true ) ? $v : 'all';
 }

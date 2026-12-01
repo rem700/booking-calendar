@@ -129,12 +129,13 @@ add_action(
  * The preview on the settings page: the form drawn with the settings being edited, not yet saved.
  * Only for a user who may change the settings, with the nonce of the settings page.
  */
-function bkb_embed_preview() {
+function bkb_embed_preview(): void {
 	// phpcs:disable WordPress.Security.ValidatedSanitizedInput -- the nonce is checked, the settings go through bkb_sanitize_config().
 	if ( empty( $_POST['bkb_preview'] ) || ! current_user_can( 'manage_options' ) || ! wp_verify_nonce( (string) ( $_POST['_wpnonce'] ?? '' ), 'bkb_preview' ) ) {
 		return;
 	}
-	$c = json_decode( wp_unslash( (string) $_POST['bkb_preview'] ), true );
+	$raw = wp_unslash( (string) $_POST['bkb_preview'] );
+	$c   = json_decode( is_string( $raw ) ? $raw : '', true );
 	// phpcs:enable
 	if ( ! is_array( $c ) ) {
 		return;
