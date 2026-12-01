@@ -408,6 +408,11 @@ function bkb_front_config( $lang, $form = '' ) {
 	$t    = bkb_t( $lang );
 	$c    = bkb_cfg();
 	$fm   = bkb_form( $form );
+	// The form's own button text, if it has one in this language.
+	$own_submit = trim( (string) ( $fm['style']['submit'][ $lang ] ?? '' ) );
+	if ( '' !== $own_submit ) {
+		$t['submit'] = $own_submit;
+	}
 	$lab  = fn( $x ) => array(
 		'id'     => (string) $x['id'],
 		'label'  => bkb_l( $x['label'] ?? array(), $lang, (string) $x['id'] ),
@@ -502,6 +507,9 @@ function bkb_style_attr( $form = '' ) {
 	if ( ! empty( $s['body_font'] ) ) {
 		$css .= '--bkb-body:' . $s['body_font'] . ';';
 	}
+	if ( is_numeric( $s['radius'] ?? '' ) ) {
+		$css .= '--bkb-r:' . (int) $s['radius'] . 'px;--bkb-rb:' . (int) $s['radius'] . 'px;';
+	}
 	return $css;
 }
 
@@ -520,7 +528,10 @@ function bkb_shortcode( $atts ) {
 	Shootbook\WordPress\Scripts::enqueue( 'bk-booking', 'booking' );
 	wp_add_inline_script( 'bk-booking', 'window.BKB=' . wp_json_encode( apply_filters( 'bkb_front_config', bkb_front_config( $lang, $form ), $lang, $form ) ) . ';', 'before' );
 	do_action( 'bkb_enqueue', $lang );
-	return '<div class="bkb" id="bkb" data-lang="' . esc_attr( $lang ) . '" data-form="' . esc_attr( $form ) . '" style="' . esc_attr( bkb_style_attr( $form ) ) . '"><p class="bkb-loading">' . esc_html( $t['loading'] ) . '</p></div>';
+	$st  = (array) bkb_form( $form )['style'];
+	$cls = 'bkb' . ( isset( $st['numbers'] ) && ! $st['numbers'] ? ' bkb-nonum' : '' ) . ( ! empty( $st['onecol'] ) ? ' bkb-onecol' : '' );
+	$own = '' !== (string) ( $st['css'] ?? '' ) ? '<style id="bkb-css-' . esc_attr( $form ) . '">' . str_replace( '<', '', (string) $st['css'] ) . '</style>' : '';
+	return '<div class="' . esc_attr( $cls ) . '" id="bkb" data-lang="' . esc_attr( $lang ) . '" data-form="' . esc_attr( $form ) . '" style="' . esc_attr( bkb_style_attr( $form ) ) . '"><p class="bkb-loading">' . esc_html( $t['loading'] ) . '</p></div>' . $own;
 }
 add_shortcode( 'bk_booking', 'bkb_shortcode' );
 add_shortcode( 'booking_calendar', 'bkb_shortcode' );

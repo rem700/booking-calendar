@@ -58,6 +58,11 @@ function bkb_default_config() {
 			'accent'       => '#C9A24B',
 			'heading_font' => '',
 			'body_font'    => '',
+			'radius'       => '',
+			'numbers'      => true,
+			'onecol'       => false,
+			'submit'       => array(),
+			'css'          => '',
 		),
 		'forms'          => array(),
 		'layout'         => 'all',
@@ -595,7 +600,23 @@ function bkb_clean_style( $st ) {
 		'accent'       => $color( $st['accent'] ?? '', $d['accent'] ),
 		'heading_font' => $font( $st['heading_font'] ?? '' ),
 		'body_font'    => $font( $st['body_font'] ?? '' ),
+		'radius'       => is_numeric( $st['radius'] ?? '' ) ? max( 0, min( 30, (int) $st['radius'] ) ) : '',
+		'numbers'      => ! array_key_exists( 'numbers', $st ) || ! empty( $st['numbers'] ),
+		'onecol'       => ! empty( $st['onecol'] ),
+		'submit'       => bkb_clean_labels( $st['submit'] ?? array() ),
+		'css'          => bkb_clean_css( $st['css'] ?? '' ),
 	);
+}
+
+/**
+ * Own CSS of a form. It goes into a <style> element, so it may not hold "<" (no closing tag)
+ * and is cut at 20 000 characters.
+ *
+ * @param mixed $css The CSS.
+ */
+function bkb_clean_css( $css ) {
+	$css = str_replace( array( '<', "\0" ), '', (string) $css );
+	return mb_substr( trim( $css ), 0, 20000 );
 }
 
 /**
