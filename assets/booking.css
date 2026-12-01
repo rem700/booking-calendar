@@ -116,7 +116,7 @@ button.bkb-day[aria-pressed="true"]{background:var(--ink);color:var(--cream);bor
 .bkb-price-box[hidden]{display:none}
 
 /* One step at a time (layout "steps"): the row of steps, one step, "Back" and "Next"; the summary and the button on the last step. */
-.bkb-bar{display:flex;margin:0 0 28px;padding:0;list-style:none;border-bottom:1.5px solid var(--line)}
+.bkb-bar{display:flex;margin:0 0 18px;padding:0;list-style:none;border-bottom:1.5px solid var(--line)}
 .bkb-bar li{flex:1;min-width:0}
 .bkb-bar button{display:flex;align-items:center;gap:8px;width:100%;padding:10px 0 12px;font:inherit;font-family:var(--bkb-head,inherit);font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-align:left;color:var(--ink);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;opacity:.4;cursor:pointer}
 .bkb-bar button.is-done{opacity:.75}
