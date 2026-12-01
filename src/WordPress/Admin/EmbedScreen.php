@@ -84,6 +84,7 @@ final class EmbedScreen implements Screen {
 			array(
 				'saved'    => ! empty( $_GET['bkb_saved'] ), // phpcs:ignore WordPress.Security.NonceVerification -- only shows a notice.
 				'langs'    => $langs,
+				'forms'    => array_column( (array) bkb_cfg( 'forms' ), 'name', 'id' ),
 				'sites'    => (string) bkb_embed_get()['sites'],
 				'post_url' => admin_url( 'admin-post.php' ),
 			)

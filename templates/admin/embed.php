@@ -5,7 +5,7 @@
  *
  * @package Shootbook
  *
- * @var array{saved: bool, langs: array<string, string>, sites: string, post_url: string} $v
+ * @var array{saved: bool, langs: array<string, string>, forms: array<string, string>, sites: string, post_url: string} $v
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -31,6 +31,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<p class="bkb-e-label" hidden><label><?php esc_html_e( 'Button text', 'shootbook' ); ?><br><input type="text" class="regular-text" id="bkb-e-label" value=""></label></p>
 					</td>
 				</tr>
+				<?php if ( $v['forms'] ) : ?>
+				<tr>
+					<th scope="row"><label for="bkb-e-form"><?php esc_html_e( 'Form', 'shootbook' ); ?></label></th>
+					<td>
+						<select id="bkb-e-form">
+							<option value=""><?php esc_html_e( 'Main', 'shootbook' ); ?></option>
+							<?php foreach ( $v['forms'] as $fid => $fname ) : ?>
+								<option value="<?php echo esc_attr( $fid ); ?>"><?php echo esc_html( $fname ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</td>
+				</tr>
+				<?php endif; ?>
 				<tr>
 					<th scope="row"><label for="bkb-e-lang"><?php esc_html_e( 'Language', 'shootbook' ); ?></label></th>
 					<td>
