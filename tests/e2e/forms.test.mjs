@@ -287,3 +287,57 @@ test('the layout is chosen on the Appearance tab, also for the main form', async
   await page.close();
   wpEval(`$c=get_option('bkb_config');$c['layout']='all';update_option('bkb_config',$c);`);
 });
+
+test('request without a calendar: a day instead of a time, and the time is set before confirming', async () => {
+  seed();
+  setForms([{ id: 'req', name: 'Request', layout: 'request' }]);
+  const page = await browser.newPage();
+  await page.goto(WP_URL + '/?bkb_embed=1&lang=en&form=req');
+  await page.waitForSelector('.bkb-form');
+  assert.equal(await page.locator('.bkb-cal').count(), 0);
+  const [min, max] = await page.evaluate(() => window.BKB.days);
+  assert.equal(await page.getAttribute('#bkb-date', 'min'), min);
+  assert.equal(await page.getAttribute('#bkb-date', 'max'), max);
+  await page.fill('#bkb-name', 'No Time');
+  await page.fill('#bkb-email', 'notime@example.test');
+  await page.check('input[name=consent]', { force: true });
+  await page.waitForTimeout(4000);
+  await page.click('.bkb-submit');
+  assert.match(await page.textContent('#bkb-slot-err'), /fill in/);
+  const day = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+  await page.fill('#bkb-date', day);
+  await page.dispatchEvent('#bkb-date', 'change');
+  assert.match(await page.textContent('.bkb-recap-when'), /time to be agreed/);
+  await page.click('.bkb-submit');
+  await page.waitForSelector('.bkb-ok');
+  await page.close();
+
+  const id = wpEval(`$p=get_posts(['post_type'=>'bk_booking','numberposts'=>1,'post_status'=>'any','orderby'=>'ID']);echo $p[0]->ID;`).trim();
+  const saved = JSON.parse(wpEval(`echo wp_json_encode(bkb_get(${id}));`));
+  assert.equal(saved.date, day);
+  assert.equal(saved.time, '');
+  assert.equal(saved.flex, '1');
+  assert.match(JSON.parse(wpEval(`echo wp_json_encode(bkb_summary(bkb_get(${id}),'en'));`)), /time to be agreed/);
+
+  // Outside the days the form takes requests for.
+  let r = await post(requestBody({ date: '2000-01-01', time: '', form: 'req' }));
+  assert.equal(r.status, 422);
+
+  // In the admin: no Confirm until the time is set.
+  const adm = await browser.newPage();
+  await login(adm);
+  await adm.goto(`${WP_URL}/wp-admin/post.php?post=${id}&action=edit`);
+  assert.match(await adm.textContent('#wpbody'), /did not choose a time/);
+  assert.equal(await adm.locator('a.button:has-text("Confirm")').count(), 0);
+  const nonce = wpEval(`wp_set_current_user(1);echo wp_create_nonce('bkb_status_${id}');`).trim();
+  await adm.goto(`${WP_URL}/wp-admin/admin-post.php?action=bkb_status&id=${id}&s=confirmed&_wpnonce=${nonce}`);
+  assert.equal(JSON.parse(wpEval(`echo wp_json_encode(bkb_get(${id})['status']);`)), 'pending', 'not confirmed without a time');
+  await adm.goto(`${WP_URL}/wp-admin/post.php?post=${id}&action=edit`);
+  await adm.fill('input[name=time]', '14:00');
+  await Promise.all([adm.waitForNavigation(), adm.click('#bkb-move button[type=submit], button[form="bkb-move"]')]);
+  const moved = JSON.parse(wpEval(`echo wp_json_encode(bkb_get(${id}));`));
+  assert.equal(moved.time, '14:00');
+  assert.equal(moved.flex, '');
+  assert.equal(await adm.locator('a.button:has-text("Confirm")').count(), 1);
+  await adm.close();
+});
