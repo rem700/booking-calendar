@@ -179,3 +179,52 @@ test('own fields are added in the settings', async () => {
   assert.deepEqual(own[0].choices, [{ id: 'white', label: { en: 'White' } }]);
   await page.close();
 });
+
+test('a form shows only the services, locations, packages and options ticked for it', async () => {
+  seed();
+  wpEval(`$c=get_option('bkb_config');
+    $c['services'][]=['id'=>'props','label'=>['en'=>'Props'],'price'=>10];
+    $c['packages']=[['id'=>'day','label'=>['en'=>'Full day'],'hours'=>8,'price'=>300]];
+    $c['options']=[['id'=>'video','type'=>'yesno','label'=>['en'=>'Video'],'price'=>20],['id'=>'smoke','type'=>'yesno','label'=>['en'=>'Smoke'],'price'=>5]];
+    $c['forms']=[['id'=>'props','name'=>'Props','only'=>['services'=>['props'],'locations'=>['hall-b'],'packages'=>['nope'],'options'=>['smoke']]]];
+    update_option('bkb_config',bkb_sanitize_config($c));`);
+  const page = await browser.newPage();
+  await page.goto(WP_URL + '/?bkb_embed=1&lang=en&form=props');
+  await page.waitForSelector('.bkb-form');
+  const C = await page.evaluate(() => window.BKB);
+  assert.deepEqual(C.services.map((x) => x.id), ['props']);
+  assert.deepEqual(C.locations.map((x) => x.id), ['hall-b']);
+  assert.deepEqual(C.packages, []);
+  assert.deepEqual(C.options.map((x) => x.id), ['smoke']);
+  assert.equal(await page.locator('[data-row="service"]').count(), 0, 'one service: no row to choose');
+  await page.goto(WP_URL + '/?bkb_embed=1&lang=en');
+  await page.waitForSelector('.bkb-form');
+  const M = await page.evaluate(() => window.BKB);
+  assert.equal(M.services.length, 2, 'the main form shows everything');
+  assert.equal(M.options.length, 2);
+  await page.close();
+
+  const s = await firstSlot(bookableMonth(), 1, 'hall-b');
+  let r = await post(requestBody({ date: s.date, time: s.time, form: 'props', service: 'standard', location: 'hall-b' }));
+  assert.equal(r.status, 422, 'a service the form does not show');
+  r = await post(requestBody({ date: s.date, time: s.time, form: 'props', service: 'props', location: 'hall-a' }));
+  assert.equal(r.status, 422, 'a location the form does not show');
+  r = await post(requestBody({ date: s.date, time: s.time, form: 'props', service: 'props', location: 'hall-b', opts: { video: '1', smoke: '1' } }));
+  assert.equal(r.status, 200);
+  const saved = JSON.parse(wpEval(`$p=get_posts(['post_type'=>'bk_booking','numberposts'=>1,'post_status'=>'any','orderby'=>'ID']);echo wp_json_encode(bkb_get($p[0]->ID));`));
+  assert.deepEqual(saved.opts, { smoke: '1' }, 'an option the form does not show is not taken');
+});
+
+test('the ticks of a form are set on the Forms tab', async () => {
+  const page = await browser.newPage();
+  await login(page);
+  await page.goto(WP_URL + '/wp-admin/edit.php?post_type=bk_booking&page=bkb-settings');
+  await page.click('[data-tab="forms"]');
+  await page.uncheck('[data-only="forms.0.only.locations"][value="hall-b"]');
+  await page.check('[data-only="forms.0.only.locations"][value="hall-a"]');
+  await page.check('[data-only="forms.0.only.packages"][value="day"]');
+  await Promise.all([page.waitForNavigation(), page.click('#bkb-settings-form button[type="submit"]')]);
+  const only = JSON.parse(wpEval(`echo wp_json_encode(bkb_cfg('forms')[0]['only']);`));
+  assert.deepEqual(only, { services: ['props'], locations: ['hall-a'], packages: ['day'], options: ['smoke'] });
+  await page.close();
+});
