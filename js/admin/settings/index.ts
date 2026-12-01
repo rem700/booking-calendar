@@ -127,6 +127,71 @@ function start(
 		tab = sessionStorage.getItem( 'bkb_tab' ) || 'general';
 	} catch {}
 
+	/* ---------- preview of the form being edited, next to Forms, Form fields and Appearance ---------- */
+	const PREVIEW_TABS = [ 'forms', 'fields', 'style' ];
+	const pv = document.createElement( 'div' );
+	pv.className = 'bkb-preview';
+	pv.hidden = true;
+	pv.innerHTML =
+		'<h2>' +
+		esc( __( 'Preview', 'shootbook' ) ) +
+		' <span class="bkb-preview-name"></span></h2><p class="description">' +
+		esc(
+			__(
+				'Shows the changes before saving. Nothing is sent from it.',
+				'shootbook'
+			)
+		) +
+		'</p><iframe name="bkb-preview-frame" title="' +
+		esc( __( 'Preview', 'shootbook' ) ) +
+		'"></iframe>';
+	const pvForm = document.createElement( 'form' );
+	pvForm.method = 'post';
+	pvForm.target = 'bkb-preview-frame';
+	pvForm.hidden = true;
+	pvForm.innerHTML =
+		'<input type="hidden" name="bkb_preview"><input type="hidden" name="_wpnonce">';
+	form.after( pv, pvForm );
+	const pvFrame = pv.querySelector( 'iframe' )!;
+	window.addEventListener( 'message', ( m ) => {
+		if (
+			m.source === pvFrame.contentWindow &&
+			m.data &&
+			m.data.shootbook &&
+			m.data.type === 'height'
+		) {
+			pvFrame.style.height = Math.max( 200, m.data.h ) + 'px';
+		}
+	} );
+	let pvTimer = 0;
+	function preview(): void {
+		const on = !! A.preview && PREVIEW_TABS.indexOf( tab ) >= 0;
+		pv.hidden = ! on;
+		if ( ! on ) {
+			return;
+		}
+		clearTimeout( pvTimer );
+		pvTimer = window.setTimeout( () => {
+			e.base();
+			const f = e.form < 0 ? null : ( e.S.forms || [] )[ e.form ];
+			pv.querySelector( '.bkb-preview-name' )!.textContent =
+				'· ' + ( f ? f.name || f.id : __( 'Main', 'shootbook' ) );
+			pvForm.action =
+				A.preview!.url +
+				'&lang=' +
+				encodeURIComponent( e.langs()[ 0 ] ) +
+				'&form=' +
+				encodeURIComponent( f ? f.id : '' );
+			(
+				pvForm.elements.namedItem( 'bkb_preview' ) as HTMLInputElement
+			 ).value = JSON.stringify( e.S );
+			(
+				pvForm.elements.namedItem( '_wpnonce' ) as HTMLInputElement
+			 ).value = A.preview!.nonce;
+			pvForm.submit();
+		}, 500 );
+	}
+
 	function render(): void {
 		root.innerHTML =
 			'<nav class="nav-tab-wrapper">' +
@@ -143,6 +208,7 @@ function start(
 			'</nav><div class="bkb-tab">' +
 			RENDER[ tab ]( e ) +
 			'</div>';
+		preview();
 	}
 
 	function importSettings(): void {
@@ -343,6 +409,7 @@ function start(
 	}
 	root.addEventListener( 'input', onField );
 	root.addEventListener( 'change', onField );
+	root.addEventListener( 'input', preview );
 
 	form.addEventListener( 'submit', () => {
 		(

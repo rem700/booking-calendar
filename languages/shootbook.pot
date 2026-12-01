@@ -2323,3 +2323,6 @@ msgstr ""
 
 msgid "Works on the page and in the widget on other sites. To change only this form, start the rules with"
 msgstr ""
+
+msgid "Shows the changes before saving. Nothing is sent from it."
+msgstr ""

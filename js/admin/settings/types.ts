@@ -98,4 +98,6 @@ export interface AdminConfig {
 	icsStatus: number[];
 	replies: Reply[];
 	exportUrl: string;
+	/** The form page and the nonce for the preview of the form being edited. */
+	preview?: { url: string; nonce: string };
 }

@@ -2219,3 +2219,6 @@ msgstr "Свой CSS"
 
 msgid "Works on the page and in the widget on other sites. To change only this form, start the rules with"
 msgstr "Работает и на странице, и в виджете на других сайтах. Чтобы менять только эту форму, начинайте правила с"
+
+msgid "Shows the changes before saving. Nothing is sent from it."
+msgstr "Показывает изменения до сохранения. Заявки из него не отправляются."
