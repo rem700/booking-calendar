@@ -4,7 +4,7 @@ Tags: booking, appointments, calendar, photo studio, crm
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2.9.2
+Stable tag: 2.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -61,7 +61,7 @@ The plugin has PHP filters and actions, a small JavaScript API for showing a pri
 1. Install the plugin from Plugins → Add New, or upload the folder to `wp-content/plugins/`.
 2. Activate it.
 3. Open Requests → Settings and fill in the tabs.
-4. Put the shortcode `[booking_calendar]` on a page. To show the form in a fixed language, use `[booking_calendar lang="de"]`.
+4. Put the shortcode `[booking_calendar]` on a page. To show the form in a fixed language, use `[booking_calendar lang="de"]`. To show another form from Settings → Forms, use its code: `[booking_calendar form="props"]`.
 
 == Frequently Asked Questions ==
 
@@ -88,6 +88,15 @@ The plugin connects to outside services only in these cases.
 * Instagram links. A client card can contain a link to the client's Instagram profile or chat. Nothing is sent until you open it.
 
 == Changelog ==
+
+= 2.10.0 =
+
+* Several booking forms: Settings → Forms. Each form has its own fields, look, layout and own CSS, and shows the services, locations, packages and options ticked for it. The main form keeps the settings it had.
+* Own fields of a form: a line, a longer text, a list, a tick box or a number, required or not. The answers are in the request and in the e-mail to the team.
+* Three layouts: all steps at once, one step at a time, or a request without a calendar, where the client gives a preferred date and the owner sets the time before confirming.
+* Look of a form: rounded corners, step numbers, one column, button text and own CSS, which also works in the widget on other sites.
+* A preview of the form next to the Forms, Form fields and Appearance tabs shows the changes before saving.
+* Shortcode `[booking_calendar form="code"]` and the form choice on the Site widget page.
 
 = 2.9.2 =
 
