@@ -26,7 +26,7 @@ final class PostBookingRepository implements BookingRepository {
 	/**
 	 * Meta fields of a request, read by get(). The last ones were saved by version 1.
 	 */
-	private const FIELDS = array( 'date', 'time', 'service', 'location', 'hours', 'pack', 'opts', 'price', 'name', 'email', 'phone', 'details', 'slang', 'msg', 'ui', 'page', 'form', 'start', 'end', 'status', 'pkg', 'loc', 'h', 'ph', 'smk', 'vid', 'guests' );
+	private const FIELDS = array( 'date', 'time', 'service', 'location', 'hours', 'pack', 'opts', 'price', 'name', 'email', 'phone', 'details', 'slang', 'msg', 'ui', 'page', 'form', 'extra', 'start', 'end', 'status', 'pkg', 'loc', 'h', 'ph', 'smk', 'vid', 'guests' );
 
 	/**
 	 * A request as an array (also reads requests saved by version 1).
@@ -50,7 +50,8 @@ final class PostBookingRepository implements BookingRepository {
 				static fn ( $v ) => '' !== $v
 			);
 		}
-		$o['opts'] = is_array( $o['opts'] ) ? $o['opts'] : array();
+		$o['opts']  = is_array( $o['opts'] ) ? $o['opts'] : array();
+		$o['extra'] = is_array( $o['extra'] ) ? $o['extra'] : array();
 		return $o;
 	}
 

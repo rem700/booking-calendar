@@ -133,8 +133,10 @@ final class RequestController {
 			'page'     => wp_validate_redirect( esc_url_raw( (string) ( $p['page'] ?? '' ) ), home_url( '/' ) ),
 			'consent'  => ! empty( $p['consent'] ),
 		);
+		$extra        = bkb_clean_extra( $fields['custom'] ?? array(), $p['extra'] ?? array() );
+		$d['extra']   = (array) $extra;
 		$need_details = ! empty( $fields['details']['on'] ) && ! empty( $fields['details']['required'] );
-		if ( $err || null === $hours || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d['date'] ) || ! preg_match( '/^\d{2}:\d{2}$/', $d['time'] ) || '' === $d['name'] || ! is_email( $d['email'] ) || ( $need_details && '' === trim( $d['details'] ) ) || ! $d['consent'] ) {
+		if ( $err || null === $hours || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d['date'] ) || ! preg_match( '/^\d{2}:\d{2}$/', $d['time'] ) || '' === $d['name'] || ! is_email( $d['email'] ) || ( $need_details && '' === trim( $d['details'] ) ) || ! $d['consent'] || null === $extra ) {
 			return ApiResponse::error( 'fields', 'fields', 422 );
 		}
 		return $d;

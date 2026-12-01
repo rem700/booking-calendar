@@ -49,6 +49,7 @@ function bkb_default_config() {
 			'details' => array( 'on' => false, 'required' => false, 'label' => array(), 'placeholder' => array() ),
 			'message' => array( 'on' => true ),
 			'slang'   => array( 'on' => false, 'choices' => array() ),
+			'custom'  => array(),
 		),
 		'texts'     => array(),
 		'style'     => array(
@@ -489,6 +490,7 @@ function bkb_clean_fields( $f ) {
 		),
 		'message' => array( 'on' => ! empty( $f['message']['on'] ) ),
 		'slang'   => array( 'on' => ! empty( $f['slang']['on'] ), 'choices' => array() ),
+		'custom'  => array(),
 	);
 	foreach ( (array) ( $f['slang']['choices'] ?? array() ) as $ch ) {
 		$cid = bkb_clean_id( $ch['id'] ?? '' );
@@ -499,6 +501,82 @@ function bkb_clean_fields( $f ) {
 				'hide'  => array_values( array_intersect( (array) ( $ch['hide'] ?? array() ), bkb_known_langs() ) ),
 			);
 		}
+	}
+	$seen = array();
+	foreach ( (array) ( $f['custom'] ?? array() ) as $x ) {
+		$id = substr( strtolower( (string) preg_replace( '/[^a-z0-9_\-]/i', '', (string) ( $x['id'] ?? '' ) ) ), 0, 40 );
+		// A field without a code, or with the code of another one, gets the next free "fieldN".
+		for ( $n = count( $seen ) + 1; '' === $id || isset( $seen[ $id ] ); $n++ ) {
+			$id = 'field' . $n;
+		}
+		$seen[ $id ] = true;
+		$type        = in_array( $x['type'] ?? '', bkb_field_types(), true ) ? $x['type'] : 'text';
+		$c           = array(
+			'id'          => $id,
+			'type'        => $type,
+			'label'       => bkb_clean_labels( $x['label'] ?? array() ),
+			'placeholder' => bkb_clean_labels( $x['placeholder'] ?? array() ),
+			'required'    => ! empty( $x['required'] ),
+			'choices'     => array(),
+		);
+		if ( 'choice' === $type ) {
+			foreach ( (array) ( $x['choices'] ?? array() ) as $ch ) {
+				$cid = bkb_clean_id( $ch['id'] ?? '' );
+				if ( '' !== $cid ) {
+					$c['choices'][] = array(
+						'id'    => $cid,
+						'label' => bkb_clean_labels( $ch['label'] ?? array() ),
+					);
+				}
+			}
+		}
+		$out['custom'][] = $c;
+	}
+	return $out;
+}
+
+/** Kinds of the fields a form can add: a line, a longer text, a list to choose from, a tick, a number. */
+function bkb_field_types() {
+	return array( 'text', 'textarea', 'choice', 'check', 'number' );
+}
+
+/**
+ * The answers to a form's own fields from what the form sent, by field code. Empty answers are left out.
+ * Returns null when a required field is empty.
+ *
+ * @param array $custom The form's own fields.
+ * @param mixed $sent   What the form sent under "extra".
+ */
+function bkb_clean_extra( $custom, $sent ) {
+	$sent = is_array( $sent ) ? $sent : array();
+	$out  = array();
+	foreach ( (array) $custom as $f ) {
+		$v = $sent[ $f['id'] ] ?? '';
+		$v = is_scalar( $v ) ? (string) $v : '';
+		switch ( $f['type'] ) {
+			case 'textarea':
+				$v = mb_substr( trim( sanitize_textarea_field( $v ) ), 0, 2000 );
+				break;
+			case 'number':
+				$v = str_replace( ',', '.', trim( $v ) );
+				$v = is_numeric( $v ) ? $v : '';
+				break;
+			case 'check':
+				$v = in_array( $v, array( '1', 'true', 'on' ), true ) ? '1' : '';
+				break;
+			case 'choice':
+				$v = in_array( $v, array_column( (array) $f['choices'], 'id' ), true ) ? $v : '';
+				break;
+			default:
+				$v = bkb_clean( $v, 200 );
+		}
+		if ( '' === $v ) {
+			if ( ! empty( $f['required'] ) ) {
+				return null;
+			}
+			continue;
+		}
+		$out[ $f['id'] ] = $v;
 	}
 	return $out;
 }

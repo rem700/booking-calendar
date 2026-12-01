@@ -199,6 +199,20 @@ function bkb_summary_lines( $b, $lang, $with_contact = false ) {
 		if ( $b['details'] ) {
 			$lines[] = array( bkb_l( bkb_form( (string) ( $b['form'] ?? '' ) )['fields']['details']['label'] ?? array(), $lang, $t['details'] ), $b['details'] );
 		}
+		$extra = (array) ( $b['extra'] ?? array() );
+		foreach ( (array) ( bkb_form( (string) ( $b['form'] ?? '' ) )['fields']['custom'] ?? array() ) as $f ) {
+			$v = (string) ( $extra[ $f['id'] ] ?? '' );
+			if ( '' === $v ) {
+				continue;
+			}
+			if ( 'check' === $f['type'] ) {
+				$v = $t['yes'];
+			} elseif ( 'choice' === $f['type'] ) {
+				$ch = bkb_find( $f['choices'], $v );
+				$v  = $ch ? bkb_l( $ch['label'], $lang, $v ) : $v;
+			}
+			$lines[] = array( bkb_l( $f['label'], $lang, (string) $f['id'] ), $v );
+		}
 	}
 	return apply_filters( 'bkb_summary_lines', $lines, $b, $lang, $with_contact );
 }
@@ -446,6 +460,17 @@ function bkb_front_config( $lang, $form = '' ) {
 			),
 			'message' => ! empty( $f['message']['on'] ),
 			'slang'   => ! empty( $f['slang']['on'] ) && $slangs ? $slangs : array(),
+			'custom'  => array_map(
+				fn( $x ) => array(
+					'id'          => (string) $x['id'],
+					'type'        => (string) $x['type'],
+					'label'       => bkb_l( $x['label'], $lang, (string) $x['id'] ),
+					'placeholder' => bkb_l( $x['placeholder'], $lang ),
+					'required'    => ! empty( $x['required'] ),
+					'choices'     => array_map( $lab, (array) $x['choices'] ),
+				),
+				(array) ( $f['custom'] ?? array() )
+			),
 		),
 		'slang'     => in_array( $lang, $ids, true ) ? $lang : ( in_array( 'en', $ids, true ) ? 'en' : ( $ids[0] ?? '' ) ),
 	);
