@@ -43,8 +43,10 @@ export interface BookingConfig {
 	lang: string;
 	/** Code of the form: "main" or one of the added forms. */
 	form?: string;
-	/** "all": every step at once; "steps": one step after another. */
+	/** "all": every step at once; "steps": one step after another; "request": a day without a time. */
 	layout?: string;
+	/** Layout "request": the first and the last day a request can ask for, YYYY-MM-DD. */
+	days?: [ string, string ];
 	api: string;
 	t: Texts;
 	privacy: string;

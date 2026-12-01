@@ -101,6 +101,9 @@ export class Validator {
 					: T.f_consent
 			);
 		}
+		if ( name === 'slot' && this.C.layout === 'request' ) {
+			return this.setErr( 'slot', this.st.date ? '' : T.f_req );
+		}
 		if ( name === 'slot' ) {
 			const ok = !! ( this.st.date ? this.st.time : '' );
 			document.getElementById( 'bkb-slot-err' )!.textContent = ok

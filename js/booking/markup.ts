@@ -298,11 +298,24 @@ export function formHtml( C: BookingConfig ): string {
 	}
 	html +=
 		'<section class="bkb-step" id="bkb-slot">' +
-		head( T.h_date ) +
-		'<div class="bkb-cal"></div><div class="bkb-times" aria-live="polite"></div>' +
+		( C.layout === 'request'
+			? head( T.h_when ) +
+				'<div class="bkb-f" data-f="slot"><label for="bkb-date">' +
+				esc( T.pref_date ) +
+				'\u00a0*</label><input type="date" id="bkb-date" name="date" required' +
+				( C.days
+					? ' min="' +
+						esc( C.days[ 0 ] ) +
+						'" max="' +
+						esc( C.days[ 1 ] ) +
+						'"'
+					: '' ) +
+				' aria-describedby="bkb-slot-err"></div><div class="bkb-times" hidden></div>'
+			: head( T.h_date ) +
+				'<div class="bkb-cal"></div><div class="bkb-times" aria-live="polite"></div>' ) +
 		( session ? '' : '<div class="bkb-dur"></div>' ) +
 		'<div class="bkb-tz">' +
-		esc( T.tz ) +
+		esc( C.layout === 'request' ? T.req_note : T.tz ) +
 		'</div><div class="bkb-ferr" id="bkb-slot-err"></div></section></div>';
 	html +=
 		'<section class="bkb-step bkb-details">' +
