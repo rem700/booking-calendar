@@ -368,3 +368,26 @@ test('look of a form: corners, step numbers, one column, button text and own CSS
   assert.equal(await page.locator('style[id^="bkb-css"]').count(), 0);
   await page.close();
 });
+
+test('the settings page shows a preview of the form being edited, before saving', async () => {
+  seed();
+  const page = await browser.newPage();
+  await login(page);
+  await page.goto(WP_URL + '/wp-admin/edit.php?post_type=bk_booking&page=bkb-settings');
+  await page.click('[data-tab="fields"]');
+  const frame = page.frameLocator('iframe[name="bkb-preview-frame"]');
+  await frame.locator('.bkb-form').waitFor();
+  assert.equal(await frame.locator('#bkb-phone').count(), 1);
+  await page.uncheck('[data-p="fields.phone.on"]');
+  await page.waitForTimeout(1500);
+  await frame.locator('.bkb-form').waitFor();
+  assert.equal(await frame.locator('#bkb-phone').count(), 0, 'the preview follows the change');
+  assert.equal(JSON.parse(wpEval(`echo wp_json_encode(bkb_cfg('fields')['phone']['on']);`)), true, 'nothing is saved');
+  await page.click('[data-tab="general"]');
+  assert.equal(await page.isVisible('.bkb-preview'), false);
+  await page.close();
+
+  // Without the nonce the page shows the saved form.
+  const html = await (await fetch(WP_URL + '/?bkb_embed=1', { method: 'POST', body: new URLSearchParams({ bkb_preview: '{"fields":{"phone":{"on":false}}}' }) })).text();
+  assert.match(html, /"phone":true/);
+});
