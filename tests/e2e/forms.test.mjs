@@ -228,3 +228,62 @@ test('the ticks of a form are set on the Forms tab', async () => {
   assert.deepEqual(only, { services: ['props'], locations: ['hall-a'], packages: ['day'], options: ['smoke'] });
   await page.close();
 });
+
+test('one step at a time: the visitor goes step by step and sends from the last one', async () => {
+  seed();
+  setForms([{ id: 'steps', name: 'Steps', layout: 'steps' }]);
+  const page = await browser.newPage({ viewport: { width: 420, height: 800 } });
+  await page.goto(WP_URL + '/?bkb_embed=1&lang=en&form=steps');
+  await page.waitForSelector('.bkb-form.bkb-steps');
+  const visible = () => page.$$eval('.bkb-step', (els) => els.filter((el) => el.offsetParent !== null).map((el) => el.id || el.className));
+  assert.deepEqual(await page.$$eval('.bkb-bar button', (bs) => bs.map((b) => b.textContent)), ['01Your booking', '02Date and time', '03Your details']);
+  assert.equal((await visible()).length, 1);
+  assert.match((await visible())[0], /bkb-session/);
+  assert.equal(await page.isVisible('.bkb-submit'), false);
+  assert.equal(await page.isVisible('.bkb-back'), false);
+
+  await page.click('.bkb-next');
+  assert.deepEqual(await visible(), ['bkb-slot']);
+  await page.click('.bkb-next');
+  assert.deepEqual(await visible(), ['bkb-slot'], 'no time chosen: stays on the step');
+  assert.match(await page.textContent('#bkb-slot-err'), /choose a day/);
+  for (let i = 0; i < 2 && !(await page.$('.bkb-day[data-date]')); i++) {
+    await page.click('.bkb-nav[data-d="1"]');
+    await page.waitForTimeout(500);
+  }
+  await page.click('.bkb-day[data-date] >> nth=0');
+  await page.click('.bkb-times button >> nth=0');
+  await page.click('.bkb-next');
+  assert.match((await visible())[0], /bkb-details/);
+  assert.equal(await page.isVisible('.bkb-submit'), true);
+  assert.equal(await page.isVisible('.bkb-next'), false);
+
+  await page.click('.bkb-bar button[data-step="0"]');
+  assert.match((await visible())[0], /bkb-session/, 'the row of steps goes back');
+  await page.click('.bkb-bar button[data-step="2"]');
+  assert.match((await visible())[0], /bkb-session/, 'but does not jump over a step');
+  await page.click('.bkb-next');
+  await page.click('.bkb-next');
+  await page.fill('#bkb-name', 'Step By Step');
+  await page.fill('#bkb-email', 'steps@example.test');
+  await page.check('input[name=consent]', { force: true });
+  await page.waitForTimeout(4000);
+  await page.click('.bkb-submit');
+  await page.waitForSelector('.bkb-ok');
+  await page.close();
+  const saved = JSON.parse(wpEval(`$p=get_posts(['post_type'=>'bk_booking','numberposts'=>1,'post_status'=>'any','orderby'=>'ID']);echo wp_json_encode(bkb_get($p[0]->ID));`));
+  assert.equal(saved.form, 'steps');
+  assert.equal(saved.name, 'Step By Step');
+});
+
+test('the layout is chosen on the Appearance tab, also for the main form', async () => {
+  const page = await browser.newPage();
+  await login(page);
+  await page.goto(WP_URL + '/wp-admin/edit.php?post_type=bk_booking&page=bkb-settings');
+  await page.click('[data-tab="style"]');
+  await page.check('[data-p="layout"][value="steps"]');
+  await Promise.all([page.waitForNavigation(), page.click('#bkb-settings-form button[type="submit"]')]);
+  assert.equal(JSON.parse(wpEval(`echo wp_json_encode(bkb_form('')['layout']);`)), 'steps');
+  await page.close();
+  wpEval(`$c=get_option('bkb_config');$c['layout']='all';update_option('bkb_config',$c);`);
+});
