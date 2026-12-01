@@ -2296,3 +2296,30 @@ msgstr ""
 
 msgid "Instead of the time (request without a calendar)"
 msgstr ""
+
+msgid "Rounded corners"
+msgstr ""
+
+msgid "Buttons, days and the summary. Empty: almost square, as now."
+msgstr ""
+
+msgid "Step numbers"
+msgstr ""
+
+msgid "Show 01, 02, 03 next to the headings"
+msgstr ""
+
+msgid "Columns"
+msgstr ""
+
+msgid "Always one column, also on a wide screen"
+msgstr ""
+
+msgid "Empty: the text from the Texts tab."
+msgstr ""
+
+msgid "Own CSS"
+msgstr ""
+
+msgid "Works on the page and in the widget on other sites. To change only this form, start the rules with"
+msgstr ""

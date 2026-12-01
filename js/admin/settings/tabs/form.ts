@@ -538,6 +538,61 @@ export function style( e: Editor ): string {
 			e.text( b + 'style.body_font' ),
 			__( 'Empty: same as the site.', 'shootbook' )
 		) +
+		row(
+			__( 'Rounded corners', 'shootbook' ),
+			e.num( b + 'style.radius', 0, 30 ) + ' px',
+			__(
+				'Buttons, days and the summary. Empty: almost square, as now.',
+				'shootbook'
+			)
+		) +
+		row(
+			__( 'Step numbers', 'shootbook' ),
+			e.check(
+				b + 'style.numbers',
+				__( 'Show 01, 02, 03 next to the headings', 'shootbook' )
+			)
+		) +
+		row(
+			__( 'Columns', 'shootbook' ),
+			e.check(
+				b + 'style.onecol',
+				__( 'Always one column, also on a wide screen', 'shootbook' )
+			)
+		) +
+		row(
+			__( 'Button text', 'shootbook' ),
+			e.labels( b + 'style.submit' ),
+			__( 'Empty: the text from the Texts tab.', 'shootbook' )
+		) +
+		row(
+			__( 'Own CSS', 'shootbook' ),
+			'<textarea class="large-text code" rows="8" data-p="' +
+				b +
+				'style.css" spellcheck="false" placeholder="' +
+				esc(
+					cssSelector( e ) +
+						' .bkb-submit { text-transform: uppercase; }'
+				) +
+				'">' +
+				esc( e.get( b + 'style.css' ) ) +
+				'</textarea>',
+			esc(
+				__(
+					'Works on the page and in the widget on other sites. To change only this form, start the rules with',
+					'shootbook'
+				)
+			) +
+				' <code>' +
+				esc( cssSelector( e ) ) +
+				'</code>'
+		) +
 		'</table>'
 	);
+}
+
+/** The CSS selector of the form shown on the tab. */
+function cssSelector( e: Editor ): string {
+	const f = e.form < 0 ? null : ( e.S.forms || [] )[ e.form ];
+	return '.bkb[data-form="' + ( f ? f.id : 'main' ) + '"]';
 }

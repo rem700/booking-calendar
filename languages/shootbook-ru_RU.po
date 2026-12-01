@@ -2192,3 +2192,30 @@ msgstr "Пояснение под датой (заявка без календа
 
 msgid "Instead of the time (request without a calendar)"
 msgstr "Вместо времени (заявка без календаря)"
+
+msgid "Rounded corners"
+msgstr "Скругление углов"
+
+msgid "Buttons, days and the summary. Empty: almost square, as now."
+msgstr "Кнопки, дни и итог заявки. Пусто: почти прямые углы, как сейчас."
+
+msgid "Step numbers"
+msgstr "Номера шагов"
+
+msgid "Show 01, 02, 03 next to the headings"
+msgstr "Показывать 01, 02, 03 у заголовков"
+
+msgid "Columns"
+msgstr "Колонки"
+
+msgid "Always one column, also on a wide screen"
+msgstr "Всегда одна колонка, даже на широком экране"
+
+msgid "Empty: the text from the Texts tab."
+msgstr "Пусто: текст с вкладки «Тексты»."
+
+msgid "Own CSS"
+msgstr "Свой CSS"
+
+msgid "Works on the page and in the widget on other sites. To change only this form, start the rules with"
+msgstr "Работает и на странице, и в виджете на других сайтах. Чтобы менять только эту форму, начинайте правила с"
