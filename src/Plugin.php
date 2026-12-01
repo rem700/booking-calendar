@@ -23,7 +23,7 @@ use Shootbook\WordPress\WordPressProvider;
  */
 final class Plugin {
 
-	public const VERSION = '2.9.2';
+	public const VERSION = '2.10.0';
 
 	/**
 	 * The running plugin, for the old bkb_* functions that wrap its services.

@@ -28,9 +28,27 @@ export type Texts = Record< string, string > & {
 	months: string[];
 };
 
+/** A field the owner added to the form: a line, a longer text, a list, a tick or a number. */
+export interface CustomField {
+	id: string;
+	type: 'text' | 'textarea' | 'choice' | 'check' | 'number';
+	label: string;
+	placeholder: string;
+	required: boolean;
+	choices: Choice[];
+}
+
 /** window.BKB, printed by bkb_front_config() and the "bkb_front_config" filter. */
 export interface BookingConfig {
 	lang: string;
+	/** Code of the form: "main" or one of the added forms. */
+	form?: string;
+	/** "all": every step at once; "steps": one step after another; "request": a day without a time. */
+	layout?: string;
+	/** Drawn in the preview of the settings page: nothing is sent. */
+	preview?: boolean;
+	/** Layout "request": the first and the last day a request can ask for, YYYY-MM-DD. */
+	days?: [ string, string ];
 	api: string;
 	t: Texts;
 	privacy: string;
@@ -52,6 +70,8 @@ export interface BookingConfig {
 		};
 		message: boolean;
 		slang: Choice[];
+		/** The form's own fields, in their order. */
+		custom: CustomField[];
 	};
 	slang: string;
 	/** In the widget for other sites: the page that shows it and the visit source (embed/frame.ts). */

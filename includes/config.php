@@ -49,6 +49,7 @@ function bkb_default_config() {
 			'details' => array( 'on' => false, 'required' => false, 'label' => array(), 'placeholder' => array() ),
 			'message' => array( 'on' => true ),
 			'slang'   => array( 'on' => false, 'choices' => array() ),
+			'custom'  => array(),
 		),
 		'texts'     => array(),
 		'style'     => array(
@@ -57,7 +58,14 @@ function bkb_default_config() {
 			'accent'       => '#C9A24B',
 			'heading_font' => '',
 			'body_font'    => '',
+			'radius'       => '',
+			'numbers'      => true,
+			'onecol'       => false,
+			'submit'       => array(),
+			'css'          => '',
 		),
+		'forms'          => array(),
+		'layout'         => 'all',
 		'retention_days' => 365,
 		'reminder'       => true,
 		'admin_lang'     => '',
@@ -425,28 +433,7 @@ function bkb_sanitize_config( $c ) {
 		}
 		$out['options'][] = $o;
 	}
-	$f             = (array) ( $c['fields'] ?? array() );
-	$out['fields'] = array(
-		'phone'   => array( 'on' => ! empty( $f['phone']['on'] ) ),
-		'details' => array(
-			'on'          => ! empty( $f['details']['on'] ),
-			'required'    => ! empty( $f['details']['required'] ),
-			'label'       => bkb_clean_labels( $f['details']['label'] ?? array() ),
-			'placeholder' => bkb_clean_labels( $f['details']['placeholder'] ?? array() ),
-		),
-		'message' => array( 'on' => ! empty( $f['message']['on'] ) ),
-		'slang'   => array( 'on' => ! empty( $f['slang']['on'] ), 'choices' => array() ),
-	);
-	foreach ( (array) ( $f['slang']['choices'] ?? array() ) as $ch ) {
-		$cid = bkb_clean_id( $ch['id'] ?? '' );
-		if ( '' !== $cid ) {
-			$out['fields']['slang']['choices'][] = array(
-				'id'    => $cid,
-				'label' => bkb_clean_labels( $ch['label'] ?? array() ),
-				'hide'  => array_values( array_intersect( (array) ( $ch['hide'] ?? array() ), bkb_known_langs() ) ),
-			);
-		}
-	}
+	$out['fields'] = bkb_clean_fields( $c['fields'] ?? array() );
 	$out['texts'] = array();
 	$keys         = array_keys( bkb_default_texts( 'en' ) );
 	foreach ( (array) ( $c['texts'] ?? array() ) as $lang => $tx ) {
@@ -459,16 +446,9 @@ function bkb_sanitize_config( $c ) {
 			}
 		}
 	}
-	$st           = (array) ( $c['style'] ?? array() );
-	$color        = fn( $v, $def ) => preg_match( '/^#[0-9a-f]{3,8}$/i', (string) $v ) ? (string) $v : $def;
-	$font         = fn( $v ) => preg_replace( '/[^\w\s,\'"\-]/u', '', (string) $v );
-	$out['style'] = array(
-		'paper'        => $color( $st['paper'] ?? '', $d['style']['paper'] ),
-		'ink'          => $color( $st['ink'] ?? '', $d['style']['ink'] ),
-		'accent'       => $color( $st['accent'] ?? '', $d['style']['accent'] ),
-		'heading_font' => $font( $st['heading_font'] ?? '' ),
-		'body_font'    => $font( $st['body_font'] ?? '' ),
-	);
+	$out['style'] = bkb_clean_style( $c['style'] ?? array() );
+	$out['forms']  = bkb_clean_forms( $c['forms'] ?? array() );
+	$out['layout'] = bkb_clean_layout( $c['layout'] ?? '' );
 	$out['retention_days'] = max( 30, min( 3650, (int) ( $c['retention_days'] ?? 365 ) ) );
 	$out['reminder']       = ! empty( $c['reminder'] );
 	$out['admin_lang']     = in_array( $c['admin_lang'] ?? '', array( 'en', 'ru' ), true ) ? $c['admin_lang'] : '';
@@ -502,4 +482,259 @@ function bkb_sanitize_config( $c ) {
 		'sources'     => sanitize_textarea_field( (string) ( $crm['sources'] ?? '' ) ),
 	);
 	return $out;
+}
+
+/**
+ * The fields of a form as the settings keep them.
+ *
+ * @param mixed $f The fields as sent.
+ * @return array<string, mixed>
+ */
+function bkb_clean_fields( $f ): array {
+	$f   = (array) $f;
+	$out = array(
+		'phone'   => array( 'on' => ! empty( $f['phone']['on'] ) ),
+		'details' => array(
+			'on'          => ! empty( $f['details']['on'] ),
+			'required'    => ! empty( $f['details']['required'] ),
+			'label'       => bkb_clean_labels( $f['details']['label'] ?? array() ),
+			'placeholder' => bkb_clean_labels( $f['details']['placeholder'] ?? array() ),
+		),
+		'message' => array( 'on' => ! empty( $f['message']['on'] ) ),
+		'slang'   => array( 'on' => ! empty( $f['slang']['on'] ), 'choices' => array() ),
+		'custom'  => array(),
+	);
+	foreach ( (array) ( $f['slang']['choices'] ?? array() ) as $ch ) {
+		$cid = bkb_clean_id( $ch['id'] ?? '' );
+		if ( '' !== $cid ) {
+			$out['slang']['choices'][] = array(
+				'id'    => $cid,
+				'label' => bkb_clean_labels( $ch['label'] ?? array() ),
+				'hide'  => array_values( array_intersect( (array) ( $ch['hide'] ?? array() ), bkb_known_langs() ) ),
+			);
+		}
+	}
+	$seen = array();
+	foreach ( (array) ( $f['custom'] ?? array() ) as $x ) {
+		$id = substr( strtolower( (string) preg_replace( '/[^a-z0-9_\-]/i', '', (string) ( $x['id'] ?? '' ) ) ), 0, 40 );
+		// A field without a code, or with the code of another one, gets the next free "fieldN".
+		for ( $n = count( $seen ) + 1; '' === $id || isset( $seen[ $id ] ); $n++ ) {
+			$id = 'field' . $n;
+		}
+		$seen[ $id ] = true;
+		$type        = in_array( $x['type'] ?? '', bkb_field_types(), true ) ? $x['type'] : 'text';
+		$c           = array(
+			'id'          => $id,
+			'type'        => $type,
+			'label'       => bkb_clean_labels( $x['label'] ?? array() ),
+			'placeholder' => bkb_clean_labels( $x['placeholder'] ?? array() ),
+			'required'    => ! empty( $x['required'] ),
+			'choices'     => array(),
+		);
+		if ( 'choice' === $type ) {
+			foreach ( (array) ( $x['choices'] ?? array() ) as $ch ) {
+				$cid = bkb_clean_id( $ch['id'] ?? '' );
+				if ( '' !== $cid ) {
+					$c['choices'][] = array(
+						'id'    => $cid,
+						'label' => bkb_clean_labels( $ch['label'] ?? array() ),
+					);
+				}
+			}
+		}
+		$out['custom'][] = $c;
+	}
+	return $out;
+}
+
+/**
+ * Kinds of the fields a form can add: a line, a longer text, a list to choose from, a tick, a number.
+ *
+ * @return list<string>
+ */
+function bkb_field_types(): array {
+	return array( 'text', 'textarea', 'choice', 'check', 'number' );
+}
+
+/**
+ * The answers to a form's own fields from what the form sent, by field code. Empty answers are left out.
+ * Returns null when a required field is empty.
+ *
+ * @param array<int, array<string, mixed>> $custom The form's own fields.
+ * @param mixed                            $sent   What the form sent under "extra".
+ * @return array<string, string>|null
+ */
+function bkb_clean_extra( $custom, $sent ): ?array {
+	$sent = is_array( $sent ) ? $sent : array();
+	$out  = array();
+	foreach ( (array) $custom as $f ) {
+		$v = $sent[ $f['id'] ] ?? '';
+		$v = is_scalar( $v ) ? (string) $v : '';
+		switch ( $f['type'] ) {
+			case 'textarea':
+				$v = mb_substr( trim( sanitize_textarea_field( $v ) ), 0, 2000 );
+				break;
+			case 'number':
+				$v = str_replace( ',', '.', trim( $v ) );
+				$v = is_numeric( $v ) ? $v : '';
+				break;
+			case 'check':
+				$v = in_array( $v, array( '1', 'true', 'on' ), true ) ? '1' : '';
+				break;
+			case 'choice':
+				$v = in_array( $v, array_column( (array) $f['choices'], 'id' ), true ) ? $v : '';
+				break;
+			default:
+				$v = bkb_clean( $v, 200 );
+		}
+		if ( '' === $v ) {
+			if ( ! empty( $f['required'] ) ) {
+				return null;
+			}
+			continue;
+		}
+		$out[ $f['id'] ] = $v;
+	}
+	return $out;
+}
+
+/**
+ * The look of a form as the settings keep it.
+ *
+ * @param mixed $st The look as sent.
+ * @return array<string, mixed>
+ */
+function bkb_clean_style( $st ): array {
+	$st    = (array) $st;
+	$d     = bkb_default_config()['style'];
+	$color = fn( $v, $def ) => preg_match( '/^#[0-9a-f]{3,8}$/i', (string) $v ) ? (string) $v : $def;
+	$font  = fn( $v ) => preg_replace( '/[^\w\s,\'"\-]/u', '', (string) $v );
+	return array(
+		'paper'        => $color( $st['paper'] ?? '', $d['paper'] ),
+		'ink'          => $color( $st['ink'] ?? '', $d['ink'] ),
+		'accent'       => $color( $st['accent'] ?? '', $d['accent'] ),
+		'heading_font' => $font( $st['heading_font'] ?? '' ),
+		'body_font'    => $font( $st['body_font'] ?? '' ),
+		'radius'       => is_numeric( $st['radius'] ?? '' ) ? max( 0, min( 30, (int) $st['radius'] ) ) : '',
+		'numbers'      => ! array_key_exists( 'numbers', $st ) || ! empty( $st['numbers'] ),
+		'onecol'       => ! empty( $st['onecol'] ),
+		'submit'       => bkb_clean_labels( $st['submit'] ?? array() ),
+		'css'          => bkb_clean_css( $st['css'] ?? '' ),
+	);
+}
+
+/**
+ * Own CSS of a form. It goes into a <style> element, so it may not hold "<" (no closing tag)
+ * and is cut at 20 000 characters.
+ *
+ * @param mixed $css The CSS.
+ */
+function bkb_clean_css( $css ): string {
+	$css = str_replace( array( '<', "\0" ), '', (string) $css );
+	return mb_substr( trim( $css ), 0, 20000 );
+}
+
+/**
+ * The forms added next to the main one. The main form keeps its fields and look in the
+ * top-level "fields" and "style", as before; each added form has its own copy.
+ *
+ * @param mixed $forms The forms as sent.
+ * @return list<array<string, mixed>>
+ */
+function bkb_clean_forms( $forms ): array {
+	$out  = array();
+	$seen = array( 'main' => true );
+	foreach ( (array) $forms as $x ) {
+		$id = strtolower( (string) preg_replace( '/[^a-z0-9_\-]/i', '', (string) ( $x['id'] ?? '' ) ) );
+		$id = substr( $id, 0, 40 );
+		if ( '' === $id || isset( $seen[ $id ] ) ) {
+			continue;
+		}
+		$seen[ $id ] = true;
+		$name        = sanitize_text_field( (string) ( $x['name'] ?? '' ) );
+		$out[]       = array(
+			'id'     => $id,
+			'name'   => '' !== $name ? $name : $id,
+			'fields' => bkb_clean_fields( $x['fields'] ?? array() ),
+			'style'  => bkb_clean_style( $x['style'] ?? array() ),
+			'only'   => bkb_clean_only( $x['only'] ?? array() ),
+			'layout' => bkb_clean_layout( $x['layout'] ?? '' ),
+		);
+	}
+	return $out;
+}
+
+/**
+ * Which services, locations, packages and options a form shows, by their codes. An empty list
+ * means all of them.
+ *
+ * @param mixed $o The lists as sent.
+ * @return array<string, list<string>>
+ */
+function bkb_clean_only( $o ): array {
+	$o   = (array) $o;
+	$out = array();
+	foreach ( array( 'services', 'locations', 'packages', 'options' ) as $k ) {
+		$out[ $k ] = array_values( array_unique( array_filter( array_map( 'bkb_clean_id', (array) ( $o[ $k ] ?? array() ) ) ) ) );
+	}
+	return $out;
+}
+
+/**
+ * The items of a list ("services", "locations", "packages", "options") that a form shows.
+ *
+ * @param array<string, mixed>             $form A form from bkb_form().
+ * @param string                           $kind The list.
+ * @param array<int, array<string, mixed>> $list The items, each with an "id".
+ * @return list<array<string, mixed>>
+ */
+function bkb_form_items( $form, $kind, $list ): array {
+	$only = (array) ( $form['only'][ $kind ] ?? array() );
+	if ( ! $only ) {
+		return array_values( (array) $list );
+	}
+	return array_values( array_filter( (array) $list, fn( $x ) => in_array( (string) ( $x['id'] ?? '' ), $only, true ) ) );
+}
+
+/**
+ * A form by its code: id, name, fields and look. An unknown or empty code gives the main form,
+ * so old pages and widgets keep working.
+ *
+ * @param mixed $id The code of the form.
+ * @return array{id: string, name: string, fields: array<string, mixed>, style: array<string, mixed>, only: array<string, list<string>>, layout: string}
+ */
+function bkb_form( $id = '' ): array {
+	$id = (string) $id;
+	if ( '' !== $id && 'main' !== $id ) {
+		$f = bkb_find( bkb_cfg( 'forms' ), $id );
+		if ( $f ) {
+			$def = bkb_default_config();
+			return array(
+				'id'     => (string) $f['id'],
+				'name'   => (string) $f['name'],
+				'fields' => bkb_merge( $def['fields'], (array) ( $f['fields'] ?? array() ) ),
+				'style'  => bkb_merge( $def['style'], (array) ( $f['style'] ?? array() ) ),
+				'only'   => bkb_clean_only( $f['only'] ?? array() ),
+				'layout' => bkb_clean_layout( $f['layout'] ?? '' ),
+			);
+		}
+	}
+	return array(
+		'id'     => 'main',
+		'name'   => __( 'Main', 'shootbook' ),
+		'fields' => (array) bkb_cfg( 'fields' ),
+		'style'  => (array) bkb_cfg( 'style' ),
+		'only'   => bkb_clean_only( array() ),
+		'layout' => bkb_clean_layout( bkb_cfg( 'layout' ) ),
+	);
+}
+
+/**
+ * How a form is laid out: "all" shows every step at once, "steps" one step after another,
+ * "request" asks for a day instead of a free time.
+ *
+ * @param mixed $v The saved value.
+ */
+function bkb_clean_layout( $v ): string {
+	return in_array( $v, array( 'all', 'steps', 'request' ), true ) ? $v : 'all';
 }

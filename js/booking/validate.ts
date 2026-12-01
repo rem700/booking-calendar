@@ -1,7 +1,8 @@
 /* Checks of the fields next to them, as the visitor fills them in and when the form is sent. */
 import type { BookingConfig, BookingState } from './types';
 
-export type FieldName = 'slot' | 'name' | 'email' | 'details' | 'consent';
+/** A field to check; the form's own fields are "x-" and the field code. */
+export type FieldName = string;
 
 /** The order of the checks when the form is sent: the first wrong field gets the focus. */
 export const ORDER: FieldName[] = [
@@ -31,7 +32,7 @@ export class Validator {
 		}
 		if ( box ) {
 			box.classList.toggle( 'is-bad', !! msg );
-			const inp = box.querySelector( 'input,textarea' );
+			const inp = box.querySelector( 'input,textarea,select' );
 			if ( inp ) {
 				inp.setAttribute( 'aria-invalid', msg ? 'true' : 'false' );
 			}
@@ -71,6 +72,23 @@ export class Validator {
 					)
 				: true;
 		}
+		if ( name.indexOf( 'x-' ) === 0 ) {
+			const f = ( F.custom || [] ).find( ( x ) => 'x-' + x.id === name );
+			if ( ! f || ! f.required ) {
+				return true;
+			}
+			const el = this.form.elements.namedItem(
+				name
+			) as HTMLInputElement | null;
+			const ok =
+				!! el &&
+				( f.type === 'check' ? el.checked : !! el.value.trim() );
+			let msg = f.type === 'check' ? T.f_consent : T.f_req;
+			if ( ok ) {
+				msg = '';
+			}
+			return this.setErr( name, msg );
+		}
 		if ( name === 'consent' ) {
 			return this.setErr(
 				'consent',
@@ -83,6 +101,9 @@ export class Validator {
 					: T.f_consent
 			);
 		}
+		if ( name === 'slot' && this.C.layout === 'request' ) {
+			return this.setErr( 'slot', this.st.date ? '' : T.f_req );
+		}
 		if ( name === 'slot' ) {
 			const ok = !! ( this.st.date ? this.st.time : '' );
 			document.getElementById( 'bkb-slot-err' )!.textContent = ok
@@ -93,8 +114,10 @@ export class Validator {
 		return true;
 	}
 
-	/** The fields that are wrong, in the order of ORDER. */
+	/** The fields that are wrong, in the order of ORDER, the form's own fields before the consent. */
 	wrong(): FieldName[] {
-		return ORDER.filter( ( n ) => ! this.check( n ) );
+		const own = ( this.C.fields.custom || [] ).map( ( f ) => 'x-' + f.id );
+		const order = ORDER.slice( 0, -1 ).concat( own, [ 'consent' ] );
+		return order.filter( ( n ) => ! this.check( n ) );
 	}
 }

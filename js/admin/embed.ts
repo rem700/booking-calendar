@@ -67,6 +67,10 @@ function init(): void {
 		const mode = radio( 'bkb-e-mode' );
 		const theme = radio( 'bkb-e-theme' );
 		const lang = $< HTMLSelectElement >( 'bkb-e-lang' ).value;
+		const formSel = document.getElementById(
+			'bkb-e-form'
+		) as HTMLSelectElement | null;
+		const form = formSel ? formSel.value : '';
 		document.querySelector< HTMLElement >( '.bkb-e-label' )!.hidden =
 			mode !== 'button';
 		document.querySelector< HTMLElement >( '.bkb-e-colors' )!.hidden =
@@ -77,7 +81,10 @@ function init(): void {
 			$( 'bkb-e-label' ).placeholder =
 				BUTTON_LABELS[ lang || E!.lang ] || BUTTON_LABELS.en;
 		}
-		let a = attr( 'shootbook', E!.form ) + attr( 'lang', lang );
+		let a =
+			attr( 'shootbook', E!.form ) +
+			attr( 'form', form ) +
+			attr( 'lang', lang );
 		if ( theme === 'inherit' ) {
 			a += attr( 'theme', 'inherit' );
 		}
@@ -106,7 +113,10 @@ function init(): void {
 			'" async></' +
 			'script>';
 		$< HTMLTextAreaElement >( 'bkb-e-code' ).value = code;
-		let u = E!.form + ( lang ? '&lang=' + lang : '' );
+		let u =
+			E!.form +
+			( form ? '&form=' + encodeURIComponent( form ) : '' ) +
+			( lang ? '&lang=' + lang : '' );
 		if ( theme === 'own' ) {
 			COLORS.forEach( ( k ) => {
 				u +=

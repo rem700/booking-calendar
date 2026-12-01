@@ -53,7 +53,14 @@ final class SubmitBooking {
 	 * @return array{0: SubmitOutcome, 1: int|null} The outcome and the new request's id.
 	 */
 	public function submit( array $data, array $params ): array {
-		$start = DateTimeImmutable::createFromFormat( 'Y-m-d H:i', $data['date'] . ' ' . $data['time'], $this->clock->timezone() );
+		// A request without a time (layout "request") is kept at the opening hour of its day,
+		// marked "flex" until the owner sets the time; it is not checked against the free times.
+		$flex = ! empty( $data['flex'] ) && '' === (string) $data['time'];
+		if ( $flex ) {
+			$start = $this->opening( (string) $data['date'], (string) $data['location'] );
+		} else {
+			$start = DateTimeImmutable::createFromFormat( 'Y-m-d H:i', $data['date'] . ' ' . $data['time'], $this->clock->timezone() );
+		}
 		if ( ! $start ) {
 			return array( SubmitOutcome::Taken, null );
 		}
@@ -63,8 +70,8 @@ final class SubmitBooking {
 		}
 		try {
 			// The chosen time must still be offered.
-			$month = $this->slots->month( $start->format( 'Y-m' ), $hours, (string) $data['location'] );
-			if ( empty( $month[ $data['date'] ] ) || ! in_array( $data['time'], $month[ $data['date'] ], true ) ) {
+			$month = $flex ? array() : $this->slots->month( $start->format( 'Y-m' ), $hours, (string) $data['location'] );
+			if ( ! $flex && ( empty( $month[ $data['date'] ] ) || ! in_array( $data['time'], $month[ $data['date'] ], true ) ) ) {
 				return array( SubmitOutcome::Taken, null );
 			}
 			// A price from the settings is worked out here, not taken from the browser.
@@ -85,5 +92,21 @@ final class SubmitBooking {
 		$this->notifier->new_request( $id );
 		$this->hooks->action( 'bkb_request_saved', $id, $this->bookings->get( $id ) );
 		return array( SubmitOutcome::Saved, $id );
+	}
+
+	/**
+	 * The opening hour of a day at a location, or 10:00 when the day is closed.
+	 *
+	 * @param string $date     The day, YYYY-MM-DD.
+	 * @param string $location Location id, or ''.
+	 */
+	private function opening( string $date, string $location ): ?DateTimeImmutable {
+		$day = DateTimeImmutable::createFromFormat( '!Y-m-d', $date, $this->clock->timezone() );
+		if ( ! $day || $day->format( 'Y-m-d' ) !== $date ) {
+			return null;
+		}
+		$h    = $this->slots->schedule()->hours( (int) $day->format( 'N' ), $this->slots->location( $location ) );
+		$open = $h ? $h[0] : 10.0;
+		return $day->setTime( (int) floor( $open ), (int) round( ( $open - floor( $open ) ) * 60 ) );
 	}
 }

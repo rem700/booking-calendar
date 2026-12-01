@@ -37,6 +37,26 @@ export interface SlangChoice extends Item {
 	hide?: string[];
 }
 
+/** A field the owner adds to a form. */
+export interface CustomField {
+	id: string;
+	type: 'text' | 'textarea' | 'choice' | 'check' | 'number';
+	label: Labels;
+	placeholder?: Labels;
+	required?: boolean;
+	choices?: Item[];
+}
+
+/** A form added next to the main one, with its own fields and look. */
+export interface FormItem {
+	id: string;
+	name: string;
+	fields: Settings[ 'fields' ];
+	style: Record< string, string >;
+	/** Codes of the services, locations, packages and options it shows; empty: all. */
+	only?: Record< string, string[] >;
+}
+
 export interface Reply {
 	id: string;
 	title: string;
@@ -62,6 +82,8 @@ export interface Settings {
 		[ key: string ]: unknown;
 	};
 	texts?: Record< string, Labels >;
+	style?: Record< string, string >;
+	forms?: FormItem[];
 	replies?: Reply[] | null;
 	admin_lang?: string;
 	ics?: string;
@@ -76,4 +98,6 @@ export interface AdminConfig {
 	icsStatus: number[];
 	replies: Reply[];
 	exportUrl: string;
+	/** The form page and the nonce for the preview of the form being edited. */
+	preview?: { url: string; nonce: string };
 }

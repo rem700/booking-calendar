@@ -2087,3 +2087,138 @@ msgstr "Свободное время начала"
 
 msgid "None"
 msgstr "Нет"
+
+msgid "Main"
+msgstr "Основная"
+
+msgid "Form"
+msgstr "Форма"
+
+msgid "Form:"
+msgstr "Форма:"
+
+msgid "Forms"
+msgstr "Формы"
+
+msgid "Form name"
+msgstr "Название"
+
+msgid "Shortcode"
+msgstr "Шорткод"
+
+msgid "Add form"
+msgstr "Добавить форму"
+
+msgid "Each form has its own fields and look. Services, the schedule and texts are shared. Put a form on a page with its shortcode, or choose it on the Site widget page."
+msgstr "У каждой формы свои поля и вид. Услуги, расписание и тексты общие. Форму ставят на страницу её шорткодом или выбирают на странице «Виджет для сайта»."
+
+msgid "A new form starts as a copy of the fields and look of the main form."
+msgstr "Новая форма начинается с копии полей и вида основной формы."
+
+msgid "Own fields"
+msgstr "Свои поля"
+
+msgid "They come after the fields above, in this order. The answers are in the request and in the e-mail to you."
+msgstr "Идут после полей выше, в этом порядке. Ответы видны в заявке и в письме вам."
+
+msgid "Line"
+msgstr "Строка"
+
+msgid "Text of several lines"
+msgstr "Текст в несколько строк"
+
+msgid "List to choose from"
+msgstr "Список для выбора"
+
+msgid "Tick box"
+msgstr "Галочка"
+
+msgid "Number"
+msgstr "Число"
+
+msgid "Kind"
+msgstr "Тип"
+
+msgid "Text before a choice"
+msgstr "Текст до выбора"
+
+msgid "Add field"
+msgstr "Добавить поле"
+
+msgid "Nothing ticked in a row: the form shows all of them."
+msgstr "Если в строке ничего не отмечено, форма показывает всё."
+
+msgid "Layout"
+msgstr "Раскладка"
+
+msgid "All steps at once"
+msgstr "Все шаги сразу"
+
+msgid "One step at a time"
+msgstr "Шаги по очереди"
+
+msgid "One step at a time suits phones and narrow places on a site: “Back” and “Next” below, the price and the button on the last step."
+msgstr "Шаги по очереди удобны на телефоне и в узком месте на сайте: внизу «Назад» и «Далее», цена и кнопка отправки на последнем шаге."
+
+msgid "“Next” button (one step at a time)"
+msgstr "Кнопка «Далее» (шаги по очереди)"
+
+msgid "“Back” button (one step at a time)"
+msgstr "Кнопка «Назад» (шаги по очереди)"
+
+msgid "time not set yet"
+msgstr "время ещё не выбрано"
+
+msgid "The client did not choose a time. Agree on it, set it below under “Change the time”, then confirm the request."
+msgstr "Клиент не выбирал время. Согласуйте его, укажите ниже в разделе «Перенести на другое время» и потом подтвердите заявку."
+
+msgid "Set the time first, then confirm."
+msgstr "Сначала укажите время, потом подтвердите."
+
+msgid "Request without a calendar"
+msgstr "Заявка без календаря"
+
+msgid "Request without a calendar: the client gives a preferred date instead of a free time. You agree on the time, set it in the request and then confirm it."
+msgstr "Заявка без календаря: клиент указывает желаемую дату, а не свободное время. Вы согласуете время, указываете его в заявке и потом подтверждаете."
+
+msgid "Step 2 heading (request without a calendar)"
+msgstr "Заголовок шага 2 (заявка без календаря)"
+
+msgid "“Preferred date” label"
+msgstr "Подпись «Желаемая дата»"
+
+msgid "Note under the date (request without a calendar)"
+msgstr "Пояснение под датой (заявка без календаря)"
+
+msgid "Instead of the time (request without a calendar)"
+msgstr "Вместо времени (заявка без календаря)"
+
+msgid "Rounded corners"
+msgstr "Скругление углов"
+
+msgid "Buttons, days and the summary. Empty: almost square, as now."
+msgstr "Кнопки, дни и итог заявки. Пусто: почти прямые углы, как сейчас."
+
+msgid "Step numbers"
+msgstr "Номера шагов"
+
+msgid "Show 01, 02, 03 next to the headings"
+msgstr "Показывать 01, 02, 03 у заголовков"
+
+msgid "Columns"
+msgstr "Колонки"
+
+msgid "Always one column, also on a wide screen"
+msgstr "Всегда одна колонка, даже на широком экране"
+
+msgid "Empty: the text from the Texts tab."
+msgstr "Пусто: текст с вкладки «Тексты»."
+
+msgid "Own CSS"
+msgstr "Свой CSS"
+
+msgid "Works on the page and in the widget on other sites. To change only this form, start the rules with"
+msgstr "Работает и на странице, и в виджете на других сайтах. Чтобы менять только эту форму, начинайте правила с"
+
+msgid "Shows the changes before saving. Nothing is sent from it."
+msgstr "Показывает изменения до сохранения. Заявки из него не отправляются."

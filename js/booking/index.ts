@@ -61,7 +61,11 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 	const priceBox = q( '.bkb-price-box' );
 	const durEl = root.querySelector< HTMLElement >( '.bkb-dur' );
 	const recapEl = q( '.bkb-recap' );
-	const calendar = new Calendar( C, st, q( '.bkb-cal' ), timesEl );
+	// Layout "request" asks for a day in a date field, without the calendar of free times.
+	const calendar =
+		C.layout === 'request'
+			? null
+			: new Calendar( C, st, q( '.bkb-cal' ), timesEl );
 	const validator = new Validator( C, st, root, form );
 	const fields = form.elements as unknown as Record<
 		string,
@@ -146,10 +150,12 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 				: '';
 		}
 		let when = '';
-		if ( st.date ) {
-			when = st.time
-				? label( st.date ) + ', ' + st.time + '–' + end( st.time )
-				: label( st.date );
+		if ( st.date && st.time ) {
+			when = label( st.date ) + ', ' + st.time + '–' + end( st.time );
+		} else if ( st.date ) {
+			when =
+				label( st.date ) +
+				( C.layout === 'request' ? ', ' + T.time_open : '' );
 		}
 		const svc = byId( C.services, st.service );
 		recapEl.innerHTML =
@@ -191,9 +197,46 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 		}
 		if ( k === 'hours' || k === 'location' ) {
 			st.time = '';
-			calendar.load();
+			calendar?.load();
 		}
 		update();
+	}
+
+	/* ---------- one step at a time ---------- */
+	const stepEls = Array.from(
+		root.querySelectorAll< HTMLElement >( '.bkb-step' )
+	);
+	let cur = 0;
+
+	function showStep( i: number, scroll: boolean ): void {
+		if ( C.layout !== 'steps' ) {
+			return;
+		}
+		cur = Math.max( 0, Math.min( i, stepEls.length - 1 ) );
+		stepEls.forEach( ( el, j ) =>
+			el.classList.toggle( 'is-cur', j === cur )
+		);
+		root.querySelectorAll( '.bkb-bar button' ).forEach( ( b, j ) => {
+			b.classList.toggle( 'is-done', j < cur );
+			if ( j === cur ) {
+				b.setAttribute( 'aria-current', 'step' );
+			} else {
+				b.removeAttribute( 'aria-current' );
+			}
+		} );
+		form.classList.toggle( 'is-first', cur === 0 );
+		form.classList.toggle( 'is-last', cur === stepEls.length - 1 );
+		if ( scroll && form.getBoundingClientRect().top < 0 ) {
+			form.scrollIntoView( { behavior: smooth(), block: 'start' } );
+		}
+	}
+
+	/** The current step is filled in well enough to go on. */
+	function stepOk(): boolean {
+		touched = true;
+		return stepEls[ cur ].id === 'bkb-slot'
+			? validator.check( 'slot' )
+			: true;
 	}
 
 	root.addEventListener( 'click', ( e ) => {
@@ -202,15 +245,32 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 		if ( ! b || ! root.contains( b ) || b.type === 'submit' ) {
 			return;
 		}
+		if ( b.classList.contains( 'bkb-next' ) ) {
+			if ( stepOk() ) {
+				showStep( cur + 1, true );
+			}
+			return;
+		}
+		if ( b.classList.contains( 'bkb-back' ) ) {
+			showStep( cur - 1, true );
+			return;
+		}
+		if ( b.hasAttribute( 'data-step' ) ) {
+			const to = parseInt( b.getAttribute( 'data-step' )!, 10 );
+			if ( to <= cur || ( to === cur + 1 && stepOk() ) ) {
+				showStep( to, true );
+			}
+			return;
+		}
 		const k = b.getAttribute( 'data-k' );
 		if ( k ) {
 			choose( k, b.getAttribute( 'data-v' )! );
 		} else if ( b.classList.contains( 'bkb-nav' ) ) {
-			calendar.step( parseInt( b.getAttribute( 'data-d' )!, 10 ) );
+			calendar?.step( parseInt( b.getAttribute( 'data-d' )!, 10 ) );
 		} else if ( b.classList.contains( 'bkb-day' ) ) {
 			st.date = b.getAttribute( 'data-date' )!;
 			st.time = '';
-			calendar.render();
+			calendar?.render();
 			update();
 			const tl = timesEl.querySelector( '.bkb-tlist' );
 			if (
@@ -224,7 +284,7 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 			}
 		} else if ( b.classList.contains( 'bkb-time' ) ) {
 			st.time = b.getAttribute( 'data-time' )!;
-			calendar.renderTimes();
+			calendar?.renderTimes();
 			update();
 			if ( touched ) {
 				validator.check( 'slot' );
@@ -234,27 +294,45 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 	} );
 
 	/* ---------- fields ---------- */
+	const dateEl = fields.date;
+	if ( dateEl ) {
+		dateEl.addEventListener( 'change', () => {
+			st.date = dateEl.value;
+			st.time = '';
+			update();
+			if ( touched ) {
+				validator.check( 'slot' );
+			}
+		} );
+	}
 	form.addEventListener( 'change', ( e ) => {
-		if ( ( e.target as HTMLInputElement ).name === 'consent' && touched ) {
-			validator.check( 'consent' );
+		const n = ( e.target as HTMLInputElement ).name;
+		if ( ( n === 'consent' || n.indexOf( 'x-' ) === 0 ) && touched ) {
+			validator.check( n );
 		}
 	} );
-	[ 'name', 'email', 'details' ].forEach( ( n ) => {
-		const el = fields[ n ];
-		if ( ! el ) {
-			return;
-		}
-		el.addEventListener( 'blur', () => {
-			if ( el.value.trim() || touched ) {
-				validator.check( n );
+	[ 'name', 'email', 'details' ]
+		.concat(
+			( C.fields.custom || [] )
+				.filter( ( f ) => f.type !== 'check' )
+				.map( ( f ) => 'x-' + f.id )
+		)
+		.forEach( ( n ) => {
+			const el = fields[ n ];
+			if ( ! el ) {
+				return;
 			}
+			el.addEventListener( 'blur', () => {
+				if ( el.value.trim() || touched ) {
+					validator.check( n );
+				}
+			} );
+			el.addEventListener( 'input', () => {
+				if ( el.getAttribute( 'aria-invalid' ) === 'true' ) {
+					validator.check( n );
+				}
+			} );
 		} );
-		el.addEventListener( 'input', () => {
-			if ( el.getAttribute( 'aria-invalid' ) === 'true' ) {
-				validator.check( n );
-			}
-		} );
-	} );
 	[ 'name', 'phone', 'details', 'msg' ].forEach( ( n ) => {
 		const el = fields[ n ];
 		if ( el ) {
@@ -290,9 +368,25 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 			website: f.website.value,
 			el: Date.now() - opened,
 			ui: C.lang,
+			form: C.form || '',
+			extra: extraValues(),
 			page: C.page || location.origin + location.pathname,
 			src: C.src != null ? C.src : storedSource(),
 		};
+	}
+
+	/** Answers to the form's own fields, by field code. */
+	function extraValues(): Record< string, string > {
+		const out: Record< string, string > = {};
+		( C.fields.custom || [] ).forEach( ( f ) => {
+			const el = fields[ 'x-' + f.id ];
+			if ( el && f.type === 'check' ) {
+				out[ f.id ] = el.checked ? '1' : '';
+			} else if ( el ) {
+				out[ f.id ] = el.value;
+			}
+		} );
+		return out;
 	}
 
 	function sent( email: string ): void {
@@ -308,9 +402,9 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 		btn.textContent = T.submit;
 		if ( status === 409 ) {
 			errEl.textContent = T.err_taken;
-			calendar.forget();
+			calendar?.forget();
 			st.time = '';
-			calendar.load();
+			calendar?.load();
 			update();
 			document
 				.getElementById( 'bkb-slot' )!
@@ -327,6 +421,9 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 		touched = true;
 		errEl.textContent = '';
 		const bad = validator.wrong();
+		if ( bad.length && bad[ 0 ] === 'slot' ) {
+			showStep( stepEls.indexOf( q( '#bkb-slot' ) ), false );
+		}
 		if ( bad.length ) {
 			const first =
 				bad[ 0 ] === 'slot'
@@ -336,6 +433,9 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 			if ( bad[ 0 ] !== 'slot' ) {
 				setTimeout( () => first.focus( { preventScroll: true } ), 300 );
 			}
+			return;
+		}
+		if ( C.preview ) {
 			return;
 		}
 		const body = requestBody();
@@ -379,8 +479,9 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 		endTime: end,
 	};
 
+	showStep( 0, false );
 	update();
-	calendar.load();
+	calendar?.load();
 }
 
 const config = window.BKB;

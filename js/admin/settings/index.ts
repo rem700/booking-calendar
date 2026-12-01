@@ -9,7 +9,7 @@ import { copy, fromHm } from './path';
 import { general } from './tabs/general';
 import { schedule } from './tabs/schedule';
 import { locations, options, packages, services } from './tabs/catalog';
-import { fields, style, texts } from './tabs/form';
+import { fields, forms, style, texts } from './tabs/form';
 import { io, replies } from './tabs/replies';
 import type { AdminConfig, Day } from './types';
 
@@ -22,6 +22,7 @@ const RENDER: Record< string, Tab > = {
 	packages,
 	locations,
 	options,
+	forms,
 	fields,
 	texts,
 	replies,
@@ -37,6 +38,7 @@ function tabs(): Array< [ string, string ] > {
 		[ 'packages', __( 'Packages', 'shootbook' ) ],
 		[ 'locations', __( 'Locations', 'shootbook' ) ],
 		[ 'options', __( 'Options', 'shootbook' ) ],
+		[ 'forms', __( 'Forms', 'shootbook' ) ],
 		[ 'fields', __( 'Form fields', 'shootbook' ) ],
 		[ 'texts', __( 'Texts', 'shootbook' ) ],
 		[ 'replies', __( 'Reply templates', 'shootbook' ) ],
@@ -47,6 +49,21 @@ function tabs(): Array< [ string, string ] > {
 
 /** A new item of the list at path. */
 export function blank( path: string ): Record< string, unknown > {
+	// The language choices of an added form sit under "forms.N.".
+	if ( /(^|\.)fields\.slang\.choices$/.test( path ) ) {
+		path = 'fields.slang.choices';
+	}
+	// The own fields of a form; the choices of a list get the default below.
+	if ( /(^|\.)fields\.custom$/.test( path ) ) {
+		return {
+			id: '',
+			type: 'text',
+			label: {},
+			placeholder: {},
+			required: false,
+			choices: [],
+		};
+	}
 	switch ( path ) {
 		case 'packages':
 			return { id: '', label: {}, hours: 5, price: '', locations: [] };
@@ -91,6 +108,8 @@ export function fieldValue(
 				.filter( ( x ) => x > 0 );
 		case 'id':
 			return v.replace( /[^\w\- .]/g, '' );
+		case 'formid':
+			return v.toLowerCase().replace( /[^a-z0-9_\-]/g, '' );
 		default:
 			return v;
 	}
@@ -108,6 +127,81 @@ function start(
 		tab = sessionStorage.getItem( 'bkb_tab' ) || 'general';
 	} catch {}
 
+	/* ---------- preview of the form being edited, next to Forms, Form fields and Appearance ---------- */
+	const PREVIEW_TABS = [ 'forms', 'fields', 'style' ];
+	const pv = document.createElement( 'div' );
+	pv.className = 'bkb-preview';
+	pv.hidden = true;
+	pv.innerHTML =
+		'<h2>' +
+		esc( __( 'Preview', 'shootbook' ) ) +
+		' <span class="bkb-preview-name"></span></h2><p class="description">' +
+		esc(
+			__(
+				'Shows the changes before saving. Nothing is sent from it.',
+				'shootbook'
+			)
+		) +
+		'</p><iframe name="bkb-preview-frame" title="' +
+		esc( __( 'Preview', 'shootbook' ) ) +
+		'"></iframe>';
+	const pvForm = document.createElement( 'form' );
+	pvForm.method = 'post';
+	pvForm.target = 'bkb-preview-frame';
+	pvForm.hidden = true;
+	pvForm.innerHTML =
+		'<input type="hidden" name="bkb_preview"><input type="hidden" name="_wpnonce">';
+	form.after( pv, pvForm );
+	const pvFrame = pv.querySelector( 'iframe' )!;
+	window.addEventListener( 'message', ( m ) => {
+		if (
+			m.source === pvFrame.contentWindow &&
+			m.data &&
+			m.data.shootbook &&
+			m.data.type === 'height'
+		) {
+			pvFrame.style.height = Math.max( 200, m.data.h ) + 'px';
+		}
+	} );
+	let pvTimer = 0;
+	/** The admin language when the form speaks it, otherwise the first form language. */
+	function previewLang(): string {
+		const ls = e.langs();
+		const al = String(
+			e.S.admin_lang || document.documentElement.lang || ''
+		)
+			.slice( 0, 2 )
+			.toLowerCase();
+		return ls.indexOf( al ) >= 0 ? al : ls[ 0 ];
+	}
+	function preview(): void {
+		const on = !! A.preview && PREVIEW_TABS.indexOf( tab ) >= 0;
+		pv.hidden = ! on;
+		if ( ! on ) {
+			return;
+		}
+		clearTimeout( pvTimer );
+		pvTimer = window.setTimeout( () => {
+			e.base();
+			const f = e.form < 0 ? null : ( e.S.forms || [] )[ e.form ];
+			pv.querySelector( '.bkb-preview-name' )!.textContent =
+				'· ' + ( f ? f.name || f.id : __( 'Main', 'shootbook' ) );
+			pvForm.action =
+				A.preview!.url +
+				'&lang=' +
+				encodeURIComponent( previewLang() ) +
+				'&form=' +
+				encodeURIComponent( f ? f.id : '' );
+			(
+				pvForm.elements.namedItem( 'bkb_preview' ) as HTMLInputElement
+			 ).value = JSON.stringify( e.S );
+			(
+				pvForm.elements.namedItem( '_wpnonce' ) as HTMLInputElement
+			 ).value = A.preview!.nonce;
+			pvForm.submit();
+		}, 500 );
+	}
+
 	function render(): void {
 		root.innerHTML =
 			'<nav class="nav-tab-wrapper">' +
@@ -124,6 +218,7 @@ function start(
 			'</nav><div class="bkb-tab">' +
 			RENDER[ tab ]( e ) +
 			'</div>';
+		preview();
 	}
 
 	function importSettings(): void {
@@ -163,7 +258,20 @@ function start(
 			return;
 		}
 		const i = parseInt( t.getAttribute( 'data-i' )!, 10 );
-		if ( act === 'add' ) {
+		if ( act === 'add' && path === 'forms' ) {
+			// A new form starts as a copy of the main one.
+			const ids = list.map( ( f ) => ( f as { id: string } ).id );
+			let n = list.length + 2;
+			while ( ids.indexOf( 'form' + n ) >= 0 ) {
+				n++;
+			}
+			list.push( {
+				id: 'form' + n,
+				name: __( 'Form', 'shootbook' ) + ' ' + n,
+				fields: copy( e.S.fields ),
+				style: copy( e.S.style || {} ),
+			} );
+		} else if ( act === 'add' ) {
 			list.push( blank( path ) );
 		}
 		if ( act === 'del' ) {
@@ -231,6 +339,11 @@ function start(
 
 	function onField( ev: Event ): void {
 		const t = ev.target as HTMLInputElement;
+		if ( t.hasAttribute( 'data-formpick' ) ) {
+			e.form = parseInt( t.value, 10 );
+			render();
+			return;
+		}
 		if ( t.hasAttribute( 'data-lang' ) ) {
 			const ls = Object.keys( A.langs ).filter(
 				( l ) =>
@@ -271,6 +384,11 @@ function start(
 			e.set( op + '.locations', checkedValues( 'data-optloc', op ) );
 			return;
 		}
+		if ( t.hasAttribute( 'data-only' ) ) {
+			const op = t.getAttribute( 'data-only' )!;
+			e.set( op, checkedValues( 'data-only', op ) );
+			return;
+		}
 		if ( t.hasAttribute( 'data-hide' ) ) {
 			const hp = t.getAttribute( 'data-hide' )!;
 			e.set( hp + '.hide', checkedValues( 'data-hide', hp ) );
@@ -293,13 +411,15 @@ function start(
 		e.set( p, v );
 		if (
 			t.getAttribute( 'data-rerender' ) ||
-			( ev.type === 'change' && ty === 'id' )
+			( ev.type === 'change' &&
+				( ty === 'id' || /^forms\.\d+\.id$/.test( p ) ) )
 		) {
 			render();
 		}
 	}
 	root.addEventListener( 'input', onField );
 	root.addEventListener( 'change', onField );
+	root.addEventListener( 'input', preview );
 
 	form.addEventListener( 'submit', () => {
 		(

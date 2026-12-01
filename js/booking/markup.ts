@@ -1,7 +1,7 @@
 /* The HTML of the form, built once from window.BKB. */
 import { esc } from '../shared/html';
 import { fmtH, pad } from './format';
-import type { BookingConfig } from './types';
+import type { BookingConfig, CustomField } from './types';
 
 /** A row of buttons; the state key is in data-k and the value in data-v. */
 function seg(
@@ -47,18 +47,77 @@ function field(
 ): string {
 	return (
 		'<div class="bkb-f" data-f="' +
-		name +
+		esc( name ) +
 		'"><label for="bkb-' +
-		name +
+		esc( name ) +
 		'">' +
 		esc( label ) +
 		( req ? '\u00a0*' : '' ) +
 		'</label>' +
 		input +
 		'<div class="bkb-ferr" id="bkb-' +
-		name +
+		esc( name ) +
 		'-err"></div></div>'
 	);
+}
+
+/** One of the form's own fields; its name is "x-" and the field code. */
+function customField( f: CustomField ): string {
+	const n = 'x-' + f.id;
+	const attrs =
+		' id="bkb-' +
+		esc( n ) +
+		'" name="' +
+		esc( n ) +
+		'"' +
+		( f.required ? ' required' : '' ) +
+		' aria-describedby="bkb-' +
+		esc( n ) +
+		'-err"';
+	const ph = f.placeholder
+		? ' placeholder="' + esc( f.placeholder ) + '"'
+		: '';
+	if ( f.type === 'check' ) {
+		return (
+			'<div class="bkb-f bkb-f-check" data-f="' +
+			esc( n ) +
+			'"><label class="bkb-check"><input type="checkbox" value="1"' +
+			attrs +
+			'><span class="bkb-box" aria-hidden="true"></span><span>' +
+			esc( f.label ) +
+			( f.required ? '\u00a0*' : '' ) +
+			'</span></label><div class="bkb-ferr" id="bkb-' +
+			esc( n ) +
+			'-err"></div></div>'
+		);
+	}
+	let input: string;
+	if ( f.type === 'textarea' ) {
+		input = '<textarea rows="2"' + attrs + ph + '></textarea>';
+	} else if ( f.type === 'choice' ) {
+		input =
+			'<select' +
+			attrs +
+			'><option value="">' +
+			esc( f.placeholder || '—' ) +
+			'</option>' +
+			f.choices
+				.map(
+					( c ) =>
+						'<option value="' +
+						esc( c.id ) +
+						'">' +
+						esc( c.label ) +
+						'</option>'
+				)
+				.join( '' ) +
+			'</select>';
+	} else if ( f.type === 'number' ) {
+		input = '<input type="text" inputmode="decimal"' + attrs + ph + '>';
+	} else {
+		input = '<input type="text"' + attrs + ph + '>';
+	}
+	return field( n, f.label, input, f.required );
 }
 
 /** Step 1: service, location, duration with the packages, options. Empty when there is nothing to choose. */
@@ -173,10 +232,36 @@ function details( C: BookingConfig ): string {
 					false
 				)
 			: '' ) +
+		( F.custom || [] ).map( customField ).join( '' ) +
 		'<label class="bkb-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>' +
 		'<div class="bkb-f" data-f="consent"><label class="bkb-check"><input type="checkbox" name="consent" required aria-describedby="bkb-consent-err"><span class="bkb-box" aria-hidden="true"></span><span>' +
 		consent +
 		'</span></label><div class="bkb-ferr" id="bkb-consent-err"></div></div>'
+	);
+}
+
+/** The row of step names above a form that shows one step at a time. */
+function stepBar( C: BookingConfig, session: boolean ): string {
+	const T = C.t;
+	const names = ( session ? [ T.h_service ] : [] ).concat( [
+		T.h_date,
+		T.h_details,
+	] );
+	return (
+		'<ol class="bkb-bar">' +
+		names
+			.map(
+				( t, i ) =>
+					'<li><button type="button" data-step="' +
+					i +
+					'"><span class="bkb-n">' +
+					pad( i + 1 ) +
+					'</span>' +
+					esc( t ) +
+					'</button></li>'
+			)
+			.join( '' ) +
+		'</ol>'
 	);
 }
 
@@ -195,8 +280,13 @@ export function formHtml( C: BookingConfig ): string {
 		);
 	};
 	const session = sessionRows( C );
+	const steps = C.layout === 'steps';
 	let html =
-		'<form class="bkb-form" novalidate><div class="bkb-top' +
+		'<form class="bkb-form' +
+		( steps ? ' bkb-steps' : '' ) +
+		'" novalidate>' +
+		( steps ? stepBar( C, !! session ) : '' ) +
+		'<div class="bkb-top' +
 		( session ? '' : ' bkb-top-single' ) +
 		'">';
 	if ( session ) {
@@ -208,17 +298,38 @@ export function formHtml( C: BookingConfig ): string {
 	}
 	html +=
 		'<section class="bkb-step" id="bkb-slot">' +
-		head( T.h_date ) +
-		'<div class="bkb-cal"></div><div class="bkb-times" aria-live="polite"></div>' +
+		( C.layout === 'request'
+			? head( T.h_when ) +
+				'<div class="bkb-f" data-f="slot"><label for="bkb-date">' +
+				esc( T.pref_date ) +
+				'\u00a0*</label><input type="date" id="bkb-date" name="date" required' +
+				( C.days
+					? ' min="' +
+						esc( C.days[ 0 ] ) +
+						'" max="' +
+						esc( C.days[ 1 ] ) +
+						'"'
+					: '' ) +
+				' aria-describedby="bkb-slot-err"></div><div class="bkb-times" hidden></div>'
+			: head( T.h_date ) +
+				'<div class="bkb-cal"></div><div class="bkb-times" aria-live="polite"></div>' ) +
 		( session ? '' : '<div class="bkb-dur"></div>' ) +
 		'<div class="bkb-tz">' +
-		esc( T.tz ) +
+		esc( C.layout === 'request' ? T.req_note : T.tz ) +
 		'</div><div class="bkb-ferr" id="bkb-slot-err"></div></section></div>';
 	html +=
 		'<section class="bkb-step bkb-details">' +
 		head( T.h_details ) +
 		details( C ) +
 		'</section>';
+	if ( steps ) {
+		html +=
+			'<div class="bkb-stepnav"><button type="button" class="bkb-back">' +
+			esc( T.step_back ) +
+			'</button><button type="button" class="bkb-next">' +
+			esc( T.step_next ) +
+			'</button></div>';
+	}
 	html +=
 		'<div class="bkb-stub"><div class="bkb-stub-main"><div class="bkb-lbl">' +
 		esc( T.recap ) +

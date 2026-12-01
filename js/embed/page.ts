@@ -5,6 +5,7 @@
  *   <script src="https://studio.example/wp-content/plugins/bk-booking/assets/embed.js" async></script>
  *
  * Attributes of the block (all optional):
+ *   data-form      code of the form set up in Settings → Forms; by default the main form
  *   data-lang      form language; by default the language of the page
  *   data-theme     "inherit" takes the text colour, background and font of the page
  *   data-ink, data-paper, data-accent   colours: text, background, accent (#rrggbb)
@@ -51,6 +52,9 @@ function mount( el: HTMLElement ): void {
 		.slice( 0, 2 )
 		.toLowerCase();
 	const p: Record< string, string > = { lang };
+	if ( d.form ) {
+		p.form = d.form;
+	}
 	if ( d.theme === 'inherit' ) {
 		const cs = getComputedStyle( el );
 		p.ink = hex( cs.color );

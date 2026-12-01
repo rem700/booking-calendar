@@ -118,11 +118,33 @@ add_action(
 		if ( empty( $_GET['bkb_embed'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return;
 		}
+		bkb_embed_preview();
 		bkb_embed_render();
 		exit;
 	},
 	0
 );
+
+/**
+ * The preview on the settings page: the form drawn with the settings being edited, not yet saved.
+ * Only for a user who may change the settings, with the nonce of the settings page.
+ */
+function bkb_embed_preview(): void {
+	// phpcs:disable WordPress.Security.ValidatedSanitizedInput -- the nonce is checked, the settings go through bkb_sanitize_config().
+	if ( empty( $_POST['bkb_preview'] ) || ! current_user_can( 'manage_options' ) || ! wp_verify_nonce( (string) ( $_POST['_wpnonce'] ?? '' ), 'bkb_preview' ) ) {
+		return;
+	}
+	$raw = wp_unslash( (string) $_POST['bkb_preview'] );
+	$c   = json_decode( is_string( $raw ) ? $raw : '', true );
+	// phpcs:enable
+	if ( ! is_array( $c ) ) {
+		return;
+	}
+	$clean = bkb_sanitize_config( $c );
+	add_filter( 'pre_option_bkb_config', fn() => $clean );
+	add_filter( 'bkb_front_config', fn( $f ) => $f + array( 'preview' => true ) );
+	bkb_cfg_reset();
+}
 
 function bkb_embed_render() {
 	// phpcs:disable WordPress.Security.NonceVerification
@@ -134,6 +156,7 @@ function bkb_embed_render() {
 		'paper'  => bkb_embed_color( $get( 'paper' ) ),
 		'accent' => bkb_embed_color( $get( 'accent' ) ),
 	);
+	$form = bkb_form( $get( 'form' ) )['id'];
 	$font = bkb_embed_font( $get( 'font' ) );
 	$head = bkb_embed_font( $get( 'head' ) );
 	$gf   = '1' === $get( 'gf' ) ? bkb_embed_google_fonts( array( $font, $head ) ) : '';
@@ -164,7 +187,12 @@ function bkb_embed_render() {
 		}
 	);
 	add_filter( 'bkb_front_config', fn( $c ) => $c + array( 'embed' => true ) );
-	$form = bkb_shortcode( array( 'lang' => $lang ) );
+	$html = bkb_shortcode(
+		array(
+			'lang' => $lang,
+			'form' => $form,
+		)
+	);
 	Shootbook\WordPress\Scripts::enqueue( 'bkb-embed-frame', 'embed-frame', array( 'bk-booking' ) );
 	?>
 <!doctype html>
@@ -182,7 +210,7 @@ function bkb_embed_render() {
 <style>html,body{margin:0;padding:0;background:transparent;height:auto}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}html.bkb-sized,html.bkb-sized body{overflow:hidden}.bkb{max-width:none;margin:0}</style>
 </head>
 <body class="bkb-embed">
-	<?php echo $form; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+	<?php echo $html; // phpcs:ignore WordPress.Security.EscapeOutput ?>
 	<?php wp_print_scripts(); ?>
 </body>
 </html>

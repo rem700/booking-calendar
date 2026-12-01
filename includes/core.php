@@ -151,7 +151,7 @@ function bkb_summary_lines( $b, $lang, $with_contact = false ) {
 	$tz      = wp_timezone();
 	$prep    = (int) bkb_cfg( 'schedule' )['prep'];
 	$lines   = array();
-	$lines[] = array( $t['f_date'], wp_date( 'd.m.Y', (int) $b['start'], $tz ) . ', ' . wp_date( 'H:i', (int) $b['start'], $tz ) . '–' . wp_date( 'H:i', (int) $b['end'], $tz ) );
+	$lines[] = array( $t['f_date'], bkb_is_flex( $b ) ? wp_date( 'd.m.Y', (int) $b['start'], $tz ) . ', ' . $t['time_open'] : wp_date( 'd.m.Y', (int) $b['start'], $tz ) . ', ' . wp_date( 'H:i', (int) $b['start'], $tz ) . '–' . wp_date( 'H:i', (int) $b['end'], $tz ) );
 	if ( '' !== (string) $b['service'] ) {
 		$lines[] = array( $t['service'], bkb_service_label( $b['service'], $lang ) );
 	}
@@ -194,17 +194,59 @@ function bkb_summary_lines( $b, $lang, $with_contact = false ) {
 			$lines[] = array( $t['phone'], $b['phone'] );
 		}
 		if ( $b['slang'] ) {
-			$lines[] = array( $t['session_lang'], bkb_slang_label( $b['slang'], $lang ) );
+			$lines[] = array( $t['session_lang'], bkb_slang_label( $b['slang'], $lang, (string) ( $b['form'] ?? '' ) ) );
 		}
 		if ( $b['details'] ) {
-			$lines[] = array( bkb_l( bkb_cfg( 'fields' )['details']['label'] ?? array(), $lang, $t['details'] ), $b['details'] );
+			$lines[] = array( bkb_l( bkb_form( (string) ( $b['form'] ?? '' ) )['fields']['details']['label'] ?? array(), $lang, $t['details'] ), $b['details'] );
+		}
+		$extra = (array) ( $b['extra'] ?? array() );
+		foreach ( (array) ( bkb_form( (string) ( $b['form'] ?? '' ) )['fields']['custom'] ?? array() ) as $f ) {
+			$v = (string) ( $extra[ $f['id'] ] ?? '' );
+			if ( '' === $v ) {
+				continue;
+			}
+			if ( 'check' === $f['type'] ) {
+				$v = $t['yes'];
+			} elseif ( 'choice' === $f['type'] ) {
+				$ch = bkb_find( $f['choices'], $v );
+				$v  = $ch ? bkb_l( $ch['label'], $lang, $v ) : $v;
+			}
+			$lines[] = array( bkb_l( $f['label'], $lang, (string) $f['id'] ), $v );
 		}
 	}
 	return apply_filters( 'bkb_summary_lines', $lines, $b, $lang, $with_contact );
 }
 
-function bkb_slang_label( $id, $lang ) {
-	$c = bkb_find( bkb_cfg( 'fields' )['slang']['choices'] ?? array(), $id );
+/**
+ * The first and the last day a request may ask for, YYYY-MM-DD, by the lead and horizon days.
+ *
+ * @return array{0: string, 1: string}
+ */
+function bkb_request_days(): array {
+	$sch   = (array) bkb_cfg( 'schedule' );
+	$today = new DateTimeImmutable( 'today', wp_timezone() );
+	return array(
+		$today->modify( '+' . (int) $sch['lead_days'] . ' days' )->format( 'Y-m-d' ),
+		$today->modify( '+' . (int) $sch['horizon_days'] . ' days' )->format( 'Y-m-d' ),
+	);
+}
+
+/**
+ * A request sent without a time (layout "request"), whose time the owner has not set yet.
+ *
+ * @param mixed $b The booking.
+ */
+function bkb_is_flex( $b ): bool {
+	return is_array( $b ) && ! empty( $b['flex'] ) && '' === (string) ( $b['time'] ?? '' );
+}
+
+/**
+ * The name of a session language in a language of the site.
+ *
+ * @param mixed $form The code of the booking's form.
+ */
+function bkb_slang_label( $id, $lang, $form = '' ) {
+	$c = bkb_find( bkb_form( $form )['fields']['slang']['choices'] ?? array(), $id );
 	return $c ? bkb_l( $c['label'], $lang, $id ) : $id;
 }
 
@@ -374,17 +416,27 @@ function bkb_privacy_url( $lang ) {
 	return get_privacy_policy_url();
 }
 
-/** Everything the form needs, in the page language. */
-function bkb_front_config( $lang ) {
+/**
+ * Everything the form needs, in the page language.
+ *
+ * @param mixed $form The code of the form, '' for the main one.
+ */
+function bkb_front_config( $lang, $form = '' ) {
 	$t    = bkb_t( $lang );
 	$c    = bkb_cfg();
+	$fm   = bkb_form( $form );
+	// The form's own button text, if it has one in this language.
+	$own_submit = trim( (string) ( $fm['style']['submit'][ $lang ] ?? '' ) );
+	if ( '' !== $own_submit ) {
+		$t['submit'] = $own_submit;
+	}
 	$lab  = fn( $x ) => array(
 		'id'     => (string) $x['id'],
 		'label'  => bkb_l( $x['label'] ?? array(), $lang, (string) $x['id'] ),
 		'labels' => (array) ( $x['label'] ?? array() ),
 	);
 	$opts = array();
-	foreach ( (array) $c['options'] as $o ) {
+	foreach ( bkb_form_items( $fm, 'options', $c['options'] ) as $o ) {
 		$opts[] = array_merge(
 			$lab( $o ),
 			array(
@@ -401,7 +453,7 @@ function bkb_front_config( $lang ) {
 			)
 		);
 	}
-	$f      = (array) $c['fields'];
+	$f      = (array) $fm['fields'];
 	$slangs = array();
 	foreach ( (array) ( $f['slang']['choices'] ?? array() ) as $ch ) {
 		if ( ! in_array( $lang, (array) ( $ch['hide'] ?? array() ), true ) ) {
@@ -411,24 +463,27 @@ function bkb_front_config( $lang ) {
 	$ids = array_column( $slangs, 'id' );
 	return array(
 		'lang'      => $lang,
+		'form'      => $fm['id'],
+		'layout'    => $fm['layout'],
+		'days'      => 'request' === $fm['layout'] ? bkb_request_days() : null,
 		'api'       => esc_url_raw( rest_url( 'bk-booking/v1/' ) ),
 		't'         => $t,
 		'privacy'   => bkb_privacy_url( $lang ),
-		'services'  => array_map( fn( $s ) => $lab( $s ) + array( 'price' => (float) ( $s['price'] ?? 0 ) ), (array) $c['services'] ),
+		'services'  => array_map( fn( $s ) => $lab( $s ) + array( 'price' => (float) ( $s['price'] ?? 0 ) ), bkb_form_items( $fm, 'services', $c['services'] ) ),
 		'money'     => array(
 			'currency' => (string) ( $c['price']['currency'] ?? '' ),
 			'before'   => ! empty( $c['price']['before'] ),
 			'dec'      => $GLOBALS['wp_locale']->number_format['decimal_point'] ?? '.',
 			'thou'     => $GLOBALS['wp_locale']->number_format['thousands_sep'] ?? ' ',
 		),
-		'locations' => array_map( $lab, (array) $c['locations'] ),
+		'locations' => array_map( $lab, bkb_form_items( $fm, 'locations', $c['locations'] ) ),
 		'packages'  => array_map(
 			fn( $x ) => $lab( $x ) + array(
 				'hours'     => (float) $x['hours'],
 				'price'     => (float) ( $x['price'] ?? 0 ),
 				'locations' => array_values( (array) ( $x['locations'] ?? array() ) ),
 			),
-			(array) $c['packages']
+			bkb_form_items( $fm, 'packages', $c['packages'] )
 		),
 		'options'   => $opts,
 		'durations' => bkb_durations(),
@@ -444,13 +499,29 @@ function bkb_front_config( $lang ) {
 			),
 			'message' => ! empty( $f['message']['on'] ),
 			'slang'   => ! empty( $f['slang']['on'] ) && $slangs ? $slangs : array(),
+			'custom'  => array_map(
+				fn( $x ) => array(
+					'id'          => (string) $x['id'],
+					'type'        => (string) $x['type'],
+					'label'       => bkb_l( $x['label'], $lang, (string) $x['id'] ),
+					'placeholder' => bkb_l( $x['placeholder'], $lang ),
+					'required'    => ! empty( $x['required'] ),
+					'choices'     => array_map( $lab, (array) $x['choices'] ),
+				),
+				(array) ( $f['custom'] ?? array() )
+			),
 		),
 		'slang'     => in_array( $lang, $ids, true ) ? $lang : ( in_array( 'en', $ids, true ) ? 'en' : ( $ids[0] ?? '' ) ),
 	);
 }
 
-function bkb_style_attr() {
-	$s   = (array) apply_filters( 'bkb_style', (array) bkb_cfg( 'style' ) );
+/**
+ * The colors, fonts and corners of a form as CSS variables for its style attribute.
+ *
+ * @param mixed $form The code of the form.
+ */
+function bkb_style_attr( $form = '' ) {
+	$s   = (array) apply_filters( 'bkb_style', (array) bkb_form( $form )['style'], bkb_form( $form )['id'] );
 	$css = '--ink:' . $s['ink'] . ';--cream:' . $s['paper'] . ';--gold:' . $s['accent'] . ';';
 	if ( ! empty( $s['heading_font'] ) ) {
 		$css .= '--bkb-head:' . $s['heading_font'] . ';';
@@ -458,18 +529,31 @@ function bkb_style_attr() {
 	if ( ! empty( $s['body_font'] ) ) {
 		$css .= '--bkb-body:' . $s['body_font'] . ';';
 	}
+	if ( is_numeric( $s['radius'] ?? '' ) ) {
+		$css .= '--bkb-r:' . (int) $s['radius'] . 'px;--bkb-rb:' . (int) $s['radius'] . 'px;';
+	}
 	return $css;
 }
 
 function bkb_shortcode( $atts ) {
-	$atts = shortcode_atts( array( 'lang' => '' ), $atts );
+	$atts = shortcode_atts(
+		array(
+			'lang' => '',
+			'form' => '',
+		),
+		$atts
+	);
 	$lang = bkb_page_lang( (string) $atts['lang'] );
+	$form = bkb_form( (string) $atts['form'] )['id'];
 	$t    = bkb_t( $lang );
 	wp_enqueue_style( 'bk-booking', BKB_URL . 'assets/booking.css', array(), BKB_VER );
 	Shootbook\WordPress\Scripts::enqueue( 'bk-booking', 'booking' );
-	wp_add_inline_script( 'bk-booking', 'window.BKB=' . wp_json_encode( apply_filters( 'bkb_front_config', bkb_front_config( $lang ), $lang ) ) . ';', 'before' );
+	wp_add_inline_script( 'bk-booking', 'window.BKB=' . wp_json_encode( apply_filters( 'bkb_front_config', bkb_front_config( $lang, $form ), $lang, $form ) ) . ';', 'before' );
 	do_action( 'bkb_enqueue', $lang );
-	return '<div class="bkb" id="bkb" data-lang="' . esc_attr( $lang ) . '" style="' . esc_attr( bkb_style_attr() ) . '"><p class="bkb-loading">' . esc_html( $t['loading'] ) . '</p></div>';
+	$st  = (array) bkb_form( $form )['style'];
+	$cls = 'bkb' . ( isset( $st['numbers'] ) && ! $st['numbers'] ? ' bkb-nonum' : '' ) . ( ! empty( $st['onecol'] ) ? ' bkb-onecol' : '' );
+	$own = '' !== (string) ( $st['css'] ?? '' ) ? '<style id="bkb-css-' . esc_attr( $form ) . '">' . str_replace( '<', '', (string) $st['css'] ) . '</style>' : '';
+	return '<div class="' . esc_attr( $cls ) . '" id="bkb" data-lang="' . esc_attr( $lang ) . '" data-form="' . esc_attr( $form ) . '" style="' . esc_attr( bkb_style_attr( $form ) ) . '"><p class="bkb-loading">' . esc_html( $t['loading'] ) . '</p></div>' . $own;
 }
 add_shortcode( 'bk_booking', 'bkb_shortcode' );
 add_shortcode( 'booking_calendar', 'bkb_shortcode' );

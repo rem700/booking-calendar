@@ -96,7 +96,7 @@ final class BookingsScreen implements Screen {
 	public function column( string $col, int $id ): void {
 		$b = bkb_get( $id );
 		if ( 'bkb_when' === $col ) {
-			echo esc_html( wp_date( 'j.m.Y H:i', (int) $b['start'], wp_timezone() ) . '–' . wp_date( 'H:i', (int) $b['end'], wp_timezone() ) );
+			echo esc_html( bkb_is_flex( $b ) ? wp_date( 'j.m.Y', (int) $b['start'], wp_timezone() ) . ', ' . __( 'time not set yet', 'shootbook' ) : wp_date( 'j.m.Y H:i', (int) $b['start'], wp_timezone() ) . '–' . wp_date( 'H:i', (int) $b['end'], wp_timezone() ) );
 		} elseif ( 'bkb_who' === $col ) {
 			echo esc_html( $b['name'] ) . '<br>' . ( $b['email'] ? '<a href="mailto:' . esc_attr( $b['email'] ) . '">' . esc_html( $b['email'] ) . '</a>' : esc_html( $b['phone'] ) );
 		} elseif ( 'bkb_state' === $col ) {
@@ -149,7 +149,8 @@ final class BookingsScreen implements Screen {
 			'label' => $label,
 			'class' => $css,
 		);
-		if ( 'confirmed' !== $b['status'] ) {
+		// A request without a time is confirmed after its time is set below.
+		if ( 'confirmed' !== $b['status'] && ! bkb_is_flex( $b ) ) {
 			$actions[] = $answer( 'confirmed', $b['email'] ? __( 'Confirm and e-mail the client', 'shootbook' ) : __( 'Confirm', 'shootbook' ), 'button-primary' );
 		}
 		if ( 'declined' !== $b['status'] ) {
@@ -161,7 +162,8 @@ final class BookingsScreen implements Screen {
 			'admin/booking/details',
 			array(
 				'status_html'    => bkb_status_label( $b['status'] ),
-				'when'           => wp_date( 'l, j F Y', (int) $b['start'], $tz ) . ', ' . wp_date( 'H:i', (int) $b['start'], $tz ) . '–' . wp_date( 'H:i', (int) $b['end'], $tz ),
+				'when'           => bkb_is_flex( $b ) ? wp_date( 'l, j F Y', (int) $b['start'], $tz ) . ', ' . __( 'time not set yet', 'shootbook' ) : wp_date( 'l, j F Y', (int) $b['start'], $tz ) . ', ' . wp_date( 'H:i', (int) $b['start'], $tz ) . '–' . wp_date( 'H:i', (int) $b['end'], $tz ),
+				'flex'           => bkb_is_flex( $b ),
 				'prep'           => (bool) (int) bkb_cfg( 'schedule' )['prep'],
 				'lines'          => array_slice( bkb_summary_lines( $b, bkb_admin_lang(), true ), 1 ),
 				'msg'            => (string) $b['msg'],
@@ -224,6 +226,8 @@ final class BookingsScreen implements Screen {
 			$out[] = array( 'success', __( 'The time is changed. The client did not get an e-mail about it, please tell them yourself.', 'shootbook' ) );
 		} elseif ( 'busy' === $moved ) {
 			$out[] = array( 'error', __( 'This time is busy. Choose another one or tick “even if the time is busy”.', 'shootbook' ) );
+		} elseif ( 'flex' === $moved ) {
+			$out[] = array( 'error', __( 'Set the time first, then confirm.', 'shootbook' ) );
 		} elseif ( 'bad' === $moved ) {
 			$out[] = array( 'error', __( 'Check the date and the time.', 'shootbook' ) );
 		}
@@ -242,8 +246,11 @@ final class BookingsScreen implements Screen {
 
 	/** Confirms or declines a request and e-mails the client. */
 	public function change_status(): never {
-		$id   = self::request_id();
-		$s    = (string) ( $_GET['s'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput -- checked in register().
+		$id = self::request_id();
+		$s  = (string) ( $_GET['s'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput -- checked in register().
+		if ( 'confirmed' === $s && bkb_is_flex( bkb_get( $id ) ) ) {
+			FormActions::back( 'post.php?post=' . $id . '&action=edit&bkb_moved=flex' );
+		}
 		$sent = $this->status->change( $id, BookingStatus::from( $s ) );
 		$mail = null === $sent ? '2' : ( true === $sent ? '1' : '0' );
 		FormActions::back( 'post.php?post=' . $id . '&action=edit&bkb_mail=' . $mail );

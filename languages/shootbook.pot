@@ -2191,3 +2191,138 @@ msgstr ""
 
 msgid "None"
 msgstr ""
+
+msgid "Main"
+msgstr ""
+
+msgid "Form"
+msgstr ""
+
+msgid "Form:"
+msgstr ""
+
+msgid "Forms"
+msgstr ""
+
+msgid "Form name"
+msgstr ""
+
+msgid "Shortcode"
+msgstr ""
+
+msgid "Add form"
+msgstr ""
+
+msgid "Each form has its own fields and look. Services, the schedule and texts are shared. Put a form on a page with its shortcode, or choose it on the Site widget page."
+msgstr ""
+
+msgid "A new form starts as a copy of the fields and look of the main form."
+msgstr ""
+
+msgid "Own fields"
+msgstr ""
+
+msgid "They come after the fields above, in this order. The answers are in the request and in the e-mail to you."
+msgstr ""
+
+msgid "Line"
+msgstr ""
+
+msgid "Text of several lines"
+msgstr ""
+
+msgid "List to choose from"
+msgstr ""
+
+msgid "Tick box"
+msgstr ""
+
+msgid "Number"
+msgstr ""
+
+msgid "Kind"
+msgstr ""
+
+msgid "Text before a choice"
+msgstr ""
+
+msgid "Add field"
+msgstr ""
+
+msgid "Nothing ticked in a row: the form shows all of them."
+msgstr ""
+
+msgid "Layout"
+msgstr ""
+
+msgid "All steps at once"
+msgstr ""
+
+msgid "One step at a time"
+msgstr ""
+
+msgid "One step at a time suits phones and narrow places on a site: “Back” and “Next” below, the price and the button on the last step."
+msgstr ""
+
+msgid "“Next” button (one step at a time)"
+msgstr ""
+
+msgid "“Back” button (one step at a time)"
+msgstr ""
+
+msgid "time not set yet"
+msgstr ""
+
+msgid "The client did not choose a time. Agree on it, set it below under “Change the time”, then confirm the request."
+msgstr ""
+
+msgid "Set the time first, then confirm."
+msgstr ""
+
+msgid "Request without a calendar"
+msgstr ""
+
+msgid "Request without a calendar: the client gives a preferred date instead of a free time. You agree on the time, set it in the request and then confirm it."
+msgstr ""
+
+msgid "Step 2 heading (request without a calendar)"
+msgstr ""
+
+msgid "“Preferred date” label"
+msgstr ""
+
+msgid "Note under the date (request without a calendar)"
+msgstr ""
+
+msgid "Instead of the time (request without a calendar)"
+msgstr ""
+
+msgid "Rounded corners"
+msgstr ""
+
+msgid "Buttons, days and the summary. Empty: almost square, as now."
+msgstr ""
+
+msgid "Step numbers"
+msgstr ""
+
+msgid "Show 01, 02, 03 next to the headings"
+msgstr ""
+
+msgid "Columns"
+msgstr ""
+
+msgid "Always one column, also on a wide screen"
+msgstr ""
+
+msgid "Empty: the text from the Texts tab."
+msgstr ""
+
+msgid "Own CSS"
+msgstr ""
+
+msgid "Works on the page and in the widget on other sites. To change only this form, start the rules with"
+msgstr ""
+
+msgid "Shows the changes before saving. Nothing is sent from it."
+msgstr ""
