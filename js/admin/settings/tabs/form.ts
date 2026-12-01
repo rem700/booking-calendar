@@ -363,6 +363,8 @@ function textNames(): Record< string, string > {
 		tz: __( 'Time zone note', 'shootbook' ),
 		note: __( 'Below the button', 'shootbook' ),
 		submit: __( 'Button', 'shootbook' ),
+		step_next: __( '“Next” button (one step at a time)', 'shootbook' ),
+		step_back: __( '“Back” button (one step at a time)', 'shootbook' ),
 		consent:
 			/* translators: %s stays as it is, the link to the privacy policy goes there */ __(
 				'Consent (%s is the link)',
@@ -464,6 +466,34 @@ export function style( e: Editor ): string {
 	return (
 		formPicker( e ) +
 		'<table class="form-table">' +
+		row(
+			__( 'Layout', 'shootbook' ),
+			(
+				[
+					[ 'all', __( 'All steps at once', 'shootbook' ) ],
+					[ 'steps', __( 'One step at a time', 'shootbook' ) ],
+				] as Array< [ string, string ] >
+			 )
+				.map(
+					( [ v, label ] ) =>
+						'<label class="bkb-inline"><input type="radio" name="bkb-layout" data-p="' +
+						b +
+						'layout" value="' +
+						v +
+						'"' +
+						( ( e.get( b + 'layout' ) || 'all' ) === v
+							? ' checked'
+							: '' ) +
+						'> ' +
+						esc( label ) +
+						'</label>'
+				)
+				.join( '' ),
+			__(
+				'One step at a time suits phones and narrow places on a site: “Back” and “Next” below, the price and the button on the last step.',
+				'shootbook'
+			)
+		) +
 		color( b + 'style.paper', __( 'Form background', 'shootbook' ) ) +
 		color(
 			b + 'style.ink',

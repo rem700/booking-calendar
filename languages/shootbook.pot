@@ -2251,3 +2251,21 @@ msgstr ""
 
 msgid "Nothing ticked in a row: the form shows all of them."
 msgstr ""
+
+msgid "Layout"
+msgstr ""
+
+msgid "All steps at once"
+msgstr ""
+
+msgid "One step at a time"
+msgstr ""
+
+msgid "One step at a time suits phones and narrow places on a site: “Back” and “Next” below, the price and the button on the last step."
+msgstr ""
+
+msgid "“Next” button (one step at a time)"
+msgstr ""
+
+msgid "“Back” button (one step at a time)"
+msgstr ""

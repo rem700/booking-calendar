@@ -2147,3 +2147,21 @@ msgstr "Добавить поле"
 
 msgid "Nothing ticked in a row: the form shows all of them."
 msgstr "Если в строке ничего не отмечено, форма показывает всё."
+
+msgid "Layout"
+msgstr "Раскладка"
+
+msgid "All steps at once"
+msgstr "Все шаги сразу"
+
+msgid "One step at a time"
+msgstr "Шаги по очереди"
+
+msgid "One step at a time suits phones and narrow places on a site: “Back” and “Next” below, the price and the button on the last step."
+msgstr "Шаги по очереди удобны на телефоне и в узком месте на сайте: внизу «Назад» и «Далее», цена и кнопка отправки на последнем шаге."
+
+msgid "“Next” button (one step at a time)"
+msgstr "Кнопка «Далее» (шаги по очереди)"
+
+msgid "“Back” button (one step at a time)"
+msgstr "Кнопка «Назад» (шаги по очереди)"
