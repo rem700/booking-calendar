@@ -341,3 +341,30 @@ test('request without a calendar: a day instead of a time, and the time is set b
   assert.equal(await adm.locator('a.button:has-text("Confirm")').count(), 1);
   await adm.close();
 });
+
+test('look of a form: corners, step numbers, one column, button text and own CSS', async () => {
+  seed();
+  setForms([{ id: 'look', name: 'Look', style: { radius: 12, numbers: false, onecol: true, submit: { en: 'Book the studio' }, css: '.bkb[data-form="look"] .bkb-submit{letter-spacing:3px}</style><script>alert(1)</script>' } }]);
+  const html = await (await fetch(WP_URL + '/?bkb_embed=1&lang=en&form=look')).text();
+  assert.doesNotMatch(html, /<script>alert/);
+  const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+  await page.goto(WP_URL + '/?bkb_embed=1&lang=en&form=look');
+  await page.waitForSelector('.bkb-form');
+  assert.equal(await page.getAttribute('.bkb', 'class'), 'bkb bkb-nonum bkb-onecol');
+  assert.equal(await page.textContent('.bkb-submit'), 'Book the studio');
+  const st = await page.evaluate(() => {
+    const cs = (s) => getComputedStyle(document.querySelector(s));
+    return {
+      radius: cs('.bkb-submit').borderTopLeftRadius,
+      spacing: cs('.bkb-submit').letterSpacing,
+      num: cs('.bkb-n').display,
+      cols: cs('.bkb-top').gridTemplateColumns.split(' ').length,
+    };
+  });
+  assert.deepEqual(st, { radius: '12px', spacing: '3px', num: 'none', cols: 1 });
+  await page.goto(WP_URL + '/?bkb_embed=1&lang=en');
+  await page.waitForSelector('.bkb-form');
+  assert.equal(await page.getAttribute('.bkb', 'class'), 'bkb', 'the main form keeps its look');
+  assert.equal(await page.locator('style[id^="bkb-css"]').count(), 0);
+  await page.close();
+});
