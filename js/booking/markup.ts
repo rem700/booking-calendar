@@ -1,7 +1,7 @@
 /* The HTML of the form, built once from window.BKB. */
 import { esc } from '../shared/html';
 import { fmtH, pad } from './format';
-import type { BookingConfig } from './types';
+import type { BookingConfig, CustomField } from './types';
 
 /** A row of buttons; the state key is in data-k and the value in data-v. */
 function seg(
@@ -47,18 +47,77 @@ function field(
 ): string {
 	return (
 		'<div class="bkb-f" data-f="' +
-		name +
+		esc( name ) +
 		'"><label for="bkb-' +
-		name +
+		esc( name ) +
 		'">' +
 		esc( label ) +
 		( req ? '\u00a0*' : '' ) +
 		'</label>' +
 		input +
 		'<div class="bkb-ferr" id="bkb-' +
-		name +
+		esc( name ) +
 		'-err"></div></div>'
 	);
+}
+
+/** One of the form's own fields; its name is "x-" and the field code. */
+function customField( f: CustomField ): string {
+	const n = 'x-' + f.id;
+	const attrs =
+		' id="bkb-' +
+		esc( n ) +
+		'" name="' +
+		esc( n ) +
+		'"' +
+		( f.required ? ' required' : '' ) +
+		' aria-describedby="bkb-' +
+		esc( n ) +
+		'-err"';
+	const ph = f.placeholder
+		? ' placeholder="' + esc( f.placeholder ) + '"'
+		: '';
+	if ( f.type === 'check' ) {
+		return (
+			'<div class="bkb-f bkb-f-check" data-f="' +
+			esc( n ) +
+			'"><label class="bkb-check"><input type="checkbox" value="1"' +
+			attrs +
+			'><span class="bkb-box" aria-hidden="true"></span><span>' +
+			esc( f.label ) +
+			( f.required ? '\u00a0*' : '' ) +
+			'</span></label><div class="bkb-ferr" id="bkb-' +
+			esc( n ) +
+			'-err"></div></div>'
+		);
+	}
+	let input: string;
+	if ( f.type === 'textarea' ) {
+		input = '<textarea rows="2"' + attrs + ph + '></textarea>';
+	} else if ( f.type === 'choice' ) {
+		input =
+			'<select' +
+			attrs +
+			'><option value="">' +
+			esc( f.placeholder || '—' ) +
+			'</option>' +
+			f.choices
+				.map(
+					( c ) =>
+						'<option value="' +
+						esc( c.id ) +
+						'">' +
+						esc( c.label ) +
+						'</option>'
+				)
+				.join( '' ) +
+			'</select>';
+	} else if ( f.type === 'number' ) {
+		input = '<input type="text" inputmode="decimal"' + attrs + ph + '>';
+	} else {
+		input = '<input type="text"' + attrs + ph + '>';
+	}
+	return field( n, f.label, input, f.required );
 }
 
 /** Step 1: service, location, duration with the packages, options. Empty when there is nothing to choose. */
@@ -173,6 +232,7 @@ function details( C: BookingConfig ): string {
 					false
 				)
 			: '' ) +
+		( F.custom || [] ).map( customField ).join( '' ) +
 		'<label class="bkb-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>' +
 		'<div class="bkb-f" data-f="consent"><label class="bkb-check"><input type="checkbox" name="consent" required aria-describedby="bkb-consent-err"><span class="bkb-box" aria-hidden="true"></span><span>' +
 		consent +

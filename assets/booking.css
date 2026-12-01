@@ -47,13 +47,15 @@ button.bkb-day[aria-pressed="true"]{background:var(--ink);color:var(--cream);bor
 .bkb-f{display:grid;gap:4px;min-width:0;margin-bottom:18px}
 .bkb-grid2 .bkb-f{margin-bottom:0}
 .bkb-f>label{font-size:12px;font-weight:600;letter-spacing:.02em;opacity:.75}
-.bkb input:not([type=checkbox]),.bkb textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:transparent;border:0;border-bottom:1.5px solid var(--line);border-radius:0;padding:8px 0 9px;outline:none;transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;appearance:none}
+.bkb input:not([type=checkbox]),.bkb textarea,.bkb select{width:100%;font:inherit;font-size:17px;color:var(--ink);background:transparent;border:0;border-bottom:1.5px solid var(--line);border-radius:0;padding:8px 0 9px;outline:none;transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;appearance:none}
 .bkb textarea{resize:vertical;min-height:66px}
-.bkb input:not([type=checkbox]):hover,.bkb textarea:hover{border-bottom-color:var(--ink)}
-.bkb input:not([type=checkbox]):focus,.bkb textarea:focus{border-bottom-color:var(--ink);box-shadow:0 1.5px 0 var(--gold)}
+.bkb select{cursor:pointer;padding-right:24px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 11px) 55%,calc(100% - 6px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.bkb-f-check{padding-top:4px}
+.bkb input:not([type=checkbox]):hover,.bkb textarea:hover,.bkb select:hover{border-bottom-color:var(--ink)}
+.bkb input:not([type=checkbox]):focus,.bkb textarea:focus,.bkb select:focus{border-bottom-color:var(--ink);box-shadow:0 1.5px 0 var(--gold)}
 .bkb ::placeholder{color:var(--ink);opacity:.4}
 .bkb-row-stack{margin:0}
-.bkb-f.is-bad input,.bkb-f.is-bad textarea{border-bottom-color:var(--bad);box-shadow:0 1px 0 var(--bad)}
+.bkb-f.is-bad input,.bkb-f.is-bad textarea,.bkb-f.is-bad select{border-bottom-color:var(--bad);box-shadow:0 1px 0 var(--bad)}
 .bkb-ferr{color:var(--bad);font-size:13px;font-weight:600;margin-top:4px}
 .bkb-ferr:empty{display:none}
 

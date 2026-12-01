@@ -235,26 +235,33 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 
 	/* ---------- fields ---------- */
 	form.addEventListener( 'change', ( e ) => {
-		if ( ( e.target as HTMLInputElement ).name === 'consent' && touched ) {
-			validator.check( 'consent' );
+		const n = ( e.target as HTMLInputElement ).name;
+		if ( ( n === 'consent' || n.indexOf( 'x-' ) === 0 ) && touched ) {
+			validator.check( n );
 		}
 	} );
-	[ 'name', 'email', 'details' ].forEach( ( n ) => {
-		const el = fields[ n ];
-		if ( ! el ) {
-			return;
-		}
-		el.addEventListener( 'blur', () => {
-			if ( el.value.trim() || touched ) {
-				validator.check( n );
+	[ 'name', 'email', 'details' ]
+		.concat(
+			( C.fields.custom || [] )
+				.filter( ( f ) => f.type !== 'check' )
+				.map( ( f ) => 'x-' + f.id )
+		)
+		.forEach( ( n ) => {
+			const el = fields[ n ];
+			if ( ! el ) {
+				return;
 			}
+			el.addEventListener( 'blur', () => {
+				if ( el.value.trim() || touched ) {
+					validator.check( n );
+				}
+			} );
+			el.addEventListener( 'input', () => {
+				if ( el.getAttribute( 'aria-invalid' ) === 'true' ) {
+					validator.check( n );
+				}
+			} );
 		} );
-		el.addEventListener( 'input', () => {
-			if ( el.getAttribute( 'aria-invalid' ) === 'true' ) {
-				validator.check( n );
-			}
-		} );
-	} );
 	[ 'name', 'phone', 'details', 'msg' ].forEach( ( n ) => {
 		const el = fields[ n ];
 		if ( el ) {
@@ -291,9 +298,24 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 			el: Date.now() - opened,
 			ui: C.lang,
 			form: C.form || '',
+			extra: extraValues(),
 			page: C.page || location.origin + location.pathname,
 			src: C.src != null ? C.src : storedSource(),
 		};
+	}
+
+	/** Answers to the form's own fields, by field code. */
+	function extraValues(): Record< string, string > {
+		const out: Record< string, string > = {};
+		( C.fields.custom || [] ).forEach( ( f ) => {
+			const el = fields[ 'x-' + f.id ];
+			if ( el && f.type === 'check' ) {
+				out[ f.id ] = el.checked ? '1' : '';
+			} else if ( el ) {
+				out[ f.id ] = el.value;
+			}
+		} );
+		return out;
 	}
 
 	function sent( email: string ): void {
