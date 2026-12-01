@@ -31,6 +31,8 @@ export type Texts = Record< string, string > & {
 /** window.BKB, printed by bkb_front_config() and the "bkb_front_config" filter. */
 export interface BookingConfig {
 	lang: string;
+	/** Code of the form: "main" or one of the added forms. */
+	form?: string;
 	api: string;
 	t: Texts;
 	privacy: string;

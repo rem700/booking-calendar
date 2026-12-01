@@ -290,6 +290,7 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 			website: f.website.value,
 			el: Date.now() - opened,
 			ui: C.lang,
+			form: C.form || '',
 			page: C.page || location.origin + location.pathname,
 			src: C.src != null ? C.src : storedSource(),
 		};

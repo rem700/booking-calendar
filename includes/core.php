@@ -194,17 +194,17 @@ function bkb_summary_lines( $b, $lang, $with_contact = false ) {
 			$lines[] = array( $t['phone'], $b['phone'] );
 		}
 		if ( $b['slang'] ) {
-			$lines[] = array( $t['session_lang'], bkb_slang_label( $b['slang'], $lang ) );
+			$lines[] = array( $t['session_lang'], bkb_slang_label( $b['slang'], $lang, (string) ( $b['form'] ?? '' ) ) );
 		}
 		if ( $b['details'] ) {
-			$lines[] = array( bkb_l( bkb_cfg( 'fields' )['details']['label'] ?? array(), $lang, $t['details'] ), $b['details'] );
+			$lines[] = array( bkb_l( bkb_form( (string) ( $b['form'] ?? '' ) )['fields']['details']['label'] ?? array(), $lang, $t['details'] ), $b['details'] );
 		}
 	}
 	return apply_filters( 'bkb_summary_lines', $lines, $b, $lang, $with_contact );
 }
 
-function bkb_slang_label( $id, $lang ) {
-	$c = bkb_find( bkb_cfg( 'fields' )['slang']['choices'] ?? array(), $id );
+function bkb_slang_label( $id, $lang, $form = '' ) {
+	$c = bkb_find( bkb_form( $form )['fields']['slang']['choices'] ?? array(), $id );
 	return $c ? bkb_l( $c['label'], $lang, $id ) : $id;
 }
 
@@ -374,10 +374,11 @@ function bkb_privacy_url( $lang ) {
 	return get_privacy_policy_url();
 }
 
-/** Everything the form needs, in the page language. */
-function bkb_front_config( $lang ) {
+/** Everything the form needs, in the page language. $form is the code of the form, '' for the main one. */
+function bkb_front_config( $lang, $form = '' ) {
 	$t    = bkb_t( $lang );
 	$c    = bkb_cfg();
+	$fm   = bkb_form( $form );
 	$lab  = fn( $x ) => array(
 		'id'     => (string) $x['id'],
 		'label'  => bkb_l( $x['label'] ?? array(), $lang, (string) $x['id'] ),
@@ -401,7 +402,7 @@ function bkb_front_config( $lang ) {
 			)
 		);
 	}
-	$f      = (array) $c['fields'];
+	$f      = (array) $fm['fields'];
 	$slangs = array();
 	foreach ( (array) ( $f['slang']['choices'] ?? array() ) as $ch ) {
 		if ( ! in_array( $lang, (array) ( $ch['hide'] ?? array() ), true ) ) {
@@ -411,6 +412,7 @@ function bkb_front_config( $lang ) {
 	$ids = array_column( $slangs, 'id' );
 	return array(
 		'lang'      => $lang,
+		'form'      => $fm['id'],
 		'api'       => esc_url_raw( rest_url( 'bk-booking/v1/' ) ),
 		't'         => $t,
 		'privacy'   => bkb_privacy_url( $lang ),
@@ -449,8 +451,8 @@ function bkb_front_config( $lang ) {
 	);
 }
 
-function bkb_style_attr() {
-	$s   = (array) apply_filters( 'bkb_style', (array) bkb_cfg( 'style' ) );
+function bkb_style_attr( $form = '' ) {
+	$s   = (array) apply_filters( 'bkb_style', (array) bkb_form( $form )['style'], bkb_form( $form )['id'] );
 	$css = '--ink:' . $s['ink'] . ';--cream:' . $s['paper'] . ';--gold:' . $s['accent'] . ';';
 	if ( ! empty( $s['heading_font'] ) ) {
 		$css .= '--bkb-head:' . $s['heading_font'] . ';';
@@ -462,14 +464,21 @@ function bkb_style_attr() {
 }
 
 function bkb_shortcode( $atts ) {
-	$atts = shortcode_atts( array( 'lang' => '' ), $atts );
+	$atts = shortcode_atts(
+		array(
+			'lang' => '',
+			'form' => '',
+		),
+		$atts
+	);
 	$lang = bkb_page_lang( (string) $atts['lang'] );
+	$form = bkb_form( (string) $atts['form'] )['id'];
 	$t    = bkb_t( $lang );
 	wp_enqueue_style( 'bk-booking', BKB_URL . 'assets/booking.css', array(), BKB_VER );
 	Shootbook\WordPress\Scripts::enqueue( 'bk-booking', 'booking' );
-	wp_add_inline_script( 'bk-booking', 'window.BKB=' . wp_json_encode( apply_filters( 'bkb_front_config', bkb_front_config( $lang ), $lang ) ) . ';', 'before' );
+	wp_add_inline_script( 'bk-booking', 'window.BKB=' . wp_json_encode( apply_filters( 'bkb_front_config', bkb_front_config( $lang, $form ), $lang, $form ) ) . ';', 'before' );
 	do_action( 'bkb_enqueue', $lang );
-	return '<div class="bkb" id="bkb" data-lang="' . esc_attr( $lang ) . '" style="' . esc_attr( bkb_style_attr() ) . '"><p class="bkb-loading">' . esc_html( $t['loading'] ) . '</p></div>';
+	return '<div class="bkb" id="bkb" data-lang="' . esc_attr( $lang ) . '" data-form="' . esc_attr( $form ) . '" style="' . esc_attr( bkb_style_attr( $form ) ) . '"><p class="bkb-loading">' . esc_html( $t['loading'] ) . '</p></div>';
 }
 add_shortcode( 'bk_booking', 'bkb_shortcode' );
 add_shortcode( 'booking_calendar', 'bkb_shortcode' );

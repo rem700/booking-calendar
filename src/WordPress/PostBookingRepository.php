@@ -26,7 +26,7 @@ final class PostBookingRepository implements BookingRepository {
 	/**
 	 * Meta fields of a request, read by get(). The last ones were saved by version 1.
 	 */
-	private const FIELDS = array( 'date', 'time', 'service', 'location', 'hours', 'pack', 'opts', 'price', 'name', 'email', 'phone', 'details', 'slang', 'msg', 'ui', 'page', 'start', 'end', 'status', 'pkg', 'loc', 'h', 'ph', 'smk', 'vid', 'guests' );
+	private const FIELDS = array( 'date', 'time', 'service', 'location', 'hours', 'pack', 'opts', 'price', 'name', 'email', 'phone', 'details', 'slang', 'msg', 'ui', 'page', 'form', 'start', 'end', 'status', 'pkg', 'loc', 'h', 'ph', 'smk', 'vid', 'guests' );
 
 	/**
 	 * A request as an array (also reads requests saved by version 1).

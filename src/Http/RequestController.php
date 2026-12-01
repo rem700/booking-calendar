@@ -76,7 +76,8 @@ final class RequestController {
 			return ApiResponse::error( 'spam', 'spam', 400 );
 		}
 		$lang   = in_array( $p['ui'] ?? '', bkb_langs(), true ) ? $p['ui'] : bkb_langs()[0];
-		$fields = (array) bkb_cfg( 'fields' );
+		$form   = bkb_form( (string) ( $p['form'] ?? '' ) );
+		$fields = (array) $form['fields'];
 		$svc    = (string) ( $p['service'] ?? '' );
 		$loc    = (string) ( $p['location'] ?? '' );
 		$hours  = bkb_valid_duration( $p['hours'] ?? 0 );
@@ -128,6 +129,7 @@ final class RequestController {
 			'slang'    => ( ! empty( $fields['slang']['on'] ) && in_array( $p['slang'] ?? '', $slangs, true ) ) ? $p['slang'] : '',
 			'msg'      => ! empty( $fields['message']['on'] ) ? mb_substr( sanitize_textarea_field( (string) ( $p['msg'] ?? '' ) ), 0, 1500 ) : '',
 			'ui'       => $lang,
+			'form'     => $form['id'],
 			'page'     => wp_validate_redirect( esc_url_raw( (string) ( $p['page'] ?? '' ) ), home_url( '/' ) ),
 			'consent'  => ! empty( $p['consent'] ),
 		);
