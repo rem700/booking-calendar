@@ -2165,3 +2165,30 @@ msgstr "Кнопка «Далее» (шаги по очереди)"
 
 msgid "“Back” button (one step at a time)"
 msgstr "Кнопка «Назад» (шаги по очереди)"
+
+msgid "time not set yet"
+msgstr "время ещё не выбрано"
+
+msgid "The client did not choose a time. Agree on it, set it below under “Change the time”, then confirm the request."
+msgstr "Клиент не выбирал время. Согласуйте его, укажите ниже в разделе «Перенести на другое время» и потом подтвердите заявку."
+
+msgid "Set the time first, then confirm."
+msgstr "Сначала укажите время, потом подтвердите."
+
+msgid "Request without a calendar"
+msgstr "Заявка без календаря"
+
+msgid "Request without a calendar: the client gives a preferred date instead of a free time. You agree on the time, set it in the request and then confirm it."
+msgstr "Заявка без календаря: клиент указывает желаемую дату, а не свободное время. Вы согласуете время, указываете его в заявке и потом подтверждаете."
+
+msgid "Step 2 heading (request without a calendar)"
+msgstr "Заголовок шага 2 (заявка без календаря)"
+
+msgid "“Preferred date” label"
+msgstr "Подпись «Желаемая дата»"
+
+msgid "Note under the date (request without a calendar)"
+msgstr "Пояснение под датой (заявка без календаря)"
+
+msgid "Instead of the time (request without a calendar)"
+msgstr "Вместо времени (заявка без календаря)"

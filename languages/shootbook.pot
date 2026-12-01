@@ -2269,3 +2269,30 @@ msgstr ""
 
 msgid "“Back” button (one step at a time)"
 msgstr ""
+
+msgid "time not set yet"
+msgstr ""
+
+msgid "The client did not choose a time. Agree on it, set it below under “Change the time”, then confirm the request."
+msgstr ""
+
+msgid "Set the time first, then confirm."
+msgstr ""
+
+msgid "Request without a calendar"
+msgstr ""
+
+msgid "Request without a calendar: the client gives a preferred date instead of a free time. You agree on the time, set it in the request and then confirm it."
+msgstr ""
+
+msgid "Step 2 heading (request without a calendar)"
+msgstr ""
+
+msgid "“Preferred date” label"
+msgstr ""
+
+msgid "Note under the date (request without a calendar)"
+msgstr ""
+
+msgid "Instead of the time (request without a calendar)"
+msgstr ""

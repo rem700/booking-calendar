@@ -365,6 +365,19 @@ function textNames(): Record< string, string > {
 		submit: __( 'Button', 'shootbook' ),
 		step_next: __( '“Next” button (one step at a time)', 'shootbook' ),
 		step_back: __( '“Back” button (one step at a time)', 'shootbook' ),
+		h_when: __(
+			'Step 2 heading (request without a calendar)',
+			'shootbook'
+		),
+		pref_date: __( '“Preferred date” label', 'shootbook' ),
+		req_note: __(
+			'Note under the date (request without a calendar)',
+			'shootbook'
+		),
+		time_open: __(
+			'Instead of the time (request without a calendar)',
+			'shootbook'
+		),
 		consent:
 			/* translators: %s stays as it is, the link to the privacy policy goes there */ __(
 				'Consent (%s is the link)',
@@ -472,6 +485,10 @@ export function style( e: Editor ): string {
 				[
 					[ 'all', __( 'All steps at once', 'shootbook' ) ],
 					[ 'steps', __( 'One step at a time', 'shootbook' ) ],
+					[
+						'request',
+						__( 'Request without a calendar', 'shootbook' ),
+					],
 				] as Array< [ string, string ] >
 			 )
 				.map(
@@ -492,7 +509,12 @@ export function style( e: Editor ): string {
 			__(
 				'One step at a time suits phones and narrow places on a site: “Back” and “Next” below, the price and the button on the last step.',
 				'shootbook'
-			)
+			) +
+				'<br>' +
+				__(
+					'Request without a calendar: the client gives a preferred date instead of a free time. You agree on the time, set it in the request and then confirm it.',
+					'shootbook'
+				)
 		) +
 		color( b + 'style.paper', __( 'Form background', 'shootbook' ) ) +
 		color(
