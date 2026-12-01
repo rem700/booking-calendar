@@ -2144,3 +2144,6 @@ msgstr "Текст до выбора"
 
 msgid "Add field"
 msgstr "Добавить поле"
+
+msgid "Nothing ticked in a row: the form shows all of them."
+msgstr "Если в строке ничего не отмечено, форма показывает всё."

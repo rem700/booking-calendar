@@ -2,7 +2,7 @@
 import { __ } from '@wordpress/i18n';
 import { esc } from '../../../shared/html';
 import { Editor, addBtn, listTools, row } from '../editor';
-import type { CustomField, SlangChoice } from '../types';
+import type { CustomField, Item, SlangChoice } from '../types';
 
 /** Which form the tab changes, when there is more than one. */
 function formPicker( e: Editor ): string {
@@ -135,6 +135,58 @@ function customFields( e: Editor, b: string ): string {
 	);
 }
 
+/** Ticks for the services, locations, packages and options that added form i shows. */
+function onlyChecks( e: Editor, i: number ): string {
+	const groups: Array< [ string, string ] > = [
+		[ 'services', __( 'Services', 'shootbook' ) ],
+		[ 'locations', __( 'Locations', 'shootbook' ) ],
+		[ 'packages', __( 'Packages', 'shootbook' ) ],
+		[ 'options', __( 'Options', 'shootbook' ) ],
+	];
+	const lang = e.langs()[ 0 ];
+	const html = groups
+		.map( ( [ k, title ] ) => {
+			const items = ( e.S[ k ] as Array< Item > ) || [];
+			// A single service or location is always shown; a package or an option can be left out.
+			const least = k === 'services' || k === 'locations' ? 2 : 1;
+			if ( items.length < least ) {
+				return '';
+			}
+			const path = 'forms.' + i + '.only.' + k;
+			const only = ( e.get( path ) as string[] ) || [];
+			return (
+				'<div class="bkb-only"><strong>' +
+				esc( title ) +
+				':</strong> ' +
+				items
+					.map(
+						( x ) =>
+							'<label class="bkb-inline"><input type="checkbox" data-only="' +
+							path +
+							'" value="' +
+							esc( x.id ) +
+							'"' +
+							( only.indexOf( x.id ) >= 0 ? ' checked' : '' ) +
+							'> ' +
+							esc( ( x.label && x.label[ lang ] ) || x.id ) +
+							'</label>'
+					)
+					.join( '' ) +
+				'</div>'
+			);
+		} )
+		.join( '' );
+	return html
+		? html +
+				'<p class="description">' +
+				__(
+					'Nothing ticked in a row: the form shows all of them.',
+					'shootbook'
+				) +
+				'</p>'
+		: '';
+}
+
 /** The shortcode of a form. */
 function shortcode( id: string ): string {
 	return '[booking_calendar' + ( id ? ' form="' + id + '"' : '' ) + ']';
@@ -177,6 +229,8 @@ export function forms( e: Editor ): string {
 					esc( shortcode( f.id ) ) +
 					'</code></td><td>' +
 					listTools( 'forms', i, list.length ) +
+					'</td></tr><tr class="bkb-form-only"><td colspan="4">' +
+					onlyChecks( e, i ) +
 					'</td></tr>'
 			)
 			.join( '' ) +

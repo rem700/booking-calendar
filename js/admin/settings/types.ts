@@ -53,6 +53,8 @@ export interface FormItem {
 	name: string;
 	fields: Settings[ 'fields' ];
 	style: Record< string, string >;
+	/** Codes of the services, locations, packages and options it shows; empty: all. */
+	only?: Record< string, string[] >;
 }
 
 export interface Reply {

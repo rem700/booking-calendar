@@ -2248,3 +2248,6 @@ msgstr ""
 
 msgid "Add field"
 msgstr ""
+
+msgid "Nothing ticked in a row: the form shows all of them."
+msgstr ""

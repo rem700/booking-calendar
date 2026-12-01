@@ -308,6 +308,11 @@ function start(
 			e.set( op + '.locations', checkedValues( 'data-optloc', op ) );
 			return;
 		}
+		if ( t.hasAttribute( 'data-only' ) ) {
+			const op = t.getAttribute( 'data-only' )!;
+			e.set( op, checkedValues( 'data-only', op ) );
+			return;
+		}
 		if ( t.hasAttribute( 'data-hide' ) ) {
 			const hp = t.getAttribute( 'data-hide' )!;
 			e.set( hp + '.hide', checkedValues( 'data-hide', hp ) );
