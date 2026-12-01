@@ -2,10 +2,98 @@
 import { __ } from '@wordpress/i18n';
 import { esc } from '../../../shared/html';
 import { Editor, addBtn, listTools, row } from '../editor';
+import type { SlangChoice } from '../types';
+
+/** Which form the tab changes, when there is more than one. */
+function formPicker( e: Editor ): string {
+	const list = e.S.forms || [];
+	if ( ! list.length ) {
+		return '';
+	}
+	e.base();
+	return (
+		'<p class="bkb-formpick"><label>' +
+		__( 'Form:', 'shootbook' ) +
+		' <select data-formpick="1"><option value="-1">' +
+		esc( __( 'Main', 'shootbook' ) ) +
+		'</option>' +
+		list
+			.map(
+				( f, i ) =>
+					'<option value="' +
+					i +
+					'"' +
+					( i === e.form ? ' selected' : '' ) +
+					'>' +
+					esc( f.name || f.id ) +
+					'</option>'
+			)
+			.join( '' ) +
+		'</select></label></p>'
+	);
+}
+
+/** The shortcode of a form. */
+function shortcode( id: string ): string {
+	return '[booking_calendar' + ( id ? ' form="' + id + '"' : '' ) + ']';
+}
+
+/** The list of forms: the main one and the added ones, each with its name, code and shortcode. */
+export function forms( e: Editor ): string {
+	const list = e.S.forms || [];
+	return (
+		'<p class="description">' +
+		__(
+			'Each form has its own fields and look. Services, the schedule and texts are shared. Put a form on a page with its shortcode, or choose it on the Site widget page.',
+			'shootbook'
+		) +
+		'</p>' +
+		'<table class="widefat striped bkb-forms"><thead><tr><th>' +
+		__( 'Form name', 'shootbook' ) +
+		'</th><th>' +
+		__( 'Code', 'shootbook' ) +
+		'</th><th>' +
+		__( 'Shortcode', 'shootbook' ) +
+		'</th><th></th></tr></thead><tbody>' +
+		'<tr><td><strong>' +
+		esc( __( 'Main', 'shootbook' ) ) +
+		'</strong></td><td><code>main</code></td><td><code>' +
+		shortcode( '' ) +
+		'</code></td><td></td></tr>' +
+		list
+			.map(
+				( f, i ) =>
+					'<tr><td>' +
+					e.text( 'forms.' + i + '.name' ) +
+					'</td><td><input type="text" class="regular-text" style="width:10em" data-p="forms.' +
+					i +
+					'.id" data-t="formid" value="' +
+					esc( f.id ) +
+					'" placeholder="' +
+					esc( __( 'Latin letters, no spaces', 'shootbook' ) ) +
+					'"></td><td><code>' +
+					esc( shortcode( f.id ) ) +
+					'</code></td><td>' +
+					listTools( 'forms', i, list.length ) +
+					'</td></tr>'
+			)
+			.join( '' ) +
+		'</tbody></table>' +
+		addBtn( 'forms', __( 'Add form', 'shootbook' ) ) +
+		'<p class="description">' +
+		__(
+			'A new form starts as a copy of the fields and look of the main form.',
+			'shootbook'
+		) +
+		'</p>'
+	);
+}
 
 export function fields( e: Editor ): string {
-	const sl = ( e.S.fields.slang && e.S.fields.slang.choices ) || [];
+	const b = e.base();
+	const sl = ( e.get( b + 'fields.slang.choices' ) as SlangChoice[] ) || [];
 	return (
+		formPicker( e ) +
 		'<table class="form-table">' +
 		row(
 			__( 'Name and e-mail', 'shootbook' ),
@@ -14,26 +102,26 @@ export function fields( e: Editor ): string {
 		row(
 			__( 'Phone', 'shootbook' ),
 			e.check(
-				'fields.phone.on',
+				b + 'fields.phone.on',
 				__( 'Show (optional field)', 'shootbook' )
 			)
 		) +
 		row(
 			__( 'Details field', 'shootbook' ),
-			e.check( 'fields.details.on', __( 'Show', 'shootbook' ) ) +
+			e.check( b + 'fields.details.on', __( 'Show', 'shootbook' ) ) +
 				'<br>' +
 				e.check(
-					'fields.details.required',
+					b + 'fields.details.required',
 					__( 'Required', 'shootbook' )
 				) +
 				'<div class="bkb-sub">' +
 				__( 'Label', 'shootbook' ) +
 				'</div>' +
-				e.labels( 'fields.details.label' ) +
+				e.labels( b + 'fields.details.label' ) +
 				'<div class="bkb-sub">' +
 				__( 'Placeholder', 'shootbook' ) +
 				'</div>' +
-				e.labels( 'fields.details.placeholder' ),
+				e.labels( b + 'fields.details.placeholder' ),
 			__(
 				'For example “Guests: height and build of each” or “What needs to be done”.',
 				'shootbook'
@@ -42,19 +130,19 @@ export function fields( e: Editor ): string {
 		row(
 			__( 'Message', 'shootbook' ),
 			e.check(
-				'fields.message.on',
+				b + 'fields.message.on',
 				__( 'Show the “Anything else” field', 'shootbook' )
 			)
 		) +
 		row(
 			__( 'Session language', 'shootbook' ),
 			e.check(
-				'fields.slang.on',
+				b + 'fields.slang.on',
 				__( 'Ask which language the session should be in', 'shootbook' )
 			) +
 				sl
 					.map( ( c, j ) => {
-						const cp = 'fields.slang.choices.' + j;
+						const cp = b + 'fields.slang.choices.' + j;
 						return (
 							'<div class="bkb-choice">' +
 							e.idInput( cp + '.id' ) +
@@ -79,13 +167,17 @@ export function fields( e: Editor ): string {
 										'</label>'
 								)
 								.join( '' ) +
-							listTools( 'fields.slang.choices', j, sl.length ) +
+							listTools(
+								b + 'fields.slang.choices',
+								j,
+								sl.length
+							) +
 							'</div>'
 						);
 					} )
 					.join( '' ) +
 				addBtn(
-					'fields.slang.choices',
+					b + 'fields.slang.choices',
 					__( 'Add language', 'shootbook' )
 				)
 		) +
@@ -193,6 +285,7 @@ export function texts( e: Editor ): string {
 }
 
 export function style( e: Editor ): string {
+	const b = e.base();
 	const color = ( path: string, label: string ) =>
 		row(
 			label,
@@ -205,16 +298,20 @@ export function style( e: Editor ): string {
 				'</code>'
 		);
 	return (
+		formPicker( e ) +
 		'<table class="form-table">' +
-		color( 'style.paper', __( 'Form background', 'shootbook' ) ) +
-		color( 'style.ink', __( 'Text and selected buttons', 'shootbook' ) ) +
+		color( b + 'style.paper', __( 'Form background', 'shootbook' ) ) +
 		color(
-			'style.accent',
+			b + 'style.ink',
+			__( 'Text and selected buttons', 'shootbook' )
+		) +
+		color(
+			b + 'style.accent',
 			__( 'Accent (the “Send” button)', 'shootbook' )
 		) +
 		row(
 			__( 'Heading font', 'shootbook' ),
-			e.text( 'style.heading_font' ),
+			e.text( b + 'style.heading_font' ),
 			__(
 				'A font already loaded on the site, for example “Unbounded, sans-serif”. Empty: same as the site.',
 				'shootbook'
@@ -222,7 +319,7 @@ export function style( e: Editor ): string {
 		) +
 		row(
 			__( 'Text font', 'shootbook' ),
-			e.text( 'style.body_font' ),
+			e.text( b + 'style.body_font' ),
 			__( 'Empty: same as the site.', 'shootbook' )
 		) +
 		'</table>'

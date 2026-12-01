@@ -9,7 +9,7 @@ import { copy, fromHm } from './path';
 import { general } from './tabs/general';
 import { schedule } from './tabs/schedule';
 import { locations, options, packages, services } from './tabs/catalog';
-import { fields, style, texts } from './tabs/form';
+import { fields, forms, style, texts } from './tabs/form';
 import { io, replies } from './tabs/replies';
 import type { AdminConfig, Day } from './types';
 
@@ -22,6 +22,7 @@ const RENDER: Record< string, Tab > = {
 	packages,
 	locations,
 	options,
+	forms,
 	fields,
 	texts,
 	replies,
@@ -37,6 +38,7 @@ function tabs(): Array< [ string, string ] > {
 		[ 'packages', __( 'Packages', 'shootbook' ) ],
 		[ 'locations', __( 'Locations', 'shootbook' ) ],
 		[ 'options', __( 'Options', 'shootbook' ) ],
+		[ 'forms', __( 'Forms', 'shootbook' ) ],
 		[ 'fields', __( 'Form fields', 'shootbook' ) ],
 		[ 'texts', __( 'Texts', 'shootbook' ) ],
 		[ 'replies', __( 'Reply templates', 'shootbook' ) ],
@@ -47,6 +49,10 @@ function tabs(): Array< [ string, string ] > {
 
 /** A new item of the list at path. */
 export function blank( path: string ): Record< string, unknown > {
+	// The language choices of an added form sit under "forms.N.".
+	if ( /(^|\.)fields\.slang\.choices$/.test( path ) ) {
+		path = 'fields.slang.choices';
+	}
 	switch ( path ) {
 		case 'packages':
 			return { id: '', label: {}, hours: 5, price: '', locations: [] };
@@ -91,6 +97,8 @@ export function fieldValue(
 				.filter( ( x ) => x > 0 );
 		case 'id':
 			return v.replace( /[^\w\- .]/g, '' );
+		case 'formid':
+			return v.toLowerCase().replace( /[^a-z0-9_\-]/g, '' );
 		default:
 			return v;
 	}
@@ -163,7 +171,20 @@ function start(
 			return;
 		}
 		const i = parseInt( t.getAttribute( 'data-i' )!, 10 );
-		if ( act === 'add' ) {
+		if ( act === 'add' && path === 'forms' ) {
+			// A new form starts as a copy of the main one.
+			const ids = list.map( ( f ) => ( f as { id: string } ).id );
+			let n = list.length + 2;
+			while ( ids.indexOf( 'form' + n ) >= 0 ) {
+				n++;
+			}
+			list.push( {
+				id: 'form' + n,
+				name: __( 'Form', 'shootbook' ) + ' ' + n,
+				fields: copy( e.S.fields ),
+				style: copy( e.S.style || {} ),
+			} );
+		} else if ( act === 'add' ) {
 			list.push( blank( path ) );
 		}
 		if ( act === 'del' ) {
@@ -231,6 +252,11 @@ function start(
 
 	function onField( ev: Event ): void {
 		const t = ev.target as HTMLInputElement;
+		if ( t.hasAttribute( 'data-formpick' ) ) {
+			e.form = parseInt( t.value, 10 );
+			render();
+			return;
+		}
 		if ( t.hasAttribute( 'data-lang' ) ) {
 			const ls = Object.keys( A.langs ).filter(
 				( l ) =>
@@ -293,7 +319,7 @@ function start(
 		e.set( p, v );
 		if (
 			t.getAttribute( 'data-rerender' ) ||
-			( ev.type === 'change' && ty === 'id' )
+			( ev.type === 'change' && ( ty === 'id' || ty === 'formid' ) )
 		) {
 			render();
 		}

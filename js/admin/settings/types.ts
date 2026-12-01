@@ -37,6 +37,14 @@ export interface SlangChoice extends Item {
 	hide?: string[];
 }
 
+/** A form added next to the main one, with its own fields and look. */
+export interface FormItem {
+	id: string;
+	name: string;
+	fields: Settings[ 'fields' ];
+	style: Record< string, string >;
+}
+
 export interface Reply {
 	id: string;
 	title: string;
@@ -62,6 +70,8 @@ export interface Settings {
 		[ key: string ]: unknown;
 	};
 	texts?: Record< string, Labels >;
+	style?: Record< string, string >;
+	forms?: FormItem[];
 	replies?: Reply[] | null;
 	admin_lang?: string;
 	ics?: string;

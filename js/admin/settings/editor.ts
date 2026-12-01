@@ -9,6 +9,8 @@ export class Editor {
 	S: Settings;
 	/** The language shown on the Texts tab. */
 	textLang: string | null = null;
+	/** The form shown on the Form fields and Appearance tabs: -1 is the main one, otherwise its place in "forms". */
+	form = -1;
 
 	constructor( readonly A: AdminConfig ) {
 		this.S = JSON.parse( JSON.stringify( A.config ) );
@@ -20,6 +22,15 @@ export class Editor {
 
 	set( path: string, val: unknown ): void {
 		setPath( this.S as unknown as Record< string, unknown >, path, val );
+	}
+
+	/** Where the fields and the look of the shown form are kept: "" for the main form, "forms.N." otherwise. */
+	base(): string {
+		const n = ( this.S.forms || [] ).length;
+		if ( this.form >= n ) {
+			this.form = -1;
+		}
+		return this.form < 0 ? '' : 'forms.' + this.form + '.';
 	}
 
 	/** The form languages; English when none is chosen. */
