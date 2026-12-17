@@ -10,6 +10,9 @@ declare(strict_types=1);
 namespace Shootbook\WordPress\Admin;
 
 use Shootbook\Admin\View;
+use Shootbook\Ai\AiSettings;
+use Shootbook\Ai\Assistant;
+use Shootbook\Ai\Claude;
 use Shootbook\Booking\ChangeStatus;
 use Shootbook\Booking\MoveBooking;
 use Shootbook\Core\Container;
@@ -36,6 +39,8 @@ final class AdminProvider implements ServiceProvider {
 		GoogleCalendarScreen::class,
 		EmbedScreen::class,
 		DayCheckScreen::class,
+		AiScreen::class,
+		AiBox::class,
 	);
 
 	/**
@@ -61,6 +66,8 @@ final class AdminProvider implements ServiceProvider {
 		$c->set( InstagramScreen::class, static fn ( Container $c ) => new InstagramScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( GoogleCalendarScreen::class, static fn ( Container $c ) => new GoogleCalendarScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( DayCheckScreen::class, static fn ( Container $c ) => new DayCheckScreen( $c->get( View::class ), $c->get( Slots::class ) ) );
+		$c->set( AiScreen::class, static fn ( Container $c ) => new AiScreen( $c->get( View::class ), $c->get( FormActions::class ), $c->get( Claude::class ), $c->get( AiSettings::class ) ) );
+		$c->set( AiBox::class, static fn ( Container $c ) => new AiBox( $c->get( View::class ), $c->get( FormActions::class ), $c->get( Assistant::class ) ) );
 		$c->set( EmbedScreen::class, static fn ( Container $c ) => new EmbedScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 	}
 
