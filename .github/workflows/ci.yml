@@ -93,7 +93,7 @@ jobs:
       - name: Start WordPress
         run: |
           cd "$WP_PATH"
-          PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8080 > /tmp/php-server.log 2>&1 &
+          PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8080 "$GITHUB_WORKSPACE/tests/e2e/router.php" > /tmp/php-server.log 2>&1 &
           for i in $(seq 1 30); do curl -sf -o /dev/null "$WP_URL/" && break; sleep 1; done
       - run: node --test --test-concurrency=1 tests/e2e/*.test.mjs
       - name: Server log
