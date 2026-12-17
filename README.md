@@ -71,6 +71,16 @@ The assistant never sends, deletes or changes anything by itself. The key is kep
 
 E-mail addresses and phone numbers are replaced with marks like `[EMAIL_1]` before sending and put back into the answer (on by default). The page keeps a journal of the last 100 calls with tokens, cost and result. Calls go straight from PHP to the Messages API (`POST https://api.anthropic.com/v1/messages`) through `Shootbook\Core\Http\HttpClient`, with structured outputs, so the plugin needs no extra libraries.
 
+### Connector for the Claude app
+
+The same page can turn the site into a remote MCP server, so the owner adds it under **Customize → Connectors → Add custom connector** in the Claude app (claude.ai, desktop, phone, also Claude Code) and works with requests and clients there on their own Claude plan, with no API key. The site needs https and pretty permalinks.
+
+- **MCP server**: `POST /wp-json/bk-booking/v1/mcp`, Streamable HTTP with JSON answers and no sessions (protocol versions 2025-11-25, 2025-06-18, 2025-03-26).
+- **Tools that read**: `studio_info`, `list_requests`, `get_request`, `find_clients`, `get_client`, `free_times`, `open_tasks`. **Tools that change** (only with "Changes" ticked): `add_note`, `add_task`, `set_stage`, `create_request`; what they add is marked "via Claude". Nothing sends a message, deletes, or touches prices and settings. **Prompts**: `draft_reply`, `client_review`, `request_from_message`.
+- **OAuth 2.1** on the site itself: protected resource metadata at `/wp-json/bk-booking/v1/oauth/resource` (linked from the `401` answer), authorization server metadata at `/.well-known/oauth-authorization-server/wp-json/bk-booking/v1/oauth` and `/wp-json/bk-booking/v1/oauth/.well-known/openid-configuration`, authorization code with PKCE S256, public clients only, Client ID Metadata Documents and Dynamic Client Registration, refresh tokens that change on every use. Access tokens live an hour, refresh tokens 60 days.
+- The owner allows a connection on a consent page in the admin (sign-in and the `manage_options` right needed). Connections are listed on the page and can be removed. Codes and tokens are stored only as SHA-256 hashes in the `bkb_mcp_oauth` option.
+- Apache with CGI/FastCGI sometimes drops the `Authorization` header; the plugin also reads `REDIRECT_HTTP_AUTHORIZATION`, which WordPress's own `.htaccess` sets.
+
 ## Installation
 
 1. Download this repository as a ZIP and install it in **Plugins → Add New → Upload Plugin**, or put the folder in `wp-content/plugins/`.

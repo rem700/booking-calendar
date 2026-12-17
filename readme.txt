@@ -60,6 +60,8 @@ Requests → AI assistant connects Claude by Anthropic with the studio's own API
 * fills in a new request from a pasted message or chat
 * sums up a client's history, says who is waiting for whom and suggests the next step; a stage or a task is applied only when the owner presses the button
 
+The same page can also turn on a connector for the Claude app: the owner adds the site under Customize → Connectors in claude.ai, the desktop or the phone app, allows it on the site, and then works with requests and clients in Claude on their own Claude plan, without an API key. Claude reads requests, clients, tasks, free times and prices there, and, only if the owner allows changes, adds notes, tasks and requests and changes stages.
+
 The assistant never sends anything by itself. The key is kept encrypted, or can be set in wp-config.php as `SHOOTBOOK_ANTHROPIC_KEY`. A hard monthly token limit and a monthly cost limit stop it before it goes over. E-mail addresses and phone numbers can be kept from Claude. The page keeps a journal of every call with tokens and cost.
 
 = For developers =
@@ -96,6 +98,7 @@ The plugin connects to outside services only in these cases.
 * Google Calendar links. Request pages and e-mails contain an "Add to Google Calendar" link. Nothing is sent until someone opens it.
 * Instagram API. Only if you connect your Instagram account in Requests → Instagram. Instagram then sends new Direct messages to your site, and the site asks Instagram every hour for recent conversations and for the name of a person who wrote. When you answer from a client card, the text goes to Instagram. The access token and app secret stay on your site. Service by Meta: https://developers.facebook.com/terms/ and https://privacycenter.instagram.com/policy
 * Claude API by Anthropic. Only if you add an API key in Requests → AI assistant, and only when the owner presses a button of the assistant. The site then sends to Anthropic the text needed for that task: the studio's services, prices, hours and free times, the request or the client's history and messages, and the owner's wish for the reply. With the "Do not send e-mail addresses and phone numbers" setting on (the default), those are replaced with marks before sending. The key check sends only the word "Hello" to count tokens. Service by Anthropic: https://www.anthropic.com/legal/commercial-terms and https://www.anthropic.com/legal/privacy
+* Claude app connector. Only if you turn it on in Requests → AI assistant and allow a connection. Then the Claude app of the person who connected (claude.ai, Claude Desktop, Claude mobile or Claude Code) calls the site and gets the requests, clients with their history and messages, tasks, free times, services and prices that Claude asks for in that person's chats. That data goes to Anthropic under that person's own Claude account. The site may also read the public client description of the app from the address the app gives as its id. Service by Anthropic: https://www.anthropic.com/legal/consumer-terms, https://www.anthropic.com/legal/commercial-terms and https://www.anthropic.com/legal/privacy
 * Instagram links. A client card can contain a link to the client's Instagram profile or chat. Nothing is sent until you open it.
 
 == Changelog ==
@@ -106,6 +109,7 @@ The plugin connects to outside services only in these cases.
 * A stage or a task suggested by the assistant is applied only with the owner's button. The assistant never sends anything by itself.
 * A hard monthly token limit: before each call the site counts the tokens and lets the answer use only what is left. Also a monthly cost limit, a warning e-mail at 80% and a journal of calls.
 * The key is kept encrypted. E-mail addresses and phone numbers are replaced with marks before sending.
+* Connector for the Claude app: the site is a remote MCP server with its own OAuth sign-in. Work with requests and clients in claude.ai, the desktop or phone app on your own Claude plan. Reading is on by default, changes (notes, tasks, stages, new requests) only when allowed. Connections are listed and can be removed.
 
 = 2.10.0 =
 
