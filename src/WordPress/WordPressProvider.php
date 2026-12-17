@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Shootbook\WordPress;
 
+use Shootbook\Ai\AiSettings;
+use Shootbook\Ai\Assistant;
+use Shootbook\Ai\Claude;
 use Shootbook\Booking\BookingRepository;
 use Shootbook\Calendar\Google\EventLinks;
 use Shootbook\Calendar\Google\EventSource;
@@ -63,6 +66,9 @@ final class WordPressProvider implements ServiceProvider {
 		$c->set( GoogleAccount::class, static fn () => new OptionGoogleAccount() );
 		$c->set( EventLinks::class, static fn () => new MetaEventLinks() );
 		$c->set( EventSource::class, static fn () => new SiteEventSource() );
+		$c->set( AiSettings::class, static fn () => new OptionAiSettings() );
+		$c->set( Claude::class, static fn ( Container $c ) => new Claude( $c->get( HttpClient::class ) ) );
+		$c->set( Assistant::class, static fn ( Container $c ) => new Assistant( $c->get( Claude::class ), $c->get( AiSettings::class ) ) );
 		$c->set(
 			GoogleSync::class,
 			static fn ( Container $c ) => new GoogleSync( $c->get( GoogleApi::class ), $c->get( GoogleAccount::class ), $c->get( EventLinks::class ), $c->get( EventSource::class ) )
