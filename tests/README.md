@@ -32,6 +32,7 @@ add_filter( 'pre_wp_mail', function ( $null, $atts ) {
 
 - For the Google Calendar tests, copy `tests/e2e/mock-google.php` to `wp-content/mu-plugins/`. It answers Google sign-in and Calendar API calls with test data.
 - For the Instagram tests, copy `tests/e2e/mock-instagram.php` to `wp-content/mu-plugins/`. It answers calls to the Instagram API with test data, so nothing goes to Instagram.
+- For the AI assistant tests, copy `tests/e2e/mock-ai.php` to `wp-content/mu-plugins/`. It answers calls to the Claude API with test data, so no key is needed and nothing goes to Anthropic.
 
 ### Running
 
