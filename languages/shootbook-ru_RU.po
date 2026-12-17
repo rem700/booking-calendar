@@ -2572,3 +2572,185 @@ msgstr "Заполнено. Проверьте поля и сохраните."
 #: js/admin/ai.ts:344
 msgid "What the client wants:"
 msgstr "Что хочет клиент:"
+
+#: src/WordPress/Mcp/ConnectorOptions.php:68
+msgid ""
+"The site must open over https. The Claude app connects only to https "
+"addresses."
+msgstr ""
+"Сайт должен открываться по https. Приложение Claude подключается только к "
+"адресам https."
+
+#: src/WordPress/Mcp/ConnectorOptions.php:71
+msgid ""
+"Turn on pretty permalinks in Settings → Permalinks (any setting except "
+"Plain)."
+msgstr ""
+"Включите постоянные ссылки в «Настройки → Постоянные ссылки» (любой вариант,"
+" кроме «Простые»)."
+
+#: src/WordPress/Mcp/McpController.php:158
+msgid "The connector for the Claude app is off on this site."
+msgstr "Коннектор для приложения Claude на этом сайте выключен."
+
+#: src/WordPress/Mcp/McpController.php:168
+#, php-format
+msgid "This connection request cannot be accepted: %s"
+msgstr "Этот запрос на подключение нельзя принять: %s"
+
+#: src/WordPress/Admin/AiScreen.php:95
+msgid "The connection is removed. Claude no longer has access through it."
+msgstr "Подключение удалено. Через него у Claude больше нет доступа."
+
+#: templates/admin/ai.php:142
+msgid "Connector for the Claude app"
+msgstr "Коннектор для приложения Claude"
+
+#: templates/admin/ai.php:143
+msgid ""
+"Another way: work with requests and clients right in the Claude app "
+"(claude.ai, desktop or phone) on your own Claude plan, without an API key. "
+"The site becomes a custom connector of Claude."
+msgstr ""
+"Другой способ: работать с заявками и клиентами прямо в приложении Claude "
+"(claude.ai, на компьютере или телефоне) по своей подписке Claude, без ключа "
+"API. Сайт подключается к Claude как свой коннектор."
+
+#: templates/admin/ai.php:152
+msgid "Connector"
+msgstr "Коннектор"
+
+#: templates/admin/ai.php:153
+msgid "Let the Claude app connect to this site"
+msgstr "Разрешить приложению Claude подключаться к этому сайту"
+
+#: templates/admin/ai.php:156
+msgid "Changes"
+msgstr "Изменения"
+
+#: templates/admin/ai.php:157
+msgid ""
+"Claude may add notes, tasks and requests and change the stage of a client"
+msgstr "Claude может добавлять заметки, задачи и заявки и менять этап клиента"
+
+#: templates/admin/ai.php:158
+msgid ""
+"Without this, Claude only reads. In the Claude app, under Customize → "
+"Connectors, you can set for each tool whether Claude asks you first or may "
+"not use it at all. Claude can never send messages to clients, delete "
+"anything or change prices and settings."
+msgstr ""
+"Без этого Claude только читает. В приложении Claude в разделе Customize → "
+"Connectors можно для каждого инструмента задать, спрашивает ли Claude "
+"сначала вас или не может им пользоваться совсем. Отправлять сообщения "
+"клиентам, удалять что-либо и менять цены и настройки Claude не может "
+"никогда."
+
+#: templates/admin/ai.php:162
+msgid "Server address"
+msgstr "Адрес сервера"
+
+#: templates/admin/ai.php:164
+msgid ""
+"In the Claude app open Customize → Connectors → Add custom connector, give "
+"it a name and paste this address. If the app asks about the OAuth client, "
+"choose \"Use Claude's published identity\". Claude then opens this site, "
+"where you sign in and press Allow."
+msgstr ""
+"В приложении Claude откройте Customize → Connectors → Add custom connector, "
+"дайте коннектору имя и вставьте этот адрес. Если приложение спросит про "
+"OAuth client, выберите «Use Claude's published identity». Затем Claude "
+"откроет этот сайт: войдите и нажмите «Разрешить»."
+
+#: templates/admin/ai.php:172
+msgid "Connections"
+msgstr "Подключения"
+
+#: templates/admin/ai.php:175
+msgid "App"
+msgstr "Приложение"
+
+#: templates/admin/ai.php:176
+msgid "Allowed by"
+msgstr "Кто разрешил"
+
+#: templates/admin/ai.php:177
+msgid "Since"
+msgstr "С какого времени"
+
+#: templates/admin/ai.php:178
+msgid "Last used"
+msgstr "Последнее использование"
+
+#: templates/admin/ai.php:193
+msgid "Remove"
+msgstr "Удалить"
+
+#: templates/admin/mcp-consent.php:19
+msgid "Connect Claude"
+msgstr "Подключение Claude"
+
+#: templates/admin/mcp-consent.php:37
+msgid "Connect Claude to the studio"
+msgstr "Подключить Claude к студии"
+
+#: templates/admin/mcp-consent.php:41
+#, php-format
+msgid "%1$s asks for access to the requests and clients of %2$s."
+msgstr "%1$s просит доступ к заявкам и клиентам сайта «%2$s»."
+
+#: templates/admin/mcp-consent.php:44
+msgid "After you allow it, Claude can:"
+msgstr "Если вы разрешите, Claude сможет:"
+
+#: templates/admin/mcp-consent.php:46
+msgid ""
+"read requests, clients with their history, tasks, free times, services and "
+"prices"
+msgstr ""
+"читать заявки, клиентов с историей, задачи, свободное время, услуги и цены"
+
+#: templates/admin/mcp-consent.php:48
+msgid ""
+"add notes, tasks and requests and change the stage of a client, when you ask"
+" it to"
+msgstr ""
+"добавлять заметки, задачи и заявки и менять этап клиента, когда вы его "
+"попросите"
+
+#: templates/admin/mcp-consent.php:51
+msgid ""
+"Claude cannot send messages to clients, delete anything or change prices and"
+" settings."
+msgstr ""
+"Claude не может отправлять сообщения клиентам, удалять что-либо и менять "
+"цены и настройки."
+
+#: templates/admin/mcp-consent.php:52
+msgid "The answer goes to:"
+msgstr "Ответ уйдёт на:"
+
+#: templates/admin/mcp-consent.php:54
+msgid ""
+"This is an app on your own computer, like Claude Code. Allow it only if you "
+"started the connection yourself just now."
+msgstr ""
+"Это приложение на вашем компьютере, например Claude Code. Разрешайте, только"
+" если вы сами только что начали подключение."
+
+#: templates/admin/mcp-consent.php:63
+msgid "Allow"
+msgstr "Разрешить"
+
+#: templates/admin/mcp-consent.php:64
+msgid "Deny"
+msgstr "Отказать"
+
+#: templates/admin/mcp-consent.php:70
+#, php-format
+msgid ""
+"Signed in as %s. You can remove the connection any time on the AI assistant "
+"page."
+msgstr ""
+"Вы вошли как %s. Подключение можно удалить в любой момент на странице «ИИ-"
+"помощник»."

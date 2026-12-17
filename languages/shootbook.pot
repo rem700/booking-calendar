@@ -2642,3 +2642,160 @@ msgstr ""
 #: js/admin/ai.ts:344
 msgid "What the client wants:"
 msgstr ""
+
+#: src/WordPress/Mcp/ConnectorOptions.php:68
+msgid ""
+"The site must open over https. The Claude app connects only to https "
+"addresses."
+msgstr ""
+
+#: src/WordPress/Mcp/ConnectorOptions.php:71
+msgid ""
+"Turn on pretty permalinks in Settings → Permalinks (any setting except "
+"Plain)."
+msgstr ""
+
+#: src/WordPress/Mcp/McpController.php:158
+msgid "The connector for the Claude app is off on this site."
+msgstr ""
+
+#: src/WordPress/Mcp/McpController.php:168
+#, php-format
+msgid "This connection request cannot be accepted: %s"
+msgstr ""
+
+#: src/WordPress/Admin/AiScreen.php:95
+msgid "The connection is removed. Claude no longer has access through it."
+msgstr ""
+
+#: templates/admin/ai.php:142
+msgid "Connector for the Claude app"
+msgstr ""
+
+#: templates/admin/ai.php:143
+msgid ""
+"Another way: work with requests and clients right in the Claude app "
+"(claude.ai, desktop or phone) on your own Claude plan, without an API key. "
+"The site becomes a custom connector of Claude."
+msgstr ""
+
+#: templates/admin/ai.php:152
+msgid "Connector"
+msgstr ""
+
+#: templates/admin/ai.php:153
+msgid "Let the Claude app connect to this site"
+msgstr ""
+
+#: templates/admin/ai.php:156
+msgid "Changes"
+msgstr ""
+
+#: templates/admin/ai.php:157
+msgid ""
+"Claude may add notes, tasks and requests and change the stage of a client"
+msgstr ""
+
+#: templates/admin/ai.php:158
+msgid ""
+"Without this, Claude only reads. In the Claude app, under Customize → "
+"Connectors, you can set for each tool whether Claude asks you first or may "
+"not use it at all. Claude can never send messages to clients, delete "
+"anything or change prices and settings."
+msgstr ""
+
+#: templates/admin/ai.php:162
+msgid "Server address"
+msgstr ""
+
+#: templates/admin/ai.php:164
+msgid ""
+"In the Claude app open Customize → Connectors → Add custom connector, give "
+"it a name and paste this address. If the app asks about the OAuth client, "
+"choose \"Use Claude's published identity\". Claude then opens this site, "
+"where you sign in and press Allow."
+msgstr ""
+
+#: templates/admin/ai.php:172
+msgid "Connections"
+msgstr ""
+
+#: templates/admin/ai.php:175
+msgid "App"
+msgstr ""
+
+#: templates/admin/ai.php:176
+msgid "Allowed by"
+msgstr ""
+
+#: templates/admin/ai.php:177
+msgid "Since"
+msgstr ""
+
+#: templates/admin/ai.php:178
+msgid "Last used"
+msgstr ""
+
+#: templates/admin/ai.php:193
+msgid "Remove"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:19
+msgid "Connect Claude"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:37
+msgid "Connect Claude to the studio"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:41
+#, php-format
+msgid "%1$s asks for access to the requests and clients of %2$s."
+msgstr ""
+
+#: templates/admin/mcp-consent.php:44
+msgid "After you allow it, Claude can:"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:46
+msgid ""
+"read requests, clients with their history, tasks, free times, services and "
+"prices"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:48
+msgid ""
+"add notes, tasks and requests and change the stage of a client, when you ask"
+" it to"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:51
+msgid ""
+"Claude cannot send messages to clients, delete anything or change prices and"
+" settings."
+msgstr ""
+
+#: templates/admin/mcp-consent.php:52
+msgid "The answer goes to:"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:54
+msgid ""
+"This is an app on your own computer, like Claude Code. Allow it only if you "
+"started the connection yourself just now."
+msgstr ""
+
+#: templates/admin/mcp-consent.php:63
+msgid "Allow"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:64
+msgid "Deny"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:70
+#, php-format
+msgid ""
+"Signed in as %s. You can remove the connection any time on the AI assistant "
+"page."
+msgstr ""
