@@ -4,7 +4,7 @@ Tags: booking, appointments, calendar, photo studio, crm
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2.10.0
+Stable tag: 2.11.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -52,6 +52,16 @@ Requests → Clients keeps one card per client, made from the requests:
 
 Under every request and in each client card there are message templates already filled with the date, service, location and price. They are shown in the client's language with a translation into yours. One click copies the text, opens the Instagram chat or sends it by e-mail from the site.
 
+= AI assistant =
+
+Requests → AI assistant connects Claude by Anthropic with the studio's own API key from Claude Console. The studio pays Anthropic for what it uses. The assistant:
+
+* writes a draft reply to a request or a client in the client's language, with a translation
+* fills in a new request from a pasted message or chat
+* sums up a client's history, says who is waiting for whom and suggests the next step; a stage or a task is applied only when the owner presses the button
+
+The assistant never sends anything by itself. The key is kept encrypted, or can be set in wp-config.php as `SHOOTBOOK_ANTHROPIC_KEY`. A hard monthly token limit and a monthly cost limit stop it before it goes over. E-mail addresses and phone numbers can be kept from Claude. The page keeps a journal of every call with tokens and cost.
+
 = For developers =
 
 The plugin has PHP filters and actions, a small JavaScript API for showing a price in the form, and a REST API for free times. See the README on GitHub: https://github.com/rem700/booking-calendar
@@ -85,9 +95,17 @@ The plugin connects to outside services only in these cases.
 * Google Calendar API. Only if you connect a Google account in Requests → Google Calendar. The site then sends the confirmed bookings (and, if you tick it, the requests waiting for an answer) to the chosen calendar: the time, the service, the location, the client's name, contacts and message, and a link to the request. It also reads the times of the calendar's events to find busy time. The keys stay on your site. Service by Google: https://policies.google.com/terms and https://policies.google.com/privacy
 * Google Calendar links. Request pages and e-mails contain an "Add to Google Calendar" link. Nothing is sent until someone opens it.
 * Instagram API. Only if you connect your Instagram account in Requests → Instagram. Instagram then sends new Direct messages to your site, and the site asks Instagram every hour for recent conversations and for the name of a person who wrote. When you answer from a client card, the text goes to Instagram. The access token and app secret stay on your site. Service by Meta: https://developers.facebook.com/terms/ and https://privacycenter.instagram.com/policy
+* Claude API by Anthropic. Only if you add an API key in Requests → AI assistant, and only when the owner presses a button of the assistant. The site then sends to Anthropic the text needed for that task: the studio's services, prices, hours and free times, the request or the client's history and messages, and the owner's wish for the reply. With the "Do not send e-mail addresses and phone numbers" setting on (the default), those are replaced with marks before sending. The key check sends only the word "Hello" to count tokens. Service by Anthropic: https://www.anthropic.com/legal/commercial-terms and https://www.anthropic.com/legal/privacy
 * Instagram links. A client card can contain a link to the client's Instagram profile or chat. Nothing is sent until you open it.
 
 == Changelog ==
+
+= 2.11.0 =
+
+* AI assistant with the studio's own Claude API key: Requests → AI assistant. Draft replies under a request and in a client card, a new request filled in from a pasted message, a summary of a client with the next step.
+* A stage or a task suggested by the assistant is applied only with the owner's button. The assistant never sends anything by itself.
+* A hard monthly token limit: before each call the site counts the tokens and lets the answer use only what is left. Also a monthly cost limit, a warning e-mail at 80% and a journal of calls.
+* The key is kept encrypted. E-mail addresses and phone numbers are replaced with marks before sending.
 
 = 2.10.0 =
 
