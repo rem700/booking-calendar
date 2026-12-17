@@ -321,9 +321,14 @@ final class ClientsScreen implements Screen {
 				'hours' => $pk['hours'],
 			);
 		}
+		ob_start();
+		/** Fires above the form of a request added by hand. */
+		do_action( 'bkb_crm_new_form', $c ? (array) $c : null ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- a public hook of the plugin.
+		$above = (string) ob_get_clean();
 		$this->view->render(
 			'admin/crm/new',
 			array(
+				'above_html'    => $above,
 				'client'        => $c,
 				'client_id'     => $client_id,
 				'back_url'      => $c ? bkb_crm_client_url( $client_id ) : admin_url( 'edit.php?post_type=bk_booking&page=' . self::SLUG ),
@@ -397,7 +402,7 @@ final class ClientsScreen implements Screen {
 	 *
 	 * @param string $day Like 2026-12-03.
 	 */
-	private static function due( string $day ): string {
+	public static function due( string $day ): string {
 		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $day ) ) {
 			return '';
 		}

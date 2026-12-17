@@ -20,6 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="notice notice-error"><p><?php esc_html_e( 'Could not read the date or time.', 'shootbook' ); ?></p></div>
 	<?php endif; ?>
 	<p class="description"><?php esc_html_e( 'For requests that did not come through the site: from Instagram, by phone, in person. If the client is already known (same Instagram or e-mail), the request goes to their card. No e-mails are sent to the client.', 'shootbook' ); ?></p>
+	<?php echo $v['above_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- what the bkb_crm_new_form hook printed. ?>
 	<form method="post" action="<?php echo esc_url( $v['post_url'] ); ?>" class="bkb-crm-box bkb-crm-new">
 		<input type="hidden" name="action" value="bkb_crm_new">
 		<input type="hidden" name="client" value="<?php echo (int) $v['client_id']; ?>">

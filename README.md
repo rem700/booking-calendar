@@ -55,6 +55,32 @@ Requests → Instagram connects a professional Instagram account (Business or Cr
 
 Under every request and in each client card there are message templates (time is free, booking confirmed, time taken, ask for details, follow-up, thanks and review) already filled with the date, service, place and price. They are shown in the client's language with the admin's language underneath as a translation; one click copies the text, opens the Instagram chat, or sends it by e-mail from the site (the e-mail is saved in the client's history). The sender address is set in **Settings → General → Sender address**. Edit or add templates in **Settings → Reply templates**. A line whose placeholder has no value is left out.
 
+## AI assistant
+
+Requests → AI assistant connects Claude by Anthropic with the studio's own API key from Claude Console (platform.claude.com → API keys). Each studio pays Anthropic for its own use. A Claude Pro or Max subscription cannot be used inside a site: Anthropic does not allow third-party products to sign in with it.
+
+- **Draft reply** under a request and in a client card: in the client's language, with a translation into the admin's language, following the owner's wish ("offer Saturday at 14:00"). Copy it, open the Instagram chat or send it by e-mail from the site.
+- **Request from a message** on the new request page: paste a message or a chat, and the form is filled in (name, contacts, service, location, date, time, hours, a task).
+- **Summary and next step** in a client card: what happened, who is waiting for whom, the next step, and a stage or a task that the owner applies with a button.
+
+The assistant never sends, deletes or changes anything by itself. The key is kept in the `bkb_ai` option encrypted with the site's salts (libsodium), or set as the `SHOOTBOOK_ANTHROPIC_KEY` constant in wp-config.php. Limits per calendar month:
+
+- **Token limit** (hard): before each call the site counts the tokens with the free token counting endpoint and sets `max_tokens` to what is left, so the month cannot go over it. Under a token limit the call goes without a fallback model.
+- **Cost limit**: an estimate at list prices from the token usage of each answer. For a limit kept by Anthropic itself, give the key its own workspace in Claude Console and set a spend limit there.
+- At 80% of either limit the notification address gets one e-mail.
+
+E-mail addresses and phone numbers are replaced with marks like `[EMAIL_1]` before sending and put back into the answer (on by default). The page keeps a journal of the last 100 calls with tokens, cost and result. Calls go straight from PHP to the Messages API (`POST https://api.anthropic.com/v1/messages`) through `Shootbook\Core\Http\HttpClient`, with structured outputs, so the plugin needs no extra libraries.
+
+### Connector for the Claude app
+
+The same page can turn the site into a remote MCP server, so the owner adds it under **Customize → Connectors → Add custom connector** in the Claude app (claude.ai, desktop, phone, also Claude Code) and works with requests and clients there on their own Claude plan, with no API key. The site needs https and pretty permalinks.
+
+- **MCP server**: `POST /wp-json/bk-booking/v1/mcp`, Streamable HTTP with JSON answers and no sessions (protocol versions 2025-11-25, 2025-06-18, 2025-03-26).
+- **Tools that read**: `studio_info`, `list_requests`, `get_request`, `find_clients`, `get_client`, `free_times`, `open_tasks`. **Tools that change** (only with "Changes" ticked): `add_note`, `add_task`, `set_stage`, `create_request`; what they add is marked "via Claude". Nothing sends a message, deletes, or touches prices and settings. **Prompts**: `draft_reply`, `client_review`, `request_from_message`.
+- **OAuth 2.1** on the site itself: protected resource metadata at `/wp-json/bk-booking/v1/oauth/resource` (linked from the `401` answer), authorization server metadata at `/.well-known/oauth-authorization-server/wp-json/bk-booking/v1/oauth` and `/wp-json/bk-booking/v1/oauth/.well-known/openid-configuration`, authorization code with PKCE S256, public clients only, Client ID Metadata Documents and Dynamic Client Registration, refresh tokens that change on every use. Access tokens live an hour, refresh tokens 60 days.
+- The owner allows a connection on a consent page in the admin (sign-in and the `manage_options` right needed). Connections are listed on the page and can be removed. Codes and tokens are stored only as SHA-256 hashes in the `bkb_mcp_oauth` option.
+- Apache with CGI/FastCGI sometimes drops the `Authorization` header; the plugin also reads `REDIRECT_HTTP_AUTHORIZATION`, which WordPress's own `.htaccess` sets.
+
 ## Installation
 
 1. Download this repository as a ZIP and install it in **Plugins → Add New → Upload Plugin**, or put the folder in `wp-content/plugins/`.
@@ -128,6 +154,7 @@ The same page shows a private calendar address (`GET /wp-json/bk-booking/v1/feed
 | `bkb_gcal_event` | filter | Change the Google Calendar event before it is sent. Args: `$event, $booking` |
 | `bkb_client_ics` | filter | Return `false` to send the client's e-mail without a calendar file. Args: `$send, $booking, $type` |
 | `bkb_enqueue` | action | Runs when the form assets load. Use it to add your own script. Args: `$lang` |
+| `bkb_ai_studio` | filter | Change the text about the studio that the AI assistant gets (services, prices, hours, locations). Args: `$text` |
 | `bkb_service_providers` | filter | The modules (`Shootbook\Core\ServiceProvider`) the plugin starts. A module added at the end can replace a service, for example `Shootbook\Core\Mail\Mailer` to send the e-mails another way, or `Shootbook\Core\Http\HttpClient` for the requests to Google, Instagram and calendar links, `Shootbook\Core\Tasks\TaskScheduler` for the scheduled tasks, or `Shootbook\Core\Api\Routes` for the API addresses. Args: `$providers` |
 
 ### JavaScript

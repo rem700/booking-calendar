@@ -55,6 +55,10 @@ final class WordPressRoutes implements Routes {
 		foreach ( $r->get_headers() as $name => $values ) {
 			$headers[ (string) $name ] = (string) ( is_array( $values ) ? reset( $values ) : $values );
 		}
+		if ( '' === ( $headers['authorization'] ?? '' ) && isset( $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ) ) {
+			// Apache with CGI or FastCGI may pass the Authorization header only under this name.
+			$headers['authorization'] = sanitize_text_field( wp_unslash( $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ) );
+		}
 		$json = $r->get_json_params();
 		return new ApiRequest( $r->get_method(), $r->get_params(), $r->get_query_params(), (string) $r->get_body(), $headers, is_array( $json ) ? $json : null );
 	}
