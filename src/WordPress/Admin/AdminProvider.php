@@ -16,6 +16,7 @@ use Shootbook\Ai\Claude;
 use Shootbook\Booking\ChangeStatus;
 use Shootbook\Booking\MoveBooking;
 use Shootbook\Core\Container;
+use Shootbook\Mcp\OAuth\OAuthStore;
 use Shootbook\Core\Mail\Mailer;
 use Shootbook\Crm\ClientRepository;
 use Shootbook\Core\ServiceProvider;
@@ -66,7 +67,7 @@ final class AdminProvider implements ServiceProvider {
 		$c->set( InstagramScreen::class, static fn ( Container $c ) => new InstagramScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( GoogleCalendarScreen::class, static fn ( Container $c ) => new GoogleCalendarScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( DayCheckScreen::class, static fn ( Container $c ) => new DayCheckScreen( $c->get( View::class ), $c->get( Slots::class ) ) );
-		$c->set( AiScreen::class, static fn ( Container $c ) => new AiScreen( $c->get( View::class ), $c->get( FormActions::class ), $c->get( Claude::class ), $c->get( AiSettings::class ) ) );
+		$c->set( AiScreen::class, static fn ( Container $c ) => new AiScreen( $c->get( View::class ), $c->get( FormActions::class ), $c->get( Claude::class ), $c->get( AiSettings::class ), $c->get( OAuthStore::class ) ) );
 		$c->set( AiBox::class, static fn ( Container $c ) => new AiBox( $c->get( View::class ), $c->get( FormActions::class ), $c->get( Assistant::class ) ) );
 		$c->set( EmbedScreen::class, static fn ( Container $c ) => new EmbedScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 	}

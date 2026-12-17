@@ -116,7 +116,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<th><?php esc_html_e( 'What', 'shootbook' ); ?></th>
 				<th><?php esc_html_e( 'Client', 'shootbook' ); ?></th>
 				<th><?php esc_html_e( 'Model', 'shootbook' ); ?></th>
-				<th><?php esc_html_e( 'Tokens in / out', 'shootbook' ); ?></th>
+				<th style="white-space:nowrap"><?php esc_html_e( 'Tokens in / out', 'shootbook' ); ?></th>
 				<th><?php esc_html_e( 'Cost', 'shootbook' ); ?></th>
 				<th><?php esc_html_e( 'Result', 'shootbook' ); ?></th>
 			</tr></thead>
@@ -134,6 +134,65 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<td style="white-space:nowrap"><?php echo esc_html( $e['tokens'] ); ?></td>
 					<td style="white-space:nowrap"><?php echo esc_html( $e['cost'] ); ?></td>
 					<td><?php echo esc_html( '' !== $e['error'] ? $e['error'] : __( 'done', 'shootbook' ) ); ?></td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+	<?php endif; ?>
+	<h2 id="bkb-mcp"><?php esc_html_e( 'Connector for the Claude app', 'shootbook' ); ?></h2>
+	<p><?php esc_html_e( 'Another way: work with requests and clients right in the Claude app (claude.ai, desktop or phone) on your own Claude plan, without an API key. The site becomes a custom connector of Claude.', 'shootbook' ); ?></p>
+	<?php if ( '' !== $v['mcp_problem'] ) : ?>
+		<div class="notice notice-warning inline"><p><?php echo esc_html( $v['mcp_problem'] ); ?></p></div>
+	<?php endif; ?>
+	<form method="post" action="<?php echo esc_url( $v['post_url'] ); ?>">
+		<input type="hidden" name="action" value="bkb_mcp_save">
+		<?php wp_nonce_field( 'bkb_mcp_save' ); ?>
+		<table class="form-table" role="presentation">
+			<tr>
+				<th scope="row"><?php esc_html_e( 'Connector', 'shootbook' ); ?></th>
+				<td><label><input type="checkbox" name="on" value="1" <?php checked( $v['mcp']['on'] ); ?>> <?php esc_html_e( 'Let the Claude app connect to this site', 'shootbook' ); ?></label></td>
+			</tr>
+			<tr>
+				<th scope="row"><?php esc_html_e( 'Changes', 'shootbook' ); ?></th>
+				<td><label><input type="checkbox" name="writes" value="1" <?php checked( $v['mcp']['writes'] ); ?>> <?php esc_html_e( 'Claude may add notes, tasks and requests and change the stage of a client', 'shootbook' ); ?></label>
+					<p class="description"><?php esc_html_e( 'Without this, Claude only reads. In the Claude app, under Customize → Connectors, you can set for each tool whether Claude asks you first or may not use it at all. Claude can never send messages to clients, delete anything or change prices and settings.', 'shootbook' ); ?></p></td>
+			</tr>
+			<?php if ( $v['mcp']['on'] ) : ?>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Server address', 'shootbook' ); ?></th>
+					<td><input type="text" readonly class="large-text code" value="<?php echo esc_attr( $v['mcp_url'] ); ?>" onclick="this.select()">
+						<p class="description"><?php esc_html_e( 'In the Claude app open Customize → Connectors → Add custom connector, give it a name and paste this address. If the app asks about the OAuth client, choose "Use Claude\'s published identity". Claude then opens this site, where you sign in and press Allow.', 'shootbook' ); ?></p></td>
+				</tr>
+			<?php endif; ?>
+		</table>
+		<p><button class="button button-primary"><?php esc_html_e( 'Save', 'shootbook' ); ?></button></p>
+	</form>
+
+	<?php if ( $v['connections'] ) : ?>
+		<h3><?php esc_html_e( 'Connections', 'shootbook' ); ?></h3>
+		<table class="widefat striped">
+			<thead><tr>
+				<th><?php esc_html_e( 'App', 'shootbook' ); ?></th>
+				<th><?php esc_html_e( 'Allowed by', 'shootbook' ); ?></th>
+				<th><?php esc_html_e( 'Since', 'shootbook' ); ?></th>
+				<th><?php esc_html_e( 'Last used', 'shootbook' ); ?></th>
+				<th></th>
+			</tr></thead>
+			<tbody>
+			<?php foreach ( $v['connections'] as $g ) : ?>
+				<tr>
+					<td><?php echo esc_html( $g['client'] ); ?></td>
+					<td><?php echo esc_html( $g['user'] ); ?></td>
+					<td style="white-space:nowrap"><?php echo esc_html( $g['since'] ); ?></td>
+					<td style="white-space:nowrap"><?php echo esc_html( $g['used'] ); ?></td>
+					<td>
+						<form method="post" action="<?php echo esc_url( $v['post_url'] ); ?>">
+							<input type="hidden" name="action" value="bkb_mcp_revoke">
+							<input type="hidden" name="grant" value="<?php echo esc_attr( $g['id'] ); ?>">
+							<?php wp_nonce_field( 'bkb_mcp_revoke' ); ?>
+							<button class="button-link button-link-delete"><?php esc_html_e( 'Remove', 'shootbook' ); ?></button>
+						</form>
+					</td>
 				</tr>
 			<?php endforeach; ?>
 			</tbody>

@@ -14,6 +14,8 @@ use Shootbook\Ai\AiError;
 use Shootbook\Ai\AiSettings;
 use Shootbook\Ai\Claude;
 use Shootbook\Ai\Models;
+use Shootbook\Mcp\OAuth\OAuthStore;
+use Shootbook\WordPress\Mcp\ConnectorOptions;
 use Shootbook\WordPress\OptionAiSettings;
 
 /**
@@ -30,12 +32,14 @@ final class AiScreen implements Screen {
 	 * @param FormActions $forms    Form handlers.
 	 * @param Claude      $claude   The API, to check a key.
 	 * @param AiSettings  $settings The key and the spending.
+	 * @param OAuthStore  $oauth    Connections of the Claude app.
 	 */
 	public function __construct(
 		private readonly View $view,
 		private readonly FormActions $forms,
 		private readonly Claude $claude,
-		private readonly AiSettings $settings
+		private readonly AiSettings $settings,
+		private readonly OAuthStore $oauth
 	) {
 	}
 
@@ -44,6 +48,8 @@ final class AiScreen implements Screen {
 		add_action( 'admin_menu', array( $this, 'menu' ), 22 );
 		$this->forms->admin( 'bkb_ai_save', $this->save( ... ) );
 		$this->forms->admin( 'bkb_ai_check', $this->check( ... ) );
+		$this->forms->admin( 'bkb_mcp_save', $this->save_connector( ... ) );
+		$this->forms->admin( 'bkb_mcp_revoke', $this->revoke( ... ) );
 	}
 
 	/** The menu item under Bookings. */
@@ -86,6 +92,7 @@ final class AiScreen implements Screen {
 					'saved'   => __( 'Saved.', 'shootbook' ),
 					'removed' => __( 'The key is removed from the site.', 'shootbook' ),
 					'ok'      => __( 'The key works.', 'shootbook' ),
+					'revoked' => __( 'The connection is removed. Claude no longer has access through it.', 'shootbook' ),
 				)[ $msg ] ?? '',
 				'error'         => $err ? (string) $err : '',
 				'post_url'      => admin_url( 'admin-post.php' ),
@@ -103,6 +110,22 @@ final class AiScreen implements Screen {
 				'limit_label'   => $o['limit'] > 0 ? number_format( $o['limit'], 2 ) : '',
 				'check_url'     => wp_nonce_url( admin_url( 'admin-post.php?action=bkb_ai_check' ), 'bkb_ai_check' ),
 				'journal'       => $journal,
+				'mcp'           => ConnectorOptions::get(),
+				'mcp_url'       => ConnectorOptions::mcp_url(),
+				'mcp_problem'   => ConnectorOptions::problem(),
+				'connections'   => array_map(
+					static function ( array $g ): array {
+						$u = get_userdata( (int) $g['user'] );
+						return array(
+							'id'     => (string) $g['id'],
+							'client' => (string) $g['client_name'],
+							'user'   => $u ? $u->display_name : '',
+							'since'  => wp_date( 'j.m.Y H:i', (int) $g['created'] ),
+							'used'   => wp_date( 'j.m.Y H:i', (int) $g['used'] ),
+						);
+					},
+					$this->oauth->grants()
+				),
 			)
 		);
 	}
@@ -169,5 +192,18 @@ final class AiScreen implements Screen {
 			self::back( 'err', AiBox::error_text( $e ) );
 		}
 		self::back( 'ok' );
+	}
+
+	/** Turns the connector on or off and allows or forbids changes. */
+	public function save_connector(): void {
+		$p = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification -- checked in FormActions.
+		ConnectorOptions::set( ! empty( $p['on'] ), ! empty( $p['writes'] ) );
+		self::back( 'saved' );
+	}
+
+	/** Removes a connection of the Claude app with all its tokens. */
+	public function revoke(): void {
+		$this->oauth->delete_grant( sanitize_text_field( (string) wp_unslash( $_POST['grant'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification -- checked in FormActions.
+		self::back( 'revoked' );
 	}
 }

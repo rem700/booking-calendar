@@ -16,6 +16,7 @@ use Shootbook\Core\LifecycleProvider;
 use Shootbook\Core\ServiceProvider;
 use Shootbook\Crm\CrmProvider;
 use Shootbook\WordPress\Admin\AdminProvider;
+use Shootbook\WordPress\Mcp\McpProvider;
 use Shootbook\WordPress\WordPressProvider;
 
 /**
@@ -112,6 +113,7 @@ final class Plugin {
 			new BookingProvider(),
 			new CrmProvider(),
 			new AdminProvider(),
+			new McpProvider(),
 		);
 		/**
 		 * Filters the modules of the plugin. A module added at the end can replace services of
