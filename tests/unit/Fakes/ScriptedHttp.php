@@ -51,6 +51,7 @@ final class ScriptedHttp implements HttpClient {
 	 * @return array<string, mixed>
 	 */
 	public function body(): array {
-		return (array) json_decode( (string) end( $this->sent )->body, true );
+		$last = end( $this->sent );
+		return $last && is_string( $last->body ) ? (array) json_decode( $last->body, true ) : array();
 	}
 }

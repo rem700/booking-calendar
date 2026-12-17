@@ -158,7 +158,7 @@ final class AiBox implements Screen {
 						sanitize_textarea_field( (string) ( $p['wish'] ?? '' ) ),
 						AiContext::examples()
 					);
-					wp_send_json_success( $this->assistant->run( $task, (int) ( $c['id'] ?? 0 ) ) );
+					$out  = $this->assistant->run( $task, (int) ( $c['id'] ?? 0 ) );
 					break;
 				case 'review':
 					if ( ! $c ) {
@@ -168,10 +168,9 @@ final class AiBox implements Screen {
 					$out                = $this->assistant->run( $task, (int) $c['id'] );
 					$out['stage_label'] = '' !== $out['stage'] ? bkb_crm_stage_label( $out['stage'] ) : '';
 					$out['due_label']   = '' !== $out['due'] ? wp_date( 'j.m.Y', (int) strtotime( $out['due'] . ' 12:00' ) ) : '';
-					wp_send_json_success( $out );
 					break;
 				case 'read':
-					wp_send_json_success( $this->read( sanitize_textarea_field( (string) ( $p['text'] ?? '' ) ) ) );
+					$out = $this->read( sanitize_textarea_field( (string) ( $p['text'] ?? '' ) ) );
 					break;
 				case 'stage':
 					$stage = sanitize_key( (string) ( $p['stage'] ?? '' ) );
@@ -179,7 +178,7 @@ final class AiBox implements Screen {
 						wp_send_json_error( __( 'no such client', 'shootbook' ) );
 					}
 					bkb_crm_set_stage( (int) $c['id'], $stage );
-					wp_send_json_success();
+					$out = null;
 					break;
 				case 'task':
 					$text = sanitize_textarea_field( (string) ( $p['text'] ?? '' ) );
@@ -188,11 +187,12 @@ final class AiBox implements Screen {
 					}
 					$due = ClientsScreen::due( (string) ( $p['due'] ?? '' ) );
 					bkb_crm_add_event( (int) $c['id'], 'task', $text . "\n(" . __( 'suggested by the AI assistant', 'shootbook' ) . ')', '' !== $due ? array( 'due' => $due ) : array() );
-					wp_send_json_success();
+					$out = null;
 					break;
 				default:
 					wp_send_json_error( 'unknown' );
 			}
+			wp_send_json_success( $out );
 		} catch ( AiError $e ) {
 			wp_send_json_error( self::error_text( $e ) );
 		}

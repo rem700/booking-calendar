@@ -76,7 +76,7 @@ final class OptionAiSettings implements AiSettings {
 
 	/** The current month, like 2026-12, in the site's time zone. */
 	private static function month(): string {
-		return wp_date( 'Y-m' );
+		return (string) wp_date( 'Y-m' );
 	}
 
 	/** The API key, or ''. */

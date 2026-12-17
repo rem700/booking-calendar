@@ -124,8 +124,8 @@ final class AiTest extends TestCase {
 		$this->assertSame( 'medium', $body['output_config']['effort'] );
 		$this->assertArrayNotHasKey( 'thinking', $body );
 		$this->assertSame( array( 'type' => 'ephemeral' ), $body['system'][1]['cache_control'] );
-		$this->assertStringNotContainsString( 'anna@example.com', (string) $req->body );
-		$this->assertStringNotContainsString( '123 4567', (string) $req->body );
+		$this->assertStringNotContainsString( 'anna@example.com', ( is_string( $req->body ) ? $req->body : '' ) );
+		$this->assertStringNotContainsString( '123 4567', ( is_string( $req->body ) ? $req->body : '' ) );
 		$this->assertStringContainsString( '[PHONE_1]', $body['messages'][0]['content'] );
 		$this->assertStringContainsString( 'offer 15:00', $body['messages'][0]['content'] );
 
@@ -149,7 +149,7 @@ final class AiTest extends TestCase {
 		);
 		$ai   = new MemoryAi( 'sk-test', 0, 0, false, 'claude-haiku-5-5' );
 		( new Assistant( new Claude( $http ), $ai ) )->run( self::draft() );
-		$this->assertStringContainsString( 'anna@example.com', (string) $http->sent[0]->body );
+		$this->assertStringContainsString( 'anna@example.com', ( is_string( $http->sent[0]->body ) ? $http->sent[0]->body : '' ) );
 		$this->assertArrayNotHasKey( 'fallbacks', $http->body() );
 		$this->assertArrayNotHasKey( 'anthropic-beta', $http->sent[0]->headers );
 	}
@@ -212,7 +212,7 @@ final class AiTest extends TestCase {
 		( new Assistant( new Claude( $http ), $ai ) )->run( self::draft() );
 
 		$this->assertSame( Claude::COUNT_URL, $http->sent[0]->url );
-		$count = (array) json_decode( (string) $http->sent[0]->body, true );
+		$count = (array) json_decode( ( is_string( $http->sent[0]->body ) ? $http->sent[0]->body : '' ), true );
 		$this->assertSame( array( 'model', 'system', 'messages' ), array_keys( $count ) );
 		$body = $http->body();
 		$this->assertSame( Claude::URL, $http->sent[1]->url );
