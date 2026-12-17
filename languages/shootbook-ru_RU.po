@@ -2222,3 +2222,353 @@ msgstr "Работает и на странице, и в виджете на д�
 
 msgid "Shows the changes before saving. Nothing is sent from it."
 msgstr "Показывает изменения до сохранения. Заявки из него не отправляются."
+
+#: src/WordPress/OptionAiSettings.php:164
+#, php-format
+msgid "%s: the AI assistant has used most of its monthly limit"
+msgstr "%s: ИИ-помощник израсходовал большую часть месячного лимита"
+
+#: src/WordPress/OptionAiSettings.php:167
+#, php-format
+msgid ""
+"The AI assistant has used most of its monthly limit.\n"
+"Tokens: %1$s of %2$s.\n"
+"Cost: about $%3$s of $%4$s.\n"
+"When a limit is reached, the assistant buttons stop working until the next month. You can change the limits on the AI assistant page."
+msgstr ""
+"ИИ-помощник израсходовал большую часть месячного лимита.\n"
+"Токены: %1$s из %2$s.\n"
+"Расходы: около $%3$s из $%4$s.\n"
+"Когда лимит исчерпан, кнопки помощника не работают до следующего месяца. Лимиты можно изменить на странице «ИИ-помощник»."
+
+#: src/WordPress/Admin/AiBox.php:66 src/WordPress/Admin/AiScreen.php:51
+#: templates/admin/ai.php:15 templates/admin/ai/box.php:17
+msgid "AI assistant"
+msgstr "ИИ-помощник"
+
+#: src/WordPress/Admin/AiBox.php:165 src/WordPress/Admin/AiBox.php:179
+#: src/WordPress/Admin/AiBox.php:187
+msgid "no such client"
+msgstr "клиент не найден"
+
+#: src/WordPress/Admin/AiBox.php:190
+msgid "suggested by the AI assistant"
+msgstr "предложено ИИ-помощником"
+
+#: src/WordPress/Admin/AiBox.php:236 src/WordPress/Admin/AiScreen.php:153
+msgid "Add the API key on the AI assistant page."
+msgstr "Добавьте ключ API на странице «ИИ-помощник»."
+
+#: src/WordPress/Admin/AiBox.php:237
+msgid ""
+"The monthly limit of the AI assistant is reached. You can change it on the "
+"AI assistant page."
+msgstr ""
+"Месячный лимит ИИ-помощника исчерпан. Его можно изменить на странице «ИИ-"
+"помощник»."
+
+#: src/WordPress/Admin/AiBox.php:238
+msgid ""
+"Anthropic did not accept the API key. Check it on the AI assistant page."
+msgstr ""
+"Anthropic не принял ключ API. Проверьте его на странице «ИИ-помощник»."
+
+#: src/WordPress/Admin/AiBox.php:239
+msgid ""
+"There is no money left on the Anthropic account. Top it up in Claude "
+"Console."
+msgstr ""
+"На счёте Anthropic закончились деньги. Пополните его в Claude Console."
+
+#: src/WordPress/Admin/AiBox.php:240
+msgid "Claude is busy now. Try again in a minute."
+msgstr "Claude сейчас занят. Попробуйте через минуту."
+
+#: src/WordPress/Admin/AiBox.php:241
+msgid "Claude declined to answer this."
+msgstr "Claude отказался отвечать на этот запрос."
+
+#: src/WordPress/Admin/AiBox.php:242
+msgid "Claude did not give a usable answer. Try again."
+msgstr "Claude не дал пригодного ответа. Попробуйте ещё раз."
+
+#: src/WordPress/Admin/AiBox.php:244
+#, php-format
+msgid "No connection to Anthropic: %s"
+msgstr "Нет связи с Anthropic: %s"
+
+#: src/WordPress/Admin/AiBox.php:246
+#, php-format
+msgid "Anthropic answered with an error: %s"
+msgstr "Anthropic ответил ошибкой: %s"
+
+#: src/WordPress/Admin/AiScreen.php:61
+msgid "Draft reply"
+msgstr "Черновик ответа"
+
+#: src/WordPress/Admin/AiScreen.php:62 templates/admin/ai/box.php:36
+msgid "Summary and next step"
+msgstr "Сводка и следующий шаг"
+
+#: src/WordPress/Admin/AiScreen.php:63
+msgid "Request from a message"
+msgstr "Заявка из сообщения"
+
+#: src/WordPress/Admin/AiScreen.php:64
+msgid "Key check"
+msgstr "Проверка ключа"
+
+#: src/WordPress/Admin/AiScreen.php:87
+msgid "The key is removed from the site."
+msgstr "Ключ удалён с сайта."
+
+#: src/WordPress/Admin/AiScreen.php:88
+msgid "The key works."
+msgstr "Ключ работает."
+
+#: src/WordPress/Admin/AiScreen.php:142
+msgid "This does not look like an Anthropic API key. It starts with sk-ant-."
+msgstr "Это не похоже на ключ API Anthropic. Он начинается с sk-ant-."
+
+#: templates/admin/ai.php:22
+msgid ""
+"The assistant writes draft replies to clients, fills in a request from a "
+"message and suggests the next step for a client. It works through Claude by "
+"Anthropic with your own API key: you pay Anthropic for what it uses. It "
+"never sends anything by itself."
+msgstr ""
+"Помощник пишет черновики ответов клиентам, заполняет заявку по сообщению и "
+"подсказывает следующий шаг по клиенту. Он работает через Claude от Anthropic"
+" с вашим собственным ключом API: за использование вы платите Anthropic "
+"напрямую. Сам помощник ничего не отправляет."
+
+#: templates/admin/ai.php:29
+msgid "API key"
+msgstr "Ключ API"
+
+#: templates/admin/ai.php:32
+msgid "The key is set in wp-config.php (SHOOTBOOK_ANTHROPIC_KEY)."
+msgstr "Ключ задан в wp-config.php (SHOOTBOOK_ANTHROPIC_KEY)."
+
+#: templates/admin/ai.php:36
+msgid "Remove the key"
+msgstr "Удалить ключ"
+
+#: templates/admin/ai.php:43
+#, php-format
+msgid ""
+"A key ending in %s is saved, encrypted. Leave the field empty to keep it."
+msgstr ""
+"Сохранён зашифрованный ключ, который заканчивается на %s. Оставьте поле "
+"пустым, чтобы его не менять."
+
+#: templates/admin/ai.php:45
+msgid "Check the key"
+msgstr "Проверить ключ"
+
+#: templates/admin/ai.php:47
+msgid ""
+"Create a key in Claude Console under API keys. Claude Console is a separate "
+"account from a Claude subscription: Claude Pro or Max cannot be used here."
+msgstr ""
+"Создайте ключ в Claude Console, раздел API keys. Claude Console — это "
+"отдельный аккаунт, не подписка Claude: Claude Pro или Max здесь использовать"
+" нельзя."
+
+#: templates/admin/ai.php:54 templates/admin/ai.php:118
+msgid "Model"
+msgstr "Модель"
+
+#: templates/admin/ai.php:61
+msgid ""
+"Opus writes best and costs most. Sonnet costs half as much. Haiku is the "
+"cheapest and fits simple work like filling in a request."
+msgstr ""
+"Opus пишет лучше всех и стоит дороже всех. Sonnet стоит вдвое дешевле. Haiku"
+" самая дешёвая и подходит для простой работы вроде заполнения заявки."
+
+#: templates/admin/ai.php:65
+msgid "Token limit per month"
+msgstr "Лимит токенов в месяц"
+
+#: templates/admin/ai.php:67
+msgid "no limit"
+msgstr "без лимита"
+
+#: templates/admin/ai.php:68
+msgid ""
+"A hard limit on input and output tokens together. Before each request the "
+"site counts its tokens and lets the answer use only what is left, so the "
+"month never goes over the limit."
+msgstr ""
+"Жёсткий лимит на входящие и исходящие токены вместе. Перед каждым запросом "
+"сайт считает его токены и даёт ответу только остаток, поэтому за месяц лимит"
+" не будет превышен."
+
+#: templates/admin/ai.php:72
+msgid "Cost limit per month, $"
+msgstr "Лимит расходов в месяц, $"
+
+#: templates/admin/ai.php:75
+msgid ""
+"The site stops the assistant when its estimate of the cost reaches this sum."
+" For a limit that Anthropic itself keeps, put the key in its own workspace "
+"in Claude Console and set a monthly spend limit there."
+msgstr ""
+"Сайт остановит помощника, когда его оценка расходов дойдёт до этой суммы. "
+"Чтобы лимит держал сам Anthropic, создайте для ключа отдельное рабочее "
+"пространство в Claude Console и задайте там месячный лимит расходов."
+
+#: templates/admin/ai.php:79
+msgid "Client contacts"
+msgstr "Контакты клиентов"
+
+#: templates/admin/ai.php:80
+msgid "Do not send e-mail addresses and phone numbers to Claude"
+msgstr "Не отправлять Claude адреса почты и номера телефонов"
+
+#: templates/admin/ai.php:81
+msgid ""
+"They are replaced with marks before sending and put back into the answer on "
+"the site."
+msgstr ""
+"Перед отправкой они заменяются метками, а в ответе на сайте возвращаются на "
+"место."
+
+#: templates/admin/ai.php:87
+msgid "This month"
+msgstr "В этом месяце"
+
+#: templates/admin/ai.php:93
+#, php-format
+msgid "Tokens: %1$s of %2$s."
+msgstr "Токены: %1$s из %2$s."
+
+#: templates/admin/ai.php:95
+#, php-format
+msgid "Tokens: %s."
+msgstr "Токены: %s."
+
+#: templates/admin/ai.php:101
+#, php-format
+msgid "Cost: about $%1$s of $%2$s."
+msgstr "Расходы: около $%1$s из $%2$s."
+
+#: templates/admin/ai.php:103
+#, php-format
+msgid "Cost: about $%s."
+msgstr "Расходы: около $%s."
+
+#: templates/admin/ai.php:107
+msgid ""
+"Counted from the answers of Anthropic at list prices. The exact bill is in "
+"Claude Console."
+msgstr ""
+"Посчитано по ответам Anthropic и ценам из прайса. Точный счёт смотрите в "
+"Claude Console."
+
+#: templates/admin/ai.php:109
+msgid "Journal"
+msgstr "Журнал"
+
+#: templates/admin/ai.php:119
+msgid "Tokens in / out"
+msgstr "Токены вход / выход"
+
+#: templates/admin/ai.php:120
+msgid "Cost"
+msgstr "Стоимость"
+
+#: templates/admin/ai.php:121
+msgid "Result"
+msgstr "Результат"
+
+#: templates/admin/ai/box.php:24
+#, php-format
+msgid ""
+"The monthly limit is reached. The assistant works again next month, or after"
+" you change the limit on the %s."
+msgstr ""
+"Месячный лимит исчерпан. Помощник снова заработает в следующем месяце или "
+"после того, как вы измените лимит на %s."
+
+#: templates/admin/ai/box.php:25
+msgid "AI assistant page"
+msgstr "странице «ИИ-помощник»"
+
+#: templates/admin/ai/box.php:30
+msgid ""
+"Paste the message or the chat, and the assistant fills in the form below. "
+"Check the fields before saving."
+msgstr ""
+"Вставьте сообщение или переписку, и помощник заполнит форму ниже. Перед "
+"сохранением проверьте поля."
+
+#: templates/admin/ai/box.php:32
+msgid "Fill in the form"
+msgstr "Заполнить форму"
+
+#: templates/admin/ai/box.php:40
+msgid "What to say (optional)"
+msgstr "Что сказать (необязательно)"
+
+#: templates/admin/ai/box.php:41
+msgid "for example: offer Saturday at 14:00, ask for a prepayment"
+msgstr "например: предложить субботу в 14:00, попросить предоплату"
+
+#: templates/admin/ai/box.php:49
+msgid "Write a reply"
+msgstr "Написать ответ"
+
+#: templates/admin/ai/box.php:66
+msgid ""
+"The assistant only writes a draft. Read it and change it before sending."
+msgstr ""
+"Помощник пишет только черновик. Прочитайте и поправьте его перед отправкой."
+
+#: js/admin/ai.ts:79
+msgid "The assistant is writing…"
+msgstr "Помощник пишет…"
+
+#: js/admin/ai.ts:140
+msgid "draft of the AI assistant"
+msgstr "черновик ИИ-помощника"
+
+#: js/admin/ai.ts:192
+msgid "The assistant is reading the history…"
+msgstr "Помощник читает историю…"
+
+#: js/admin/ai.ts:211
+msgid "Who waits:"
+msgstr "Кто ждёт:"
+
+#: js/admin/ai.ts:215
+msgid "Next step:"
+msgstr "Следующий шаг:"
+
+#: js/admin/ai.ts:227
+#, javascript-format
+msgid "Set the stage: %s"
+msgstr "Поставить этап: %s"
+
+#: js/admin/ai.ts:246
+#, javascript-format
+msgid "Add the task: %1$s, due %2$s"
+msgstr "Добавить задачу: %1$s, срок %2$s"
+
+#: js/admin/ai.ts:254
+#, javascript-format
+msgid "Add the task: %s"
+msgstr "Добавить задачу: %s"
+
+#: js/admin/ai.ts:316
+msgid "The assistant is reading…"
+msgstr "Помощник читает…"
+
+#: js/admin/ai.ts:338
+msgid "Filled in. Check the fields and save."
+msgstr "Заполнено. Проверьте поля и сохраните."
+
+#: js/admin/ai.ts:344
+msgid "What the client wants:"
+msgstr "Что хочет клиент:"
