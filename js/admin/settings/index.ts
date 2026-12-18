@@ -9,6 +9,7 @@ import { copy, fromHm } from './path';
 import { general } from './tabs/general';
 import { schedule } from './tabs/schedule';
 import { locations, options, packages, services } from './tabs/catalog';
+import { rules } from './tabs/rules';
 import { fields, forms, style, texts } from './tabs/form';
 import { io, replies } from './tabs/replies';
 import type { AdminConfig, Day } from './types';
@@ -22,6 +23,7 @@ const RENDER: Record< string, Tab > = {
 	packages,
 	locations,
 	options,
+	rules,
 	forms,
 	fields,
 	texts,
@@ -38,6 +40,7 @@ function tabs(): Array< [ string, string ] > {
 		[ 'packages', __( 'Packages', 'shootbook' ) ],
 		[ 'locations', __( 'Locations', 'shootbook' ) ],
 		[ 'options', __( 'Options', 'shootbook' ) ],
+		[ 'rules', __( 'Price rules', 'shootbook' ) ],
 		[ 'forms', __( 'Forms', 'shootbook' ) ],
 		[ 'fields', __( 'Form fields', 'shootbook' ) ],
 		[ 'texts', __( 'Texts', 'shootbook' ) ],
@@ -78,6 +81,23 @@ export function blank( path: string ): Record< string, unknown > {
 				default: '0',
 				locations: [],
 				choices: [],
+			};
+		case 'price_rules':
+			return {
+				name: '',
+				target: 'service',
+				option: '',
+				choice: '',
+				mode: 'percent',
+				value: '',
+				services: [],
+				locations: [],
+				days: [],
+				from: null,
+				to: null,
+				date_from: '',
+				date_to: '',
+				min_hours: '',
 			};
 		case 'fields.slang.choices':
 			return { id: '', label: {}, hide: [] };
@@ -382,6 +402,15 @@ function start(
 		if ( t.hasAttribute( 'data-optloc' ) ) {
 			const op = t.getAttribute( 'data-optloc' )!;
 			e.set( op + '.locations', checkedValues( 'data-optloc', op ) );
+			return;
+		}
+		if ( t.hasAttribute( 'data-ruletarget' ) ) {
+			// "service", "option:light" or "option:bg:chroma".
+			const rp = t.getAttribute( 'data-ruletarget' )!;
+			const v = t.value.split( ':' );
+			e.set( rp + '.target', v[ 0 ] === 'option' ? 'option' : 'service' );
+			e.set( rp + '.option', v[ 1 ] || '' );
+			e.set( rp + '.choice', v[ 2 ] || '' );
 			return;
 		}
 		if ( t.hasAttribute( 'data-only' ) ) {

@@ -33,6 +33,24 @@ export interface OptionItem extends Item {
 	per_hour?: boolean;
 }
 
+/** A price rule (bkb_clean_price_rules() on the PHP side). */
+export interface PriceRuleItem {
+	name?: string;
+	target?: 'service' | 'option';
+	option?: string;
+	choice?: string;
+	mode?: 'set' | 'percent' | 'add';
+	value?: number | '';
+	services?: string[];
+	locations?: string[];
+	days?: Array< number | string >;
+	from?: number | null;
+	to?: number | null;
+	date_from?: string;
+	date_to?: string;
+	min_hours?: number | '';
+}
+
 export interface SlangChoice extends Item {
 	hide?: string[];
 }
@@ -77,6 +95,7 @@ export interface Settings {
 	locations?: LocationItem[];
 	packages?: PackageItem[];
 	options?: OptionItem[];
+	price_rules?: PriceRuleItem[];
 	fields: {
 		slang?: { on?: boolean; choices?: SlangChoice[] };
 		[ key: string ]: unknown;
