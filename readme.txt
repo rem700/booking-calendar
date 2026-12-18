@@ -89,6 +89,10 @@ The plugin connects to outside services only in these cases.
 
 == Changelog ==
 
+= Unreleased =
+
+* Price rules: Settings → Price rules. A rule changes the price per hour of a service, or the extra price of an option or of one of its choices, on chosen days, at a time of day, on dates, in chosen locations or from some hours of length. It sets a price or changes it by a percent or a sum. The form shows the new price at once, and the same price is saved with the request.
+
 = 2.10.0 =
 
 * Several booking forms: Settings → Forms. Each form has its own fields, look, layout and own CSS, and shows the services, locations, packages and options ticked for it. The main form keeps the settings it had.
