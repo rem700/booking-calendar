@@ -2222,3 +2222,103 @@ msgstr "Работает и на странице, и в виджете на д�
 
 msgid "Shows the changes before saving. Nothing is sent from it."
 msgstr "Показывает изменения до сохранения. Заявки из него не отправляются."
+
+#: assets/admin.js:1
+msgid "Price rules"
+msgstr "Правила цены"
+
+#: assets/admin.js:1
+msgid "Price per hour of the service"
+msgstr "Цена услуги за час"
+
+#: assets/admin.js:1
+msgid "Option"
+msgstr "Опция"
+
+#: assets/admin.js:1
+msgid "every choice"
+msgstr "любой вариант"
+
+#: assets/admin.js:1
+msgid "What changes"
+msgstr "Что меняется"
+
+#: assets/admin.js:1
+msgid "For example 20 for 20 percent more, or −10 for a 10 percent discount."
+msgstr "Например, 20, чтобы цена стала на 20 % выше, или −10 для скидки 10 %."
+
+#: assets/admin.js:1
+msgid "The new price instead of the one in the settings. For a service and an option per hour, it is the price per hour."
+msgstr "Новая цена вместо той, что в настройках. Для услуги и для опции с ценой за час это цена за час."
+
+#: assets/admin.js:1
+msgid "Added to the price, or taken off with a minus. For a service and an option per hour, it is per hour."
+msgstr "Прибавляется к цене, а со знаком минус вычитается. Для услуги и для опции с ценой за час это сумма за час."
+
+#: assets/admin.js:1
+msgid "How"
+msgstr "Как"
+
+#: assets/admin.js:1
+msgid "change by a percent"
+msgstr "изменить на процент"
+
+#: assets/admin.js:1
+msgid "change by a sum"
+msgstr "изменить на сумму"
+
+#: assets/admin.js:1
+msgid "set the price"
+msgstr "задать цену"
+
+#: assets/admin.js:1
+msgid "Nothing checked: all services."
+msgstr "Ничего не отмечено — все услуги."
+
+#: assets/admin.js:1
+msgid "Days of the week"
+msgstr "Дни недели"
+
+#: assets/admin.js:1
+msgid "Nothing checked: every day."
+msgstr "Ничего не отмечено — каждый день."
+
+#: assets/admin.js:1
+msgid "Time of day"
+msgstr "Время"
+
+#: assets/admin.js:1
+msgid "Empty: any time. If a session takes only part of this time, each part is counted at its own price. Not used in a form without a calendar."
+msgstr "Пусто: любое время. Если сеанс захватывает только часть этого времени, каждая часть считается по своей цене. В форме без календаря не действует."
+
+#: assets/admin.js:1
+msgid "Dates"
+msgstr "Даты"
+
+#: assets/admin.js:1
+msgid "For example holidays or a season. Empty: any date."
+msgstr "Например, праздники или сезон. Пусто: любые даты."
+
+#: assets/admin.js:1
+msgid "Session of at least, hours"
+msgstr "Сеанс от, часов"
+
+#: assets/admin.js:1
+msgid "Empty or 0: any length."
+msgstr "Пусто или 0: любая длительность."
+
+#: assets/admin.js:1
+msgid "The price changes when the booking fits the conditions of a rule, for example on weekends, in the evening or from 3 hours. If several rules fit, the price is set by the first of them that sets a price, and their percents and sums are added up. Packages keep their own price."
+msgstr "Цена меняется, когда запись подходит под условия правила: например, в выходные, вечером или от 3 часов. Если подходят несколько правил, цену задаёт первое из них, где задана цена, а проценты и суммы всех правил складываются. У пакетов остаётся своя цена."
+
+#: assets/admin.js:1
+msgid "Rule"
+msgstr "Правило"
+
+#: assets/admin.js:1
+msgid "Name, for yourself"
+msgstr "Название для себя"
+
+#: assets/admin.js:1
+msgid "Add rule"
+msgstr "Добавить правило"

@@ -2326,3 +2326,103 @@ msgstr ""
 
 msgid "Shows the changes before saving. Nothing is sent from it."
 msgstr ""
+
+#: assets/admin.js:1
+msgid "Price rules"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Price per hour of the service"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Option"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "every choice"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "What changes"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "For example 20 for 20 percent more, or −10 for a 10 percent discount."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "The new price instead of the one in the settings. For a service and an option per hour, it is the price per hour."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Added to the price, or taken off with a minus. For a service and an option per hour, it is per hour."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "How"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "change by a percent"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "change by a sum"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "set the price"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Nothing checked: all services."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Days of the week"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Nothing checked: every day."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Time of day"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Empty: any time. If a session takes only part of this time, each part is counted at its own price. Not used in a form without a calendar."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Dates"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "For example holidays or a season. Empty: any date."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Session of at least, hours"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Empty or 0: any length."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "The price changes when the booking fits the conditions of a rule, for example on weekends, in the evening or from 3 hours. If several rules fit, the price is set by the first of them that sets a price, and their percents and sums are added up. Packages keep their own price."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Rule"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Name, for yourself"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Add rule"
+msgstr ""
