@@ -338,6 +338,7 @@ function bkb_clean_amount( $v ) {
  * The price rules from the settings (see Shootbook\Pricing\PriceCalculator).
  *
  * @param mixed $rules Rules as sent from the settings page.
+ * @return list<array<string, mixed>>
  */
 function bkb_clean_price_rules( $rules ): array {
 	$out  = array();

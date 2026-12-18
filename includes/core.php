@@ -91,6 +91,10 @@ function bkb_month_slots( $ym, $hours, $loc = '' ) {
  * A package with a price replaces the price per hour; options are added on top in both cases.
  * Price rules change the price by the day, the time, the location and the length (PriceCalculator).
  * Then the price shown in the form, if any, comes from a script on the site (bkb.setPrice).
+ *
+ * @param string $date     The day, YYYY-MM-DD, or ''.
+ * @param string $time     The start, HH:MM, or '' when the request has no time.
+ * @param string $location Location id, or ''.
  */
 function bkb_price_amount( $service, $hours, $opts, $pack = '', $date = '', $time = '', $location = '' ) {
 	$amount = Shootbook\Pricing\PriceCalculator::from_config( (array) bkb_cfg() )->amount( (string) $service, (float) $hours, (array) $opts, (string) $pack, (string) $date, (string) $time, (string) $location );
