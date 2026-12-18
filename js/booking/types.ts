@@ -22,6 +22,25 @@ export interface Option extends Choice {
 	per_hour: boolean;
 }
 
+/** A price rule from the settings (Shootbook\Pricing\PriceCalculator on the server). */
+export interface PriceRule {
+	target: 'service' | 'option';
+	option: string;
+	choice: string;
+	mode: 'set' | 'percent' | 'add';
+	value: number;
+	services: string[];
+	locations: string[];
+	/** 1 Monday … 7 Sunday. */
+	days: number[];
+	/** Time of day in hours, or null. */
+	from: number | null;
+	to: number | null;
+	date_from: string;
+	date_to: string;
+	min_hours: number;
+}
+
 /** The texts of the form in its language (bkb_t()). */
 export type Texts = Record< string, string > & {
 	wd: string[];
@@ -57,6 +76,8 @@ export interface BookingConfig {
 	locations: Choice[];
 	packages: Package[];
 	options: Option[];
+	/** Price rules; older add-ons may print a config without them. */
+	rules?: PriceRule[];
 	durations: number[];
 	duration: number;
 	prep: number;

@@ -24,6 +24,7 @@ Free times are worked out from your working hours, the time you need to prepare,
 - Old requests are removed after the number of days you choose
 - Settings export and import as JSON, so the same setup moves to another site in one step
 - Prices: a price per hour for each service and extra prices for options, shown in the form and saved with the request. A site script can still set its own price (see below)
+- Price rules (Settings → Price rules): the price per hour of a service, or the extra price of an option or of one of its choices, changes on chosen days, at a time of day, on dates, in chosen locations or from some hours of length. Set a price, or change it by a percent or a sum. A session that crosses the border of a time of day is counted part by part. Packages keep their own price
 - Packages: a set number of hours at their own price (for example 5 or 10 hours), offered in the form next to the durations and limited to the locations you choose. The client books all the hours in one go; options are added to the package price
 - The form on a site made in Framer, Webflow, Tilda or Wix, with a code to paste (see below)
 
@@ -119,7 +120,7 @@ The same page shows a private calendar address (`GET /wp-json/bk-booking/v1/feed
 |---|---|---|
 | `bkb_front_config` | filter | Change the settings sent to the form. Args: `$config, $lang` |
 | `bkb_busy` | filter | Add or remove busy intervals. Args: `$busy, $from, $to` |
-| `bkb_price` | filter | Change the price worked out from the settings, or return `null` for no price. Args: `$amount, $service, $hours, $opts, $pack` (`$pack` is the package id or empty) |
+| `bkb_price` | filter | Change the price worked out from the settings, or return `null` for no price. Args: `$amount, $service, $hours, $opts, $pack, $date, $time, $location` (`$pack` is the package id or empty; `$time` is empty in a form without a calendar) |
 | `bkb_request_data` | filter | Change a request before it is saved. Args: `$data, $params` |
 | `bkb_summary_lines` | filter | Change the summary lines used in emails and admin. Args: `$lines, $booking, $lang, $with_contact` |
 | `bkb_request_saved` | action | Runs after a request is saved. Args: `$id, $booking` |
