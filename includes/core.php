@@ -89,11 +89,12 @@ function bkb_month_slots( $ym, $hours, $loc = '' ) {
 /**
  * The price of a booking from the prices in the settings, or null when neither the package nor the chosen service has one.
  * A package with a price replaces the price per hour; options are added on top in both cases.
+ * Price rules change the price by the day, the time, the location and the length (PriceCalculator).
  * Then the price shown in the form, if any, comes from a script on the site (bkb.setPrice).
  */
-function bkb_price_amount( $service, $hours, $opts, $pack = '' ) {
-	$amount = Shootbook\Pricing\PriceCalculator::from_config( (array) bkb_cfg() )->amount( (string) $service, (float) $hours, (array) $opts, (string) $pack );
-	return apply_filters( 'bkb_price', $amount, $service, $hours, $opts, (string) $pack );
+function bkb_price_amount( $service, $hours, $opts, $pack = '', $date = '', $time = '', $location = '' ) {
+	$amount = Shootbook\Pricing\PriceCalculator::from_config( (array) bkb_cfg() )->amount( (string) $service, (float) $hours, (array) $opts, (string) $pack, (string) $date, (string) $time, (string) $location );
+	return apply_filters( 'bkb_price', $amount, $service, $hours, $opts, (string) $pack, (string) $date, (string) $time, (string) $location );
 }
 
 /** 1 234 €, € 1 234 or 1 234.50 €, with the site's number format. */
@@ -422,9 +423,9 @@ function bkb_privacy_url( $lang ) {
  * @param mixed $form The code of the form, '' for the main one.
  */
 function bkb_front_config( $lang, $form = '' ) {
-	$t    = bkb_t( $lang );
-	$c    = bkb_cfg();
-	$fm   = bkb_form( $form );
+	$t  = bkb_t( $lang );
+	$c  = bkb_cfg();
+	$fm = bkb_form( $form );
 	// The form's own button text, if it has one in this language.
 	$own_submit = trim( (string) ( $fm['style']['submit'][ $lang ] ?? '' ) );
 	if ( '' !== $own_submit ) {
@@ -486,6 +487,7 @@ function bkb_front_config( $lang, $form = '' ) {
 			bkb_form_items( $fm, 'packages', $c['packages'] )
 		),
 		'options'   => $opts,
+		'rules'     => array_map( fn( $r ) => array_diff_key( $r, array( 'name' => 1 ) ), (array) ( $c['price_rules'] ?? array() ) ),
 		'durations' => bkb_durations(),
 		'duration'  => bkb_valid_duration( $c['schedule']['default_duration'] ) ?? bkb_durations()[0],
 		'prep'      => (int) $c['schedule']['prep'],

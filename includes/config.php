@@ -64,6 +64,7 @@ function bkb_default_config() {
 			'submit'       => array(),
 			'css'          => '',
 		),
+		'price_rules'    => array(),
 		'forms'          => array(),
 		'layout'         => 'all',
 		'retention_days' => 365,
@@ -333,6 +334,49 @@ function bkb_clean_amount( $v ) {
 	return is_numeric( $v ) ? round( max( 0, min( 1000000, (float) $v ) ), 2 ) : 0;
 }
 
+/**
+ * The price rules from the settings (see Shootbook\Pricing\PriceCalculator).
+ *
+ * @param mixed $rules Rules as sent from the settings page.
+ */
+function bkb_clean_price_rules( $rules ): array {
+	$out  = array();
+	$ids  = fn( $v ) => array_values( array_unique( array_filter( array_map( 'bkb_clean_id', (array) $v ) ) ) );
+	$date = fn( $v ) => preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $v ) ? (string) $v : '';
+	$hour = function ( $v ) {
+		if ( null === $v || '' === $v || ! is_numeric( $v ) ) {
+			return null;
+		}
+		return round( max( 0, min( 24, (float) $v ) ), 4 );
+	};
+	foreach ( (array) $rules as $r ) {
+		if ( ! is_array( $r ) ) {
+			continue;
+		}
+		$v     = is_string( $r['value'] ?? null ) ? str_replace( ',', '.', $r['value'] ) : ( $r['value'] ?? 0 );
+		$mode  = in_array( $r['mode'] ?? '', array( 'set', 'percent', 'add' ), true ) ? $r['mode'] : 'percent';
+		$v     = is_numeric( $v ) ? round( max( 'percent' === $mode ? -100 : -1000000, min( 1000000, (float) $v ) ), 2 ) : 0;
+		$v     = 'set' === $mode ? max( 0, $v ) : $v;
+		$out[] = array(
+			'name'      => mb_substr( sanitize_text_field( (string) ( $r['name'] ?? '' ) ), 0, 100 ),
+			'target'    => 'option' === ( $r['target'] ?? '' ) ? 'option' : 'service',
+			'option'    => 'option' === ( $r['target'] ?? '' ) ? bkb_clean_id( $r['option'] ?? '' ) : '',
+			'choice'    => 'option' === ( $r['target'] ?? '' ) ? bkb_clean_id( $r['choice'] ?? '' ) : '',
+			'mode'      => $mode,
+			'value'     => $v,
+			'services'  => $ids( $r['services'] ?? array() ),
+			'locations' => $ids( $r['locations'] ?? array() ),
+			'days'      => array_values( array_unique( array_filter( array_map( 'intval', (array) ( $r['days'] ?? array() ) ), fn( $d ) => $d >= 1 && $d <= 7 ) ) ),
+			'from'      => $hour( $r['from'] ?? null ),
+			'to'        => $hour( $r['to'] ?? null ),
+			'date_from' => $date( $r['date_from'] ?? '' ),
+			'date_to'   => $date( $r['date_to'] ?? '' ),
+			'min_hours' => round( max( 0, min( 24, (float) ( $r['min_hours'] ?? 0 ) ) ), 2 ),
+		);
+	}
+	return $out;
+}
+
 function bkb_sanitize_config( $c ) {
 	$d   = bkb_default_config();
 	$c   = is_array( $c ) ? $c : array();
@@ -433,7 +477,8 @@ function bkb_sanitize_config( $c ) {
 		}
 		$out['options'][] = $o;
 	}
-	$out['fields'] = bkb_clean_fields( $c['fields'] ?? array() );
+	$out['price_rules'] = bkb_clean_price_rules( $c['price_rules'] ?? array() );
+	$out['fields']      = bkb_clean_fields( $c['fields'] ?? array() );
 	$out['texts'] = array();
 	$keys         = array_keys( bkb_default_texts( 'en' ) );
 	foreach ( (array) ( $c['texts'] ?? array() ) as $lang => $tx ) {
