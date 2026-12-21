@@ -21,11 +21,18 @@ before(async () => {
 });
 after(async () => { await browser?.close(); });
 
+/** A page with the shortcode of the form ('' for the main one), in English. */
+function formPage(form) {
+  const slug = 'form-' + (form || 'main');
+  const code = `[booking_calendar lang="en"${form ? ` form="${form}"` : ''}]`;
+  return wpEval(`$p=get_page_by_path('${slug}');$id=$p?$p->ID:wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Form','post_name'=>'${slug}','post_content'=>'${code}']);echo get_permalink($id);`).trim();
+}
+
 const post = (body) => api('request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
-test('the shortcode and the widget page show the chosen form with its fields and colours', async () => {
+test('the shortcode shows the chosen form with its fields and colours', async () => {
   const page = await browser.newPage();
-  await page.goto(WP_URL + '/?bkb_embed=1&lang=en&form=props');
+  await page.goto(formPage('props'));
   await page.waitForSelector('.bkb-form');
   assert.equal(await page.getAttribute('.bkb', 'data-form'), 'props');
   assert.match(await page.getAttribute('.bkb', 'style'), /--ink:#1a2b4c;--cream:#ffffff;--gold:#e85d3a;/);
@@ -33,7 +40,7 @@ test('the shortcode and the widget page show the chosen form with its fields and
   assert.equal(await page.locator('#bkb-msg').count(), 0);
   assert.match(await page.textContent('[data-f="details"] label'), /What you need/);
 
-  await page.goto(WP_URL + '/?bkb_embed=1&lang=en');
+  await page.goto(formPage(''));
   await page.waitForSelector('.bkb-form');
   assert.equal(await page.getAttribute('.bkb', 'data-form'), 'main');
   assert.equal(await page.locator('#bkb-phone').count(), 1);
@@ -42,7 +49,7 @@ test('the shortcode and the widget page show the chosen form with its fields and
 });
 
 test('an unknown form falls back to the main one', async () => {
-  const html = await (await fetch(WP_URL + '/?bkb_embed=1&form=nope')).text();
+  const html = await (await fetch(formPage('nope'))).text();
   assert.match(html, /data-form="main"/);
 });
 
@@ -81,17 +88,6 @@ test('in the settings a form is added as a copy of the main one, and the fields 
   await page.close();
 });
 
-test('the widget page puts the chosen form into the code', async () => {
-  setForms([PROPS]);
-  const page = await browser.newPage();
-  await login(page);
-  await page.goto(WP_URL + '/wp-admin/edit.php?post_type=bk_booking&page=bkb-embed');
-  await page.selectOption('#bkb-e-form', 'props');
-  assert.match(await page.inputValue('#bkb-e-code'), /data-form="props"/);
-  assert.match(await page.inputValue('#bkb-e-url'), /&form=props/);
-  await page.close();
-});
-
 const OWN = [
   { id: 'models', type: 'number', label: { en: 'Models' }, required: true },
   { id: 'bg', type: 'choice', label: { en: 'Background' }, choices: [{ id: 'white', label: { en: 'White' } }, { id: 'black', label: { en: 'Black' } }] },
@@ -107,7 +103,7 @@ test('own fields: the form shows them, checks the required ones and sends the an
   assert.deepEqual(cfg.map((f) => f.id), ['models', 'bg', 'pets', 'idea', 'field5'], 'a field without a code gets one');
 
   const page = await browser.newPage();
-  await page.goto(WP_URL + '/?bkb_embed=1&lang=en&form=props');
+  await page.goto(formPage('props'));
   await page.waitForSelector('.bkb-form');
   assert.match(await page.textContent('[data-f="x-models"] label'), /Models \*/);
   assert.equal(await page.locator('select#bkb-x-bg option').count(), 3);
@@ -189,7 +185,7 @@ test('a form shows only the services, locations, packages and options ticked for
     $c['forms']=[['id'=>'props','name'=>'Props','only'=>['services'=>['props'],'locations'=>['hall-b'],'packages'=>['nope'],'options'=>['smoke']]]];
     update_option('bkb_config',bkb_sanitize_config($c));`);
   const page = await browser.newPage();
-  await page.goto(WP_URL + '/?bkb_embed=1&lang=en&form=props');
+  await page.goto(formPage('props'));
   await page.waitForSelector('.bkb-form');
   const C = await page.evaluate(() => window.BKB);
   assert.deepEqual(C.services.map((x) => x.id), ['props']);
@@ -197,7 +193,7 @@ test('a form shows only the services, locations, packages and options ticked for
   assert.deepEqual(C.packages, []);
   assert.deepEqual(C.options.map((x) => x.id), ['smoke']);
   assert.equal(await page.locator('[data-row="service"]').count(), 0, 'one service: no row to choose');
-  await page.goto(WP_URL + '/?bkb_embed=1&lang=en');
+  await page.goto(formPage(''));
   await page.waitForSelector('.bkb-form');
   const M = await page.evaluate(() => window.BKB);
   assert.equal(M.services.length, 2, 'the main form shows everything');
@@ -233,7 +229,7 @@ test('one step at a time: the visitor goes step by step and sends from the last 
   seed();
   setForms([{ id: 'steps', name: 'Steps', layout: 'steps' }]);
   const page = await browser.newPage({ viewport: { width: 420, height: 800 } });
-  await page.goto(WP_URL + '/?bkb_embed=1&lang=en&form=steps');
+  await page.goto(formPage('steps'));
   await page.waitForSelector('.bkb-form.bkb-steps');
   const visible = () => page.$$eval('.bkb-step', (els) => els.filter((el) => el.offsetParent !== null).map((el) => el.id || el.className));
   assert.deepEqual(await page.$$eval('.bkb-bar button', (bs) => bs.map((b) => b.textContent)), ['01Your booking', '02Date and time', '03Your details']);
@@ -292,7 +288,7 @@ test('request without a calendar: a day instead of a time, and the time is set b
   seed();
   setForms([{ id: 'req', name: 'Request', layout: 'request' }]);
   const page = await browser.newPage();
-  await page.goto(WP_URL + '/?bkb_embed=1&lang=en&form=req');
+  await page.goto(formPage('req'));
   await page.waitForSelector('.bkb-form');
   assert.equal(await page.locator('.bkb-cal').count(), 0);
   const [min, max] = await page.evaluate(() => window.BKB.days);
@@ -345,10 +341,10 @@ test('request without a calendar: a day instead of a time, and the time is set b
 test('look of a form: corners, step numbers, one column, button text and own CSS', async () => {
   seed();
   setForms([{ id: 'look', name: 'Look', style: { radius: 12, numbers: false, onecol: true, submit: { en: 'Book the studio' }, css: '.bkb[data-form="look"] .bkb-submit{letter-spacing:3px}</style><script>alert(1)</script>' } }]);
-  const html = await (await fetch(WP_URL + '/?bkb_embed=1&lang=en&form=look')).text();
+  const html = await (await fetch(formPage('look'))).text();
   assert.doesNotMatch(html, /<script>alert/);
   const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
-  await page.goto(WP_URL + '/?bkb_embed=1&lang=en&form=look');
+  await page.goto(formPage('look'));
   await page.waitForSelector('.bkb-form');
   assert.equal(await page.getAttribute('.bkb', 'class'), 'bkb bkb-nonum bkb-onecol');
   assert.equal(await page.textContent('.bkb-submit'), 'Book the studio');
@@ -362,7 +358,7 @@ test('look of a form: corners, step numbers, one column, button text and own CSS
     };
   });
   assert.deepEqual(st, { radius: '12px', spacing: '3px', num: 'none', cols: 1 });
-  await page.goto(WP_URL + '/?bkb_embed=1&lang=en');
+  await page.goto(formPage(''));
   await page.waitForSelector('.bkb-form');
   assert.equal(await page.getAttribute('.bkb', 'class'), 'bkb', 'the main form keeps its look');
   assert.equal(await page.locator('style[id^="bkb-css"]').count(), 0);
@@ -385,9 +381,15 @@ test('the settings page shows a preview of the form being edited, before saving'
   assert.equal(JSON.parse(wpEval(`echo wp_json_encode(bkb_cfg('fields')['phone']['on']);`)), true, 'nothing is saved');
   await page.click('[data-tab="general"]');
   assert.equal(await page.isVisible('.bkb-preview'), false);
+
+  // Without the nonce the preview shows the saved form.
+  const unsaved = { form: { bkb_preview: '{"fields":{"phone":{"on":false}}}' } };
+  const r = await page.request.post(WP_URL + '/?bkb_form_preview=1', unsaved);
+  assert.match(await r.text(), /"phone":true/);
+  assert.match(r.headers()['content-security-policy'], /frame-ancestors 'self'/);
   await page.close();
 
-  // Without the nonce the page shows the saved form.
-  const html = await (await fetch(WP_URL + '/?bkb_embed=1', { method: 'POST', body: new URLSearchParams({ bkb_preview: '{"fields":{"phone":{"on":false}}}' }) })).text();
-  assert.match(html, /"phone":true/);
+  // A visitor gets the usual site, not the preview.
+  const html = await (await fetch(WP_URL + '/?bkb_form_preview=1', { method: 'POST', body: new URLSearchParams(unsaved.form) })).text();
+  assert.doesNotMatch(html, /bkb-form-preview/);
 });

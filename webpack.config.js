@@ -15,6 +15,7 @@ module.exports = {
 		'embed-admin': './js/admin/embed.ts',
 		embed: './js/embed/page.ts',
 		'embed-frame': './js/embed/frame.ts',
+		'form-preview': './js/admin/form-preview.ts',
 	},
 	output: {
 		path: path.resolve( __dirname, 'assets' ),

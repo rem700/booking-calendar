@@ -73,7 +73,7 @@ final class SettingsScreen implements Screen {
 					'icsStatus' => $status,
 					'replies'   => bkb_default_replies(),
 					'preview'   => array(
-						'url'   => bkb_embed_url(),
+						'url'   => bkb_preview_url(),
 						'nonce' => wp_create_nonce( 'bkb_preview' ),
 					),
 					// The script escapes the address itself, so it gets "&", not the "&amp;" of wp_nonce_url().
