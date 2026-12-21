@@ -95,9 +95,6 @@ export interface BookingConfig {
 		custom: CustomField[];
 	};
 	slang: string;
-	/** In the widget for other sites: the page that shows it and the visit source (embed/frame.ts). */
-	page?: string;
-	src?: string;
 }
 
 /** What the visitor has chosen. Add-ons read it as bkb.state. */

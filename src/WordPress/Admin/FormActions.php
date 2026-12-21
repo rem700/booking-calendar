@@ -20,7 +20,7 @@ final class FormActions {
 	/**
 	 * Adds a form handler that needs the manage_options right and the nonce named like the action.
 	 *
-	 * @param string  $action  Action name, like bkb_embed_sites.
+	 * @param string  $action  Action name, like bkb_export.
 	 * @param Closure $handler Runs after the checks.
 	 */
 	public function admin( string $action, Closure $handler ): void {
@@ -81,7 +81,7 @@ final class FormActions {
 	/**
 	 * Sends the browser back to an admin page and ends the request.
 	 *
-	 * @param string $path Path after wp-admin/, like edit.php?post_type=bk_booking&page=bkb-embed.
+	 * @param string $path Path after wp-admin/, like edit.php?post_type=bk_booking&page=bkb-settings.
 	 */
 	public static function back( string $path ): never {
 		wp_safe_redirect( admin_url( $path ) );
