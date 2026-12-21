@@ -198,7 +198,7 @@ export function forms( e: Editor ): string {
 	return (
 		'<p class="description">' +
 		__(
-			'Each form has its own fields and look. Services, the schedule and texts are shared. Put a form on a page with its shortcode, or choose it on the Site widget page.',
+			'Each form has its own fields and look. Services, the schedule and texts are shared. Put a form on a page with its shortcode.',
 			'shootbook'
 		) +
 		'</p>' +
@@ -579,7 +579,7 @@ export function style( e: Editor ): string {
 				'</textarea>',
 			esc(
 				__(
-					'Works on the page and in the widget on other sites. To change only this form, start the rules with',
+					'Works on the page with the form. To change only this form, start the rules with',
 					'shootbook'
 				)
 			) +
