@@ -28,7 +28,7 @@ final class View {
 	/**
 	 * Prints a template.
 	 *
-	 * @param string               $name Like admin/embed: letters, digits, "-", "_" and "/".
+	 * @param string               $name Like admin/settings: letters, digits, "-", "_" and "/".
 	 * @param array<string, mixed> $v    Data of the template.
 	 * @throws InvalidArgumentException For a name that is not a template.
 	 */
@@ -42,7 +42,7 @@ final class View {
 	/**
 	 * A template as a string.
 	 *
-	 * @param string               $name Like admin/embed.
+	 * @param string               $name Like admin/settings.
 	 * @param array<string, mixed> $v    Data of the template.
 	 */
 	public function capture( string $name, array $v = array() ): string {
@@ -58,7 +58,7 @@ final class View {
 	/**
 	 * Full path of a template.
 	 *
-	 * @param string $name Like admin/embed.
+	 * @param string $name Like admin/settings.
 	 * @throws InvalidArgumentException For a name that is not a template.
 	 */
 	private function path( string $name ): string {

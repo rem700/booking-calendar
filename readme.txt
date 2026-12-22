@@ -34,7 +34,6 @@ Free times are worked out from your opening hours, the time you need to prepare,
 * A calendar file in the client's confirmation e-mail, and "Add to Google Calendar" link
 * Old requests are removed after the number of days you choose
 * Settings export and import as JSON
-* The form on a site made in Framer, Webflow, Tilda or Wix: copy the code from Requests → Site widget
 
 = Clients =
 
@@ -91,6 +90,7 @@ The plugin connects to outside services only in these cases.
 
 = Unreleased =
 
+* The plugin works only on WordPress sites: the widget for Framer, Webflow, Tilda and Wix and the Requests → Site widget page are gone. The form preview in the settings stays.
 * Price rules: Settings → Price rules. A rule changes the price per hour of a service, or the extra price of an option or of one of its choices, on chosen days, at a time of day, on dates, in chosen locations or from some hours of length. It sets a price or changes it by a percent or a sum. The form shows the new price at once, and the same price is saved with the request.
 
 = 2.10.0 =

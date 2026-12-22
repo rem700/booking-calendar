@@ -39,8 +39,7 @@ require_once BKB_DIR . 'includes/instagram.php';
 require_once BKB_DIR . 'includes/instagram-admin.php';
 require_once BKB_DIR . 'includes/gcal.php';
 require_once BKB_DIR . 'includes/gcal-admin.php';
-require_once BKB_DIR . 'includes/embed.php';
-require_once BKB_DIR . 'includes/embed-admin.php';
+require_once BKB_DIR . 'includes/preview.php';
 
 Shootbook\Plugin::boot( __FILE__ );
 

@@ -34,7 +34,6 @@ final class AdminProvider implements ServiceProvider {
 		SettingsScreen::class,
 		InstagramScreen::class,
 		GoogleCalendarScreen::class,
-		EmbedScreen::class,
 		DayCheckScreen::class,
 	);
 
@@ -61,7 +60,6 @@ final class AdminProvider implements ServiceProvider {
 		$c->set( InstagramScreen::class, static fn ( Container $c ) => new InstagramScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( GoogleCalendarScreen::class, static fn ( Container $c ) => new GoogleCalendarScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( DayCheckScreen::class, static fn ( Container $c ) => new DayCheckScreen( $c->get( View::class ), $c->get( Slots::class ) ) );
-		$c->set( EmbedScreen::class, static fn ( Container $c ) => new EmbedScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 	}
 
 	/**
