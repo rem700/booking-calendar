@@ -75,7 +75,7 @@ final class SubmitBooking {
 				return array( SubmitOutcome::Taken, null );
 			}
 			// A price from the settings is worked out here, not taken from the browser.
-			$amount = $this->prices->amount( (string) $data['service'], $hours, (array) $data['opts'], (string) $data['pack'] );
+			$amount = $this->prices->amount( (string) $data['service'], $hours, (array) $data['opts'], (string) $data['pack'], (string) $data['date'], $flex ? '' : (string) $data['time'], (string) $data['location'] );
 			if ( null !== $amount ) {
 				$data['price'] = $this->money->format( $amount );
 			}

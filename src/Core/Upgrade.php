@@ -53,6 +53,7 @@ final class Upgrade {
 			update_option( 'bkb_config', bkb_sanitize_config( self::from_before_2_4( $cfg ) ) );
 			bkb_cfg_reset();
 		}
+		delete_option( 'bkb_embed' ); // The list of sites of the widget for other sites, which is gone.
 		update_option( 'bkb_version', $this->version );
 	}
 }

@@ -1,6 +1,6 @@
 /*
  * Builds js/*.ts into assets/*.js: the file names stay the same, so WordPress
- * finds the translations in languages/ and other sites keep loading assets/embed.js.
+ * finds the translations in languages/.
  */
 const path = require( 'path' );
 const defaults = require( '@wordpress/scripts/config/webpack.config' );
@@ -13,9 +13,7 @@ module.exports = {
 		replies: './js/admin/replies.ts',
 		ai: './js/admin/ai.ts',
 		instagram: './js/admin/instagram.ts',
-		'embed-admin': './js/admin/embed.ts',
-		embed: './js/embed/page.ts',
-		'embed-frame': './js/embed/frame.ts',
+		'form-preview': './js/admin/form-preview.ts',
 	},
 	output: {
 		path: path.resolve( __dirname, 'assets' ),

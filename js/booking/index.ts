@@ -6,7 +6,6 @@
  *   bkb.config         window.BKB as printed by the plugin
  *   bkb.refresh()      redraw after changing something from outside
  * Events on document: bkb:change and bkb:submitted, with detail = { state: … }.
- * In the widget for other sites (embed.js), BKB.page and BKB.src come from the page that shows it.
  * window.BKB_PREFILL (object or query string) set before this script preselects choices.
  */
 import { esc } from '../shared/html';
@@ -370,8 +369,8 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 			ui: C.lang,
 			form: C.form || '',
 			extra: extraValues(),
-			page: C.page || location.origin + location.pathname,
-			src: C.src != null ? C.src : storedSource(),
+			page: location.origin + location.pathname,
+			src: storedSource(),
 		};
 	}
 
