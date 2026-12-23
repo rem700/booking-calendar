@@ -2245,6 +2245,479 @@ msgstr ""
 msgid "Shows the changes before saving. Nothing is sent from it."
 msgstr ""
 
+#: src/WordPress/OptionAiSettings.php:164
+#, php-format
+msgid "%s: the AI assistant has used most of its monthly limit"
+msgstr ""
+
+#: src/WordPress/OptionAiSettings.php:167
+#, php-format
+msgid ""
+"The AI assistant has used most of its monthly limit.\n"
+"Tokens: %1$s of %2$s.\n"
+"Cost: about $%3$s of $%4$s.\n"
+"When a limit is reached, the assistant buttons stop working until the next month. You can change the limits on the AI assistant page."
+msgstr ""
+
+#: src/WordPress/Admin/AiBox.php:66 src/WordPress/Admin/AiScreen.php:51
+#: templates/admin/ai.php:15 templates/admin/ai/box.php:17
+msgid "AI assistant"
+msgstr ""
+
+#: src/WordPress/Admin/AiBox.php:165 src/WordPress/Admin/AiBox.php:179
+#: src/WordPress/Admin/AiBox.php:187
+msgid "no such client"
+msgstr ""
+
+#: src/WordPress/Admin/AiBox.php:190
+msgid "suggested by the AI assistant"
+msgstr ""
+
+#: src/WordPress/Admin/AiBox.php:236 src/WordPress/Admin/AiScreen.php:153
+msgid "Add the API key on the AI assistant page."
+msgstr ""
+
+#: src/WordPress/Admin/AiBox.php:237
+msgid ""
+"The monthly limit of the AI assistant is reached. You can change it on the "
+"AI assistant page."
+msgstr ""
+
+#: src/WordPress/Admin/AiBox.php:238
+msgid ""
+"Anthropic did not accept the API key. Check it on the AI assistant page."
+msgstr ""
+
+#: src/WordPress/Admin/AiBox.php:239
+msgid ""
+"There is no money left on the Anthropic account. Top it up in Claude "
+"Console."
+msgstr ""
+
+#: src/WordPress/Admin/AiBox.php:240
+msgid "Claude is busy now. Try again in a minute."
+msgstr ""
+
+#: src/WordPress/Admin/AiBox.php:241
+msgid "Claude declined to answer this."
+msgstr ""
+
+#: src/WordPress/Admin/AiBox.php:242
+msgid "Claude did not give a usable answer. Try again."
+msgstr ""
+
+#: src/WordPress/Admin/AiBox.php:244
+#, php-format
+msgid "No connection to Anthropic: %s"
+msgstr ""
+
+#: src/WordPress/Admin/AiBox.php:246
+#, php-format
+msgid "Anthropic answered with an error: %s"
+msgstr ""
+
+#: src/WordPress/Admin/AiScreen.php:61
+msgid "Draft reply"
+msgstr ""
+
+#: src/WordPress/Admin/AiScreen.php:62 templates/admin/ai/box.php:36
+msgid "Summary and next step"
+msgstr ""
+
+#: src/WordPress/Admin/AiScreen.php:63
+msgid "Request from a message"
+msgstr ""
+
+#: src/WordPress/Admin/AiScreen.php:64
+msgid "Key check"
+msgstr ""
+
+#: src/WordPress/Admin/AiScreen.php:87
+msgid "The key is removed from the site."
+msgstr ""
+
+#: src/WordPress/Admin/AiScreen.php:88
+msgid "The key works."
+msgstr ""
+
+#: src/WordPress/Admin/AiScreen.php:142
+msgid "This does not look like an Anthropic API key. It starts with sk-ant-."
+msgstr ""
+
+#: templates/admin/ai.php:22
+msgid ""
+"The assistant writes draft replies to clients, fills in a request from a "
+"message and suggests the next step for a client. It works through Claude by "
+"Anthropic with your own API key: you pay Anthropic for what it uses. It "
+"never sends anything by itself."
+msgstr ""
+
+#: templates/admin/ai.php:29
+msgid "API key"
+msgstr ""
+
+#: templates/admin/ai.php:32
+msgid "The key is set in wp-config.php (SHOOTBOOK_ANTHROPIC_KEY)."
+msgstr ""
+
+#: templates/admin/ai.php:36
+msgid "Remove the key"
+msgstr ""
+
+#: templates/admin/ai.php:43
+#, php-format
+msgid ""
+"A key ending in %s is saved, encrypted. Leave the field empty to keep it."
+msgstr ""
+
+#: templates/admin/ai.php:45
+msgid "Check the key"
+msgstr ""
+
+#: templates/admin/ai.php:47
+msgid ""
+"Create a key in Claude Console under API keys. Claude Console is a separate "
+"account from a Claude subscription: Claude Pro or Max cannot be used here."
+msgstr ""
+
+#: templates/admin/ai.php:54 templates/admin/ai.php:118
+msgid "Model"
+msgstr ""
+
+#: templates/admin/ai.php:61
+msgid ""
+"Opus writes best and costs most. Sonnet costs half as much. Haiku is the "
+"cheapest and fits simple work like filling in a request."
+msgstr ""
+
+#: templates/admin/ai.php:65
+msgid "Token limit per month"
+msgstr ""
+
+#: templates/admin/ai.php:67
+msgid "no limit"
+msgstr ""
+
+#: templates/admin/ai.php:68
+msgid ""
+"A hard limit on input and output tokens together. Before each request the "
+"site counts its tokens and lets the answer use only what is left, so the "
+"month never goes over the limit."
+msgstr ""
+
+#: templates/admin/ai.php:72
+msgid "Cost limit per month, $"
+msgstr ""
+
+#: templates/admin/ai.php:75
+msgid ""
+"The site stops the assistant when its estimate of the cost reaches this sum."
+" For a limit that Anthropic itself keeps, put the key in its own workspace "
+"in Claude Console and set a monthly spend limit there."
+msgstr ""
+
+#: templates/admin/ai.php:79
+msgid "Client contacts"
+msgstr ""
+
+#: templates/admin/ai.php:80
+msgid "Do not send e-mail addresses and phone numbers to Claude"
+msgstr ""
+
+#: templates/admin/ai.php:81
+msgid ""
+"They are replaced with marks before sending and put back into the answer on "
+"the site."
+msgstr ""
+
+#: templates/admin/ai.php:87
+msgid "This month"
+msgstr ""
+
+#: templates/admin/ai.php:93
+#, php-format
+msgid "Tokens: %1$s of %2$s."
+msgstr ""
+
+#: templates/admin/ai.php:95
+#, php-format
+msgid "Tokens: %s."
+msgstr ""
+
+#: templates/admin/ai.php:101
+#, php-format
+msgid "Cost: about $%1$s of $%2$s."
+msgstr ""
+
+#: templates/admin/ai.php:103
+#, php-format
+msgid "Cost: about $%s."
+msgstr ""
+
+#: templates/admin/ai.php:107
+msgid ""
+"Counted from the answers of Anthropic at list prices. The exact bill is in "
+"Claude Console."
+msgstr ""
+
+#: templates/admin/ai.php:109
+msgid "Journal"
+msgstr ""
+
+#: templates/admin/ai.php:119
+msgid "Tokens in / out"
+msgstr ""
+
+#: templates/admin/ai.php:120
+msgid "Cost"
+msgstr ""
+
+#: templates/admin/ai.php:121
+msgid "Result"
+msgstr ""
+
+#: templates/admin/ai/box.php:24
+#, php-format
+msgid ""
+"The monthly limit is reached. The assistant works again next month, or after"
+" you change the limit on the %s."
+msgstr ""
+
+#: templates/admin/ai/box.php:25
+msgid "AI assistant page"
+msgstr ""
+
+#: templates/admin/ai/box.php:30
+msgid ""
+"Paste the message or the chat, and the assistant fills in the form below. "
+"Check the fields before saving."
+msgstr ""
+
+#: templates/admin/ai/box.php:32
+msgid "Fill in the form"
+msgstr ""
+
+#: templates/admin/ai/box.php:40
+msgid "What to say (optional)"
+msgstr ""
+
+#: templates/admin/ai/box.php:41
+msgid "for example: offer Saturday at 14:00, ask for a prepayment"
+msgstr ""
+
+#: templates/admin/ai/box.php:49
+msgid "Write a reply"
+msgstr ""
+
+#: templates/admin/ai/box.php:66
+msgid ""
+"The assistant only writes a draft. Read it and change it before sending."
+msgstr ""
+
+#: js/admin/ai.ts:79
+msgid "The assistant is writing…"
+msgstr ""
+
+#: js/admin/ai.ts:140
+msgid "draft of the AI assistant"
+msgstr ""
+
+#: js/admin/ai.ts:192
+msgid "The assistant is reading the history…"
+msgstr ""
+
+#: js/admin/ai.ts:211
+msgid "Who waits:"
+msgstr ""
+
+#: js/admin/ai.ts:215
+msgid "Next step:"
+msgstr ""
+
+#: js/admin/ai.ts:227
+#, javascript-format
+msgid "Set the stage: %s"
+msgstr ""
+
+#: js/admin/ai.ts:246
+#, javascript-format
+msgid "Add the task: %1$s, due %2$s"
+msgstr ""
+
+#: js/admin/ai.ts:254
+#, javascript-format
+msgid "Add the task: %s"
+msgstr ""
+
+#: js/admin/ai.ts:316
+msgid "The assistant is reading…"
+msgstr ""
+
+#: js/admin/ai.ts:338
+msgid "Filled in. Check the fields and save."
+msgstr ""
+
+#: js/admin/ai.ts:344
+msgid "What the client wants:"
+msgstr ""
+
+#: src/WordPress/Mcp/ConnectorOptions.php:68
+msgid ""
+"The site must open over https. The Claude app connects only to https "
+"addresses."
+msgstr ""
+
+#: src/WordPress/Mcp/ConnectorOptions.php:71
+msgid ""
+"Turn on pretty permalinks in Settings → Permalinks (any setting except "
+"Plain)."
+msgstr ""
+
+#: src/WordPress/Mcp/McpController.php:158
+msgid "The connector for the Claude app is off on this site."
+msgstr ""
+
+#: src/WordPress/Mcp/McpController.php:168
+#, php-format
+msgid "This connection request cannot be accepted: %s"
+msgstr ""
+
+#: src/WordPress/Admin/AiScreen.php:95
+msgid "The connection is removed. Claude no longer has access through it."
+msgstr ""
+
+#: templates/admin/ai.php:142
+msgid "Connector for the Claude app"
+msgstr ""
+
+#: templates/admin/ai.php:143
+msgid ""
+"Another way: work with requests and clients right in the Claude app "
+"(claude.ai, desktop or phone) on your own Claude plan, without an API key. "
+"The site becomes a custom connector of Claude."
+msgstr ""
+
+#: templates/admin/ai.php:152
+msgid "Connector"
+msgstr ""
+
+#: templates/admin/ai.php:153
+msgid "Let the Claude app connect to this site"
+msgstr ""
+
+#: templates/admin/ai.php:156
+msgid "Changes"
+msgstr ""
+
+#: templates/admin/ai.php:157
+msgid ""
+"Claude may add notes, tasks and requests and change the stage of a client"
+msgstr ""
+
+#: templates/admin/ai.php:158
+msgid ""
+"Without this, Claude only reads. In the Claude app, under Customize → "
+"Connectors, you can set for each tool whether Claude asks you first or may "
+"not use it at all. Claude can never send messages to clients, delete "
+"anything or change prices and settings."
+msgstr ""
+
+#: templates/admin/ai.php:162
+msgid "Server address"
+msgstr ""
+
+#: templates/admin/ai.php:164
+msgid ""
+"In the Claude app open Customize → Connectors → Add custom connector, give "
+"it a name and paste this address. If the app asks about the OAuth client, "
+"choose \"Use Claude's published identity\". Claude then opens this site, "
+"where you sign in and press Allow."
+msgstr ""
+
+#: templates/admin/ai.php:172
+msgid "Connections"
+msgstr ""
+
+#: templates/admin/ai.php:175
+msgid "App"
+msgstr ""
+
+#: templates/admin/ai.php:176
+msgid "Allowed by"
+msgstr ""
+
+#: templates/admin/ai.php:177
+msgid "Since"
+msgstr ""
+
+#: templates/admin/ai.php:178
+msgid "Last used"
+msgstr ""
+
+#: templates/admin/ai.php:193
+msgid "Remove"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:19
+msgid "Connect Claude"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:37
+msgid "Connect Claude to the studio"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:41
+#, php-format
+msgid "%1$s asks for access to the requests and clients of %2$s."
+msgstr ""
+
+#: templates/admin/mcp-consent.php:44
+msgid "After you allow it, Claude can:"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:46
+msgid ""
+"read requests, clients with their history, tasks, free times, services and "
+"prices"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:48
+msgid ""
+"add notes, tasks and requests and change the stage of a client, when you ask"
+" it to"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:51
+msgid ""
+"Claude cannot send messages to clients, delete anything or change prices and"
+" settings."
+msgstr ""
+
+#: templates/admin/mcp-consent.php:52
+msgid "The answer goes to:"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:54
+msgid ""
+"This is an app on your own computer, like Claude Code. Allow it only if you "
+"started the connection yourself just now."
+msgstr ""
+
+#: templates/admin/mcp-consent.php:63
+msgid "Allow"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:64
+msgid "Deny"
+msgstr ""
+
+#: templates/admin/mcp-consent.php:70
+#, php-format
+msgid ""
+"Signed in as %s. You can remove the connection any time on the AI assistant "
+"page."
+msgstr ""
+
 #: assets/admin.js:1
 msgid "Price rules"
 msgstr ""

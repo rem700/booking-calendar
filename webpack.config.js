@@ -11,6 +11,7 @@ module.exports = {
 		booking: './js/booking/index.ts',
 		admin: './js/admin/settings/index.ts',
 		replies: './js/admin/replies.ts',
+		ai: './js/admin/ai.ts',
 		instagram: './js/admin/instagram.ts',
 		'form-preview': './js/admin/form-preview.ts',
 	},
