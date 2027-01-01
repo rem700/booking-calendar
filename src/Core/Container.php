@@ -10,14 +10,18 @@ declare(strict_types=1);
 namespace Shootbook\Core;
 
 use Closure;
+use ReflectionClass;
+use ReflectionNamedType;
 
 /**
- * Keeps the plugin's services. Each one is made once, on first use, by its factory.
+ * Keeps the plugin's services. Each one is made once, on first use.
  *
- * Factories get the container, so a service asks it for the services it depends on:
+ * A class whose constructor asks only for other services needs no registration: the container
+ * reads the types and passes them in. A factory is for the rest: which class stands behind an
+ * interface, and classes that need plain values.
  *
- *     $c->set( Clock::class, fn () => new SystemClock() );
- *     $c->set( Slots::class, fn ( Container $c ) => new Slots( $c->get( Clock::class ) ) );
+ *     $c->set( Clock::class, fn () => new SystemClock() ); // An interface.
+ *     $c->get( Slots::class );                            // Made by itself, with the clock above.
  */
 final class Container {
 
@@ -75,7 +79,7 @@ final class Container {
 		if ( array_key_exists( $id, $this->instances ) ) {
 			return $this->instances[ $id ];
 		}
-		if ( ! isset( $this->factories[ $id ] ) ) {
+		if ( ! isset( $this->factories[ $id ] ) && ! class_exists( $id ) ) {
 			throw new ContainerException( sprintf( 'Unknown service "%s".', $id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- for developers, never shown on a page.
 		}
 		if ( isset( $this->resolving[ $id ] ) ) {
@@ -83,10 +87,32 @@ final class Container {
 		}
 		$this->resolving[ $id ] = true;
 		try {
-			$this->instances[ $id ] = ( $this->factories[ $id ] )( $this );
+			$this->instances[ $id ] = isset( $this->factories[ $id ] ) ? ( $this->factories[ $id ] )( $this ) : $this->make( $id );
 		} finally {
 			unset( $this->resolving[ $id ] );
 		}
 		return $this->instances[ $id ];
+	}
+
+	/**
+	 * Makes an object of a class, with the services its constructor asks for.
+	 *
+	 * @param string $class_name A class that exists.
+	 * @throws ContainerException When the class cannot be made from services alone.
+	 */
+	private function make( string $class_name ): object {
+		$class = class_exists( $class_name ) ? new ReflectionClass( $class_name ) : null;
+		if ( ! $class?->isInstantiable() ) {
+			throw new ContainerException( sprintf( '"%s" cannot be made without a factory.', $class_name ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- for developers, never shown on a page.
+		}
+		$args = array();
+		foreach ( $class->getConstructor()?->getParameters() ?? array() as $param ) {
+			$type = $param->getType();
+			if ( ! $type instanceof ReflectionNamedType || $type->isBuiltin() ) {
+				throw new ContainerException( sprintf( '"%s" needs a factory: $%s is not a service.', $class_name, $param->getName() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- for developers, never shown on a page.
+			}
+			$args[] = $this->get( $type->getName() );
+		}
+		return $class->newInstanceArgs( $args );
 	}
 }

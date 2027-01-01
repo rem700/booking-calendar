@@ -10,8 +10,12 @@ declare(strict_types=1);
 namespace Shootbook\Tests\Core;
 
 use PHPUnit\Framework\TestCase;
+use Shootbook\Catalog\Catalog;
 use Shootbook\Core\Container;
 use Shootbook\Core\ContainerException;
+use Shootbook\Core\Settings;
+use Shootbook\Core\Upgrade;
+use Shootbook\Tests\Fakes\ArraySettings;
 use stdClass;
 
 /**
@@ -88,5 +92,23 @@ final class ContainerTest extends TestCase {
 		$this->expectException( ContainerException::class );
 		$this->expectExceptionMessage( 'depends on itself' );
 		$c->get( 'a' );
+	}
+
+	public function test_a_class_that_needs_only_services_is_made_by_itself(): void {
+		$c = new Container();
+		$c->set( Settings::class, static fn () => new ArraySettings( array( 'locations' => array( array( 'id' => 'a' ) ) ) ) );
+		$this->assertSame( array( 'id' => 'a' ), $c->get( Catalog::class )->location( 'a' ) );
+		$this->assertSame( $c->get( Catalog::class ), $c->get( Catalog::class ) );
+	}
+
+	public function test_an_interface_without_a_factory_is_an_error(): void {
+		$this->expectException( ContainerException::class );
+		( new Container() )->get( Catalog::class );
+	}
+
+	public function test_a_class_that_needs_plain_values_wants_a_factory(): void {
+		$this->expectException( ContainerException::class );
+		$this->expectExceptionMessage( '$version' );
+		( new Container() )->get( Upgrade::class );
 	}
 }
