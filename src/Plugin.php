@@ -16,6 +16,7 @@ use Shootbook\Core\LifecycleProvider;
 use Shootbook\Core\ServiceProvider;
 use Shootbook\Crm\CrmProvider;
 use Shootbook\WordPress\Admin\AdminProvider;
+use Shootbook\WordPress\Form\FormProvider;
 use Shootbook\WordPress\Mcp\McpProvider;
 use Shootbook\WordPress\WordPressProvider;
 
@@ -110,6 +111,7 @@ final class Plugin {
 		$own = array(
 			new WordPressProvider(),
 			new LifecycleProvider(),
+			new FormProvider(),
 			new BookingProvider(),
 			new CrmProvider(),
 			new AdminProvider(),
