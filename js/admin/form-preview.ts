@@ -103,6 +103,8 @@ function start(): void {
 	const mark = document.createElement( 'div' );
 	mark.className = 'bkb-pick';
 	mark.hidden = true;
+	const tag = document.createElement( 'span' );
+	mark.append( tag );
 	document.body.append( mark );
 	const over = ( ev: MouseEvent ): Element | null =>
 		pick ? named( ev.target as Element ) : null;
@@ -121,7 +123,8 @@ function start(): void {
 				'px;height:' +
 				r.height +
 				'px';
-			mark.textContent = nameOf( el );
+			tag.textContent = nameOf( el );
+			mark.classList.toggle( 'is-top', r.top + window.scrollY < 24 );
 		}
 	} );
 	document.addEventListener(

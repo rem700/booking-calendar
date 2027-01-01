@@ -23,6 +23,7 @@ export class Preview {
 	private timer = 0;
 	private picking = false;
 	private done = false;
+	private texts = false;
 
 	constructor(
 		private readonly e: Editor,
@@ -71,6 +72,7 @@ export class Preview {
 	show( tab: string ): void {
 		const on = !! this.e.A.preview && TABS.indexOf( tab ) >= 0;
 		this.box.hidden = ! on;
+		this.texts = tab === 'texts';
 		if ( tab !== 'css' ) {
 			this.picking = false;
 		}
@@ -142,17 +144,6 @@ export class Preview {
 			.setAttribute( 'aria-pressed', String( on ) );
 	}
 
-	/** The admin language when the form speaks it, otherwise the first form language. */
-	private lang(): string {
-		const ls = this.e.langs();
-		const al = String(
-			this.e.S.admin_lang || document.documentElement.lang || ''
-		)
-			.slice( 0, 2 )
-			.toLowerCase();
-		return ls.indexOf( al ) >= 0 ? al : ls[ 0 ];
-	}
-
 	private load(): void {
 		const e = this.e;
 		e.base();
@@ -162,7 +153,9 @@ export class Preview {
 		this.post.action =
 			e.A.preview!.url +
 			'&lang=' +
-			encodeURIComponent( e.textLang || this.lang() ) +
+			encodeURIComponent(
+				( this.texts && e.textLang ) || e.adminLang()
+			) +
 			'&form=' +
 			encodeURIComponent( f ? f.id : '' );
 		const input = ( name: string ) =>

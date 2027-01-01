@@ -75,7 +75,7 @@ final class GuideScreen implements Screen {
 			array(
 				'lang'     => 'ru' === bkb_admin_lang() ? 'ru' : 'en',
 				'settings' => admin_url( 'edit.php?post_type=bk_booking&page=' . SettingsScreen::SLUG ),
-				'preview'  => bkb_preview_url(),
+				'preview'  => add_query_arg( 'lang', bkb_admin_lang(), bkb_preview_url() ),
 				'palettes' => Look::PALETTES,
 				'recipes'  => $recipes,
 				'view'     => $this->view,

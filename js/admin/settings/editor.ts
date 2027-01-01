@@ -43,6 +43,27 @@ export class Editor {
 			: [ 'en' ];
 	}
 
+	/** The admin language when the form speaks it, otherwise the first form language. */
+	adminLang(): string {
+		const ls = this.langs();
+		const al = String(
+			this.S.admin_lang || document.documentElement.lang || ''
+		)
+			.slice( 0, 2 )
+			.toLowerCase();
+		return ls.indexOf( al ) >= 0 ? al : ls[ 0 ];
+	}
+
+	/** What an item is called in the list: its label in the admin language or any other, else its code. */
+	title( x: { id: string; label?: Record< string, string > } ): string {
+		const l = x.label || {};
+		return (
+			[ this.adminLang(), ...this.langs() ]
+				.map( ( k ) => l[ k ] )
+				.find( ( v ) => !! v ) || x.id
+		);
+	}
+
 	/* ---------- fields: each one keeps its path in data-p ---------- */
 
 	text( path: string, attrs?: string ): string {

@@ -1403,7 +1403,7 @@ msgstr "Имя и e-mail"
 
 #: assets/admin.js:202
 msgid "always, required"
-msgstr "всегда, обязательные"
+msgstr "всегда, обязательно"
 
 #: assets/admin.js:203
 msgid "Show (optional field)"

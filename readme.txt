@@ -4,7 +4,7 @@ Tags: booking, appointments, calendar, photo studio, crm
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2.11.0
+Stable tag: 2.12.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,10 +23,12 @@ Free times are worked out from your opening hours, the time you need to prepare,
 * Several halls booked at the same time, each with its own capacity
 * Session lengths, preparation time, start time step, how many days ahead and how soon a booking can start
 * Busy times from one or more iCal feeds (Google Calendar, Outlook, Apple)
-* Form fields you can switch on or off, a field for extra details, a session language choice
+* Form fields you can switch on, off and reorder, own fields of 12 kinds, fields only for some services or locations
+* The order of the steps, buttons, cards with pictures or drop-down lists, a page to open after sending
 * Form texts in English, German, Hungarian, Russian and Ukrainian, each one editable
 * Prices per hour for services and extra prices for options
-* Colours and fonts to match your theme
+* Light and dark looks with your own colours, fonts and sizes, and an editor for your own CSS with ready examples
+* A guide to the form in the admin: Requests → Form guide
 * Works with Polylang and WPML: the form and the e-mails follow the page language
 * E-mails: receipt to the client, confirmation, decline, reminder the day before, notice to you
 * Google Calendar sync: confirmed bookings go to your calendar, move with a new time and disappear when declined; the calendar's events are busy time on the site at once
@@ -101,6 +103,18 @@ The plugin connects to outside services only in these cases.
 * Instagram links. A client card can contain a link to the client's Instagram profile or chat. Nothing is sent until you open it.
 
 == Changelog ==
+
+= 2.12.0 =
+
+* A neutral look for the form, light, dark or as on the visitor's device. Every colour, the text size, width, spacing, frame, kind of fields and corners can be changed. New sites start with it. Forms made before keep the classic look until you choose another one.
+* A "No styling" theme for a look made from scratch with own CSS.
+* Settings → Form structure: the order of the steps and choices, buttons, cards with a picture and a description or drop-down lists, the summary at the bottom or at the side, the price shown or hidden, a page to open after sending.
+* Settings → Form fields: one list with all the fields in their order. Label, help and width for every field. New kinds of own fields: one of several, several ticks, phone, link, date, time and text between the fields. An own field can be shown only for some services or locations.
+* Each added form can have its own texts.
+* Settings → Own CSS: an editor with highlighting, ready examples, and a click on an element in the preview to get its selector.
+* The preview shows the form at the width of a phone and the message after sending.
+* Requests → Form guide: how to set the form up, all classes and variables, examples to copy. In English and Russian.
+* For developers: the `bkb_style` filter, and `bkb_front_config` also gets the code of the form.
 
 = 2.11.0 =
 

@@ -106,7 +106,6 @@ function widths( e: Editor, p: string, half: boolean ): string {
 
 /** "Only for these services / locations" of an own field. */
 function conditions( e: Editor, p: string ): string {
-	const lang = e.langs()[ 0 ];
 	return (
 		[
 			[ 'services', __( 'Only for the services', 'shootbook' ) ],
@@ -135,7 +134,7 @@ function conditions( e: Editor, p: string ): string {
 							'"' +
 							( only.indexOf( x.id ) >= 0 ? ' checked' : '' ) +
 							'> ' +
-							esc( ( x.label && x.label[ lang ] ) || x.id ) +
+							esc( e.title( x ) ) +
 							'</label>'
 					)
 					.join( '' ) +
@@ -241,7 +240,6 @@ function onlyChecks( e: Editor, i: number ): string {
 		[ 'packages', __( 'Packages', 'shootbook' ) ],
 		[ 'options', __( 'Options', 'shootbook' ) ],
 	];
-	const lang = e.langs()[ 0 ];
 	const html = groups
 		.map( ( [ k, title ] ) => {
 			const items = ( e.S[ k ] as Array< Item > ) || [];
@@ -266,7 +264,7 @@ function onlyChecks( e: Editor, i: number ): string {
 							'"' +
 							( only.indexOf( x.id ) >= 0 ? ' checked' : '' ) +
 							'> ' +
-							esc( ( x.label && x.label[ lang ] ) || x.id ) +
+							esc( e.title( x ) ) +
 							'</label>'
 					)
 					.join( '' ) +
@@ -412,7 +410,6 @@ export function fields( e: Editor ): string {
 	const own = ( e.get( b + 'fields.custom' ) as CustomField[] ) || [];
 	const known = fieldNames( e );
 	const kinds = fieldTypes();
-	const lang = e.langs()[ 0 ];
 	const card = ( name: string, i: number ): string => {
 		const p = b + 'fields.' + name;
 		const n = own.findIndex( ( f ) => 'x-' + f.id === name );
@@ -422,7 +419,7 @@ export function fields( e: Editor ): string {
 		let onOff = '';
 		if ( n >= 0 ) {
 			const f = own[ n ];
-			title = ( f.label && f.label[ lang ] ) || f.id;
+			title = e.title( f );
 			kind = ( kinds.find( ( k ) => k[ 0 ] === f.type ) ||
 				kinds[ 0 ] )[ 1 ];
 			body = ownField( e, b + 'fields.custom', n );
