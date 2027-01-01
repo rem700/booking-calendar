@@ -10,6 +10,7 @@
  */
 import { esc } from '../shared/html';
 import { apiUrl, dateLabel, endTime, fill, fmtMin, money } from './format';
+import { controlName, fieldList, fieldShown, fieldValue } from './fields';
 import { doneHtml, formHtml } from './markup';
 import { priceAmount, recapParts } from './price';
 import { byId, initialState, optOn, packOn, preselection } from './state';
@@ -64,7 +65,7 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 	const calendar =
 		C.layout === 'request'
 			? null
-			: new Calendar( C, st, q( '.bkb-cal' ), timesEl );
+			: new Calendar( C, st, q( '.bkb-cal' ), timesEl, () => update() );
 	const validator = new Validator( C, st, root, form );
 	const fields = form.elements as unknown as Record<
 		string,
@@ -104,6 +105,32 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 				}
 			}
 		);
+		root.querySelectorAll< HTMLSelectElement >( '[data-sel]' ).forEach(
+			( s ) => {
+				const k = s.getAttribute( 'data-sel' )!;
+				s.value = String( stateValue( k ) );
+				if ( k === 'hours' ) {
+					Array.from( s.options ).forEach( ( o ) => {
+						if ( o.value.indexOf( 'p:' ) === 0 ) {
+							const on = packOn(
+								st,
+								byId( P, o.value.slice( 2 ) )!
+							);
+							o.hidden = ! on;
+							o.disabled = ! on;
+						}
+					} );
+				}
+			}
+		);
+		( C.fields.custom || [] ).forEach( ( f ) => {
+			const el = root.querySelector< HTMLElement >(
+				'[data-f="x-' + f.id + '"]'
+			);
+			if ( el ) {
+				el.hidden = ! fieldShown( C, st, 'x-' + f.id );
+			}
+		} );
 		C.options.forEach( ( o ) => {
 			const row = root.querySelector( '[data-row="o:' + o.id + '"]' );
 			if ( row ) {
@@ -128,7 +155,7 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 	function update(): void {
 		syncSeg();
 		const p = priceText();
-		priceBox.hidden = ! p;
+		priceBox.hidden = ! p || C.showPrice === false;
 		if ( priceEl.textContent !== p ) {
 			priceEl.textContent = p;
 			if ( ! RM ) {
@@ -174,6 +201,10 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 
 	/* ---------- choices ---------- */
 	let touched = false;
+	const slotFirst =
+		( C.sections || [] ).indexOf( 'slot' ) >= 0 &&
+		( C.sections || [] ).indexOf( 'slot' ) <
+			( C.sections || [] ).indexOf( 'session' );
 
 	function choose( k: string, v: string ): void {
 		if ( k.indexOf( 'o:' ) === 0 ) {
@@ -195,8 +226,12 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 			st.hours = C.duration;
 		}
 		if ( k === 'hours' || k === 'location' ) {
+			// With the calendar before the choices, the time stays if it is free for the new choice too.
+			const keep = slotFirst
+				? st.time || calendar?.keep || ''
+				: '';
 			st.time = '';
-			calendar?.load();
+			calendar?.load( keep );
 		}
 		update();
 	}
@@ -233,9 +268,32 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 	/** The current step is filled in well enough to go on. */
 	function stepOk(): boolean {
 		touched = true;
-		return stepEls[ cur ].id === 'bkb-slot'
-			? validator.check( 'slot' )
-			: true;
+		if ( stepEls[ cur ].id === 'bkb-slot' ) {
+			return validator.check( 'slot' );
+		}
+		if ( stepEls[ cur ].classList.contains( 'bkb-details' ) ) {
+			const bad = validator.wrong().filter( ( n ) => n !== 'slot' );
+			document.getElementById( 'bkb-slot-err' )!.textContent = '';
+			if ( bad.length ) {
+				focusField( bad[ 0 ] );
+			}
+			return ! bad.length;
+		}
+		return true;
+	}
+
+	/** Scrolls to a wrong field and puts the cursor in it. */
+	function focusField( name: string ): void {
+		const el =
+			name === 'slot'
+				? document.getElementById( 'bkb-slot' )!
+				: root.querySelector< HTMLElement >(
+						'[data-f="' + name + '"] :is(input, textarea, select)'
+					)!;
+		el.scrollIntoView( { behavior: smooth(), block: 'center' } );
+		if ( name !== 'slot' ) {
+			setTimeout( () => el.focus( { preventScroll: true } ), 300 );
+		}
 	}
 
 	root.addEventListener( 'click', ( e ) => {
@@ -305,17 +363,27 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 		} );
 	}
 	form.addEventListener( 'change', ( e ) => {
+		const sel = ( e.target as HTMLElement ).getAttribute( 'data-sel' );
+		if ( sel ) {
+			choose( sel, ( e.target as HTMLSelectElement ).value );
+			return;
+		}
 		const n = ( e.target as HTMLInputElement ).name;
 		if ( ( n === 'consent' || n.indexOf( 'x-' ) === 0 ) && touched ) {
 			validator.check( n );
 		}
 	} );
-	[ 'name', 'email', 'details' ]
-		.concat(
-			( C.fields.custom || [] )
-				.filter( ( f ) => f.type !== 'check' )
-				.map( ( f ) => 'x-' + f.id )
+	const TICKS = [ 'check', 'radio', 'multi', 'note' ];
+	fieldList( C )
+		.filter(
+			( v ) =>
+				v.name !== 'slang' &&
+				! ( C.fields.custom || [] ).some(
+					( f ) =>
+						'x-' + f.id === v.name && TICKS.indexOf( f.type ) >= 0
+				)
 		)
+		.map( ( v ) => controlName( v.name ) )
 		.forEach( ( n ) => {
 			const el = fields[ n ];
 			if ( ! el ) {
@@ -378,11 +446,8 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 	function extraValues(): Record< string, string > {
 		const out: Record< string, string > = {};
 		( C.fields.custom || [] ).forEach( ( f ) => {
-			const el = fields[ 'x-' + f.id ];
-			if ( el && f.type === 'check' ) {
-				out[ f.id ] = el.checked ? '1' : '';
-			} else if ( el ) {
-				out[ f.id ] = el.value;
+			if ( f.type !== 'note' && fieldShown( C, st, 'x-' + f.id ) ) {
+				out[ f.id ] = fieldValue( form, f );
 			}
 		} );
 		return out;
@@ -390,6 +455,10 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 
 	function sent( email: string ): void {
 		emit( 'bkb:submitted', st );
+		if ( C.thanks && ! C.preview ) {
+			location.assign( C.thanks );
+			return;
+		}
 		root.innerHTML = doneHtml( C, recapEl.innerHTML, priceText(), email );
 		const ok = q( '.bkb-ok' );
 		ok.scrollIntoView( { block: 'start' } );
@@ -420,18 +489,19 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 		touched = true;
 		errEl.textContent = '';
 		const bad = validator.wrong();
-		if ( bad.length && bad[ 0 ] === 'slot' ) {
-			showStep( stepEls.indexOf( q( '#bkb-slot' ) ), false );
-		}
 		if ( bad.length ) {
-			const first =
+			const step = stepEls.find(
+				( el ) =>
+					el.classList.contains( 'bkb-details' ) ===
+					( bad[ 0 ] !== 'slot' )
+			);
+			showStep(
 				bad[ 0 ] === 'slot'
-					? document.getElementById( 'bkb-slot' )!
-					: ( fields[ bad[ 0 ] ] as HTMLInputElement );
-			first.scrollIntoView( { behavior: smooth(), block: 'center' } );
-			if ( bad[ 0 ] !== 'slot' ) {
-				setTimeout( () => first.focus( { preventScroll: true } ), 300 );
-			}
+					? stepEls.indexOf( q( '#bkb-slot' ) )
+					: stepEls.indexOf( step! ),
+				false
+			);
+			focusField( bad[ 0 ] );
 			return;
 		}
 		if ( C.preview ) {
@@ -461,6 +531,13 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 				errEl.textContent = T.err;
 			} );
 	} );
+
+	// "After sending" in the preview of the settings page.
+	if ( C.preview ) {
+		document.addEventListener( 'bkb:preview-done', () =>
+			sent( 'name@example.com' )
+		);
+	}
 
 	window.bkb = {
 		state: st,

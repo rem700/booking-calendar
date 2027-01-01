@@ -4,6 +4,9 @@ export interface Choice {
 	label: string;
 	labels: Record< string, string >;
 	price?: number;
+	/** Shown on the card of a service or a location. */
+	desc?: string;
+	image?: string;
 }
 
 export interface Package extends Choice {
@@ -47,14 +50,39 @@ export type Texts = Record< string, string > & {
 	months: string[];
 };
 
-/** A field the owner added to the form: a line, a longer text, a list, a tick or a number. */
+/** A field the owner added to the form; "note" is a text between the fields and asks for nothing. */
 export interface CustomField {
 	id: string;
-	type: 'text' | 'textarea' | 'choice' | 'check' | 'number';
+	type:
+		| 'text'
+		| 'textarea'
+		| 'choice'
+		| 'radio'
+		| 'multi'
+		| 'check'
+		| 'number'
+		| 'tel'
+		| 'url'
+		| 'date'
+		| 'time'
+		| 'note';
 	label: string;
 	placeholder: string;
 	required: boolean;
 	choices: Choice[];
+	/** Shown only for these services and locations; empty: always. */
+	services?: string[];
+	locations?: string[];
+}
+
+/** How one field is shown, in the order of the form. Own fields are "x-" and the field code. */
+export interface FieldView {
+	name: string;
+	label: string;
+	placeholder: string;
+	help: string;
+	width: 'half' | 'full';
+	required: boolean;
 }
 
 /** window.BKB, printed by bkb_front_config() and the "bkb_front_config" filter. */
@@ -64,6 +92,18 @@ export interface BookingConfig {
 	form?: string;
 	/** "all": every step at once; "steps": one step after another; "request": a day without a time. */
 	layout?: string;
+	/** "classic", "neutral" or "bare". */
+	theme?: string;
+	/** The order of the steps: session, slot, details. */
+	sections?: string[];
+	/** The order of the rows of the first step: service, location, hours, options. */
+	rows?: string[];
+	/** How services, locations and the rest are chosen: "buttons", "cards" or "list". */
+	choices?: string;
+	/** false: the form shows no price. */
+	showPrice?: boolean;
+	/** The page to go to after sending; empty: a message in place of the form. */
+	thanks?: string;
 	/** Drawn in the preview of the settings page: nothing is sent. */
 	preview?: boolean;
 	/** Layout "request": the first and the last day a request can ask for, YYYY-MM-DD. */
@@ -93,6 +133,8 @@ export interface BookingConfig {
 		slang: Choice[];
 		/** The form's own fields, in their order. */
 		custom: CustomField[];
+		/** All the fields in their order. */
+		list?: FieldView[];
 	};
 	slang: string;
 }

@@ -20,7 +20,11 @@ function bkb_lang_names() {
 function bkb_default_texts( $lang ) {
 	$t = array(
 		'en' => array(
+			'intro_title' => '',
+			'intro'       => '',
 			'h_service'   => 'Your booking',
+			'price_h'     => '{price} / h',
+			'price_from'  => 'from {price}',
 			'h_date'      => 'Date and time',
 			'h_details'   => 'Your details',
 			'service'     => 'Service',
@@ -83,7 +87,11 @@ function bkb_default_texts( $lang ) {
 			'm_gcal'      => "Add to your calendar: {url}\n\n",
 		),
 		'de' => array(
+			'intro_title' => '',
+			'intro'       => '',
 			'h_service'   => 'Ihre Buchung',
+			'price_h'     => '{price} / Std.',
+			'price_from'  => 'ab {price}',
 			'h_date'      => 'Datum und Uhrzeit',
 			'h_details'   => 'Ihre Angaben',
 			'service'     => 'Leistung',
@@ -146,7 +154,11 @@ function bkb_default_texts( $lang ) {
 			'm_gcal'      => "Zum Kalender hinzufügen: {url}\n\n",
 		),
 		'hu' => array(
+			'intro_title' => '',
+			'intro'       => '',
 			'h_service'   => 'A foglalásod',
+			'price_h'     => '{price} / óra',
+			'price_from'  => '{price}-tól',
 			'h_date'      => 'Dátum és időpont',
 			'h_details'   => 'Az adataid',
 			'service'     => 'Szolgáltatás',
@@ -209,7 +221,11 @@ function bkb_default_texts( $lang ) {
 			'm_gcal'      => "Hozzáadás a naptárhoz: {url}\n\n",
 		),
 		'ru' => array(
+			'intro_title' => '',
+			'intro'       => '',
 			'h_service'   => 'Ваша запись',
+			'price_h'     => '{price} / ч',
+			'price_from'  => 'от {price}',
 			'h_date'      => 'Дата и время',
 			'h_details'   => 'Ваши данные',
 			'service'     => 'Услуга',
@@ -272,7 +288,11 @@ function bkb_default_texts( $lang ) {
 			'm_gcal'      => "Добавить в календарь: {url}\n\n",
 		),
 		'uk' => array(
+			'intro_title' => '',
+			'intro'       => '',
 			'h_service'   => 'Ваш запис',
+			'price_h'     => '{price} / год',
+			'price_from'  => 'від {price}',
 			'h_date'      => 'Дата і час',
 			'h_details'   => 'Ваші дані',
 			'service'     => 'Послуга',

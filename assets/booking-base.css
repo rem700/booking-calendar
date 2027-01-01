@@ -1,0 +1,26 @@
+/*
+ * Shootbook form: what it needs to work with any look. Shared by the "Neutral" and "No styling" themes.
+ * Colours, sizes and corners are the --bkb-* variables, set in Settings → Appearance (src/Form/Look.php).
+ */
+.bkb{box-sizing:border-box;width:100%;max-width:var(--bkb-width,1100px);margin-inline:auto;container:bkb/inline-size}
+.bkb *,.bkb *::before,.bkb *::after{box-sizing:border-box}
+.bkb [hidden]{display:none!important}
+.bkb-row.is-off,.bkb-ferr:empty,.bkb-err:empty,.bkb-dur:empty{display:none}
+.bkb-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
+.bkb-f>label:not(.bkb-check),.bkb-flabel,.bkb-lbl{display:block}
+.bkb-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.bkb-wd,.bkb-day{text-align:center}
+.bkb-cal-head{display:flex;align-items:center;justify-content:space-between}
+.bkb-card-img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.bkb-bar{display:flex;margin:0;padding:0;list-style:none}
+.bkb-nonum .bkb-n{display:none}
+.bkb-help,.bkb-intro-text{white-space:pre-line}
+.bkb-summary-off .bkb-stub-main{display:none}
+
+/* One step at a time. */
+.bkb-steps .bkb-step{display:none}
+.bkb-steps .bkb-step.is-cur{display:block}
+.bkb-stepnav{display:flex;justify-content:space-between}
+.bkb-stepnav .bkb-next{margin-left:auto}
+.bkb-steps.is-first .bkb-back,.bkb-steps.is-last .bkb-next{display:none}
+.bkb-steps:not(.is-last) .bkb-stub,.bkb-steps:not(.is-last) .bkb-note,.bkb-steps:not(.is-last) .bkb-err{display:none}

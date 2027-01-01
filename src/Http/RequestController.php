@@ -144,9 +144,17 @@ final class RequestController {
 				$err = true;
 			}
 		}
-		$extra        = bkb_clean_extra( $fields['custom'] ?? array(), $p['extra'] ?? array() );
+		$extra        = bkb_clean_extra( $fields['custom'] ?? array(), $p['extra'] ?? array(), $svc, $loc );
 		$d['extra']   = (array) $extra;
 		$need_details = ! empty( $fields['details']['on'] ) && ! empty( $fields['details']['required'] );
+		foreach ( array(
+			'phone'   => 'phone',
+			'message' => 'msg',
+		) as $field => $key ) {
+			if ( ! empty( $fields[ $field ]['on'] ) && ! empty( $fields[ $field ]['required'] ) && '' === trim( $d[ $key ] ) ) {
+				$err = true;
+			}
+		}
 		if ( $err || null === $hours || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d['date'] ) || ( ! $flex && ! preg_match( '/^\d{2}:\d{2}$/', $d['time'] ) ) || '' === $d['name'] || ! is_email( $d['email'] ) || ( $need_details && '' === trim( $d['details'] ) ) || ! $d['consent'] || null === $extra ) {
 			return ApiResponse::error( 'fields', 'fields', 422 );
 		}

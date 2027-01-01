@@ -142,3 +142,24 @@ button.bkb-day[aria-pressed="true"]{background:var(--ink);color:var(--cream);bor
 .bkb-onecol .bkb-session{padding-right:0!important}
 .bkb-onecol .bkb-top:not(.bkb-top-single) #bkb-slot{padding-left:0!important;border-left:0!important;border-top:2px dotted var(--ink);padding-top:28px;margin-top:28px}
 .bkb-onecol .bkb-stub-side{border-left:0!important;border-top:2px dotted var(--soft)}
+
+/* Since 2.12: cards, lists, help, several ticks, an introduction. */
+.bkb-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.bkb-seg .bkb-card{display:flex;flex-direction:column;padding:0;text-align:left;overflow:hidden}
+.bkb-card-img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.bkb-card-text{display:grid;gap:4px;padding:12px 14px}
+.bkb-card-title{font-weight:700}
+.bkb-card-desc{font-size:13px;line-height:1.4;opacity:.75}
+.bkb-card-price{font-weight:600}
+.bkb-help{font-size:13px;opacity:.7;margin-top:4px;white-space:pre-line}
+.bkb-flabel{font-size:12px;font-weight:600;letter-spacing:.02em;opacity:.75}
+.bkb-ticks{display:flex;flex-wrap:wrap;gap:10px 22px;padding:6px 0}
+.bkb-check-radio .bkb-box{border-radius:50%}
+.bkb-check-radio input:checked+.bkb-box::after{left:5px;top:5px;width:7px;height:7px;border:0;border-radius:50%;background:var(--cream);transform:none}
+.bkb-fnote-title{font-weight:700}
+.bkb-f[hidden]{display:none}
+.bkb-intro-title{font-family:var(--bkb-head,inherit);font-size:24px;font-weight:800;line-height:1.2}
+.bkb-intro-text{margin-top:8px!important;white-space:pre-line}
+.bkb-step+.bkb-top,.bkb-details+.bkb-top{border-top:2px dotted var(--ink);padding-top:30px}
+.bkb-steps .bkb-top{border-top:0;padding-top:0}
+.bkb-form>.bkb-details:first-child{border-top:0;padding-top:0}
