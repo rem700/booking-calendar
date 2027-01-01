@@ -74,7 +74,7 @@ function bkb_preview_render(): void {
 <title><?php echo esc_html( bkb_site_name() ); ?></title>
 	<?php wp_dequeue_style( 'wp-emoji-styles' ); ?>
 	<?php wp_print_styles(); ?>
-<style>html,body{margin:0;padding:0;background:transparent;height:auto}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden}.bkb{max-width:none;margin:0}</style>
+<style>html,body{margin:0;padding:0;background:transparent;height:auto}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden}.bkb:not([data-scheme]){max-width:none;margin:0}body:has(.bkb[data-scheme]){padding:16px}.bkb-picking *{cursor:crosshair!important}.bkb-pick{position:absolute;z-index:9;pointer-events:none;box-sizing:border-box;border:2px solid #2271b1;background:rgb(34 113 177/.12);font:600 11px/1 Consolas,Monaco,monospace;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;overflow:visible;white-space:nowrap}</style>
 </head>
 <body class="bkb-form-preview">
 	<?php echo $html; // phpcs:ignore WordPress.Security.EscapeOutput ?>

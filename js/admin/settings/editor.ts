@@ -12,6 +12,9 @@ export class Editor {
 	/** The form shown on the Form fields and Appearance tabs: -1 is the main one, otherwise its place in "forms". */
 	form = -1;
 
+	/** The fields opened on the Form fields tab, by name. */
+	readonly open = new Set< string >();
+
 	constructor( readonly A: AdminConfig ) {
 		this.S = JSON.parse( JSON.stringify( A.config ) );
 	}
@@ -133,6 +136,64 @@ export class Editor {
 		);
 	}
 
+	/** One text of several lines per form language. */
+	areas( path: string, ph?: string ): string {
+		return (
+			'<div class="bkb-labels bkb-areas">' +
+			this.langs()
+				.map(
+					( l ) =>
+						'<label><span>' +
+						l.toUpperCase() +
+						'</span><textarea rows="2" data-p="' +
+						path +
+						'.' +
+						l +
+						'"' +
+						( ph ? ' placeholder="' + esc( ph ) + '"' : '' ) +
+						'>' +
+						esc( this.get( path + '.' + l ) ) +
+						'</textarea></label>'
+				)
+				.join( '' ) +
+			'</div>'
+		);
+	}
+
+	/** Radio buttons; the tab is drawn again after a change when it shows other settings for it. */
+	radios(
+		path: string,
+		options: Array< [ string, string ] >,
+		rerender?: boolean
+	): string {
+		const v = String( this.get( path ) || options[ 0 ][ 0 ] );
+		return options
+			.map(
+				( [ k, label ] ) =>
+					'<label class="bkb-inline"><input type="radio" name="bkb-' +
+					path +
+					'" data-p="' +
+					path +
+					'" value="' +
+					k +
+					'"' +
+					( v === k ? ' checked' : '' ) +
+					( rerender ? ' data-rerender="1"' : '' ) +
+					'> ' +
+					esc( label ) +
+					'</label>'
+			)
+			.join( '' );
+	}
+
+	/** The names of a list in their saved order; names missing there come last. */
+	order( path: string, known: string[] ): string[] {
+		const first = ( ( this.get( path ) as string[] ) || [] ).filter(
+			( x ) => known.indexOf( x ) >= 0
+		);
+		return first.concat( known.filter( ( x ) => first.indexOf( x ) < 0 ) );
+	}
+
 	idInput( path: string ): string {
 		return (
 			'<label class="bkb-id"><span>' +
@@ -247,4 +308,37 @@ export function days(): string[] {
 		__( 'Sat', 'shootbook' ),
 		__( 'Sun', 'shootbook' ),
 	];
+}
+
+/** Up and down for a name in an order (Editor.order()); known are all the names. */
+export function orderTools(
+	path: string,
+	known: string[],
+	name: string,
+	i: number
+): string {
+	const btn = ( d: number, off: boolean, title: string, sign: string ) =>
+		'<button type="button" class="button-link" data-act="order" data-path="' +
+		path +
+		'" data-known="' +
+		esc( known.join( ',' ) ) +
+		'" data-name="' +
+		esc( name ) +
+		'" data-d="' +
+		d +
+		'"' +
+		( off ? ' disabled' : '' ) +
+		' title="' +
+		title +
+		'" aria-label="' +
+		title +
+		'">' +
+		sign +
+		'</button>';
+	return (
+		'<span class="bkb-tools">' +
+		btn( -1, i === 0, __( 'Move up', 'shootbook' ), '↑' ) +
+		btn( 1, i === known.length - 1, __( 'Move down', 'shootbook' ), '↓' ) +
+		'</span>'
+	);
 }

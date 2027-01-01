@@ -9,7 +9,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-
 #: includes/admin.php:11 includes/admin.php:71
 msgid "Booking settings"
 msgstr "Настройки записи"
@@ -1926,7 +1925,7 @@ msgid "Accent"
 msgstr "Акцент"
 
 msgid "Preview"
-msgstr "Как это выглядит"
+msgstr "Предпросмотр"
 
 msgid "Check a day"
 msgstr "Проверка дня"
@@ -2772,3 +2771,528 @@ msgstr "Название для себя"
 #: assets/admin.js:1
 msgid "Add rule"
 msgstr "Добавить правило"
+
+#: src/WordPress/Admin/GuideScreen.php
+msgid "Guide to the booking form"
+msgstr "Руководство по форме бронирования"
+
+#: src/WordPress/Admin/GuideScreen.php
+msgid "Form guide"
+msgstr "Руководство по форме"
+
+#: src/Form/Recipes.php
+msgid "Own colour of the buttons and the chosen day"
+msgstr "Свой цвет кнопок и выбранного дня"
+
+#: src/Form/Recipes.php
+msgid "Round buttons, like pills"
+msgstr "Круглые кнопки, как таблетки"
+
+#: src/Form/Recipes.php
+msgid "“Send” button in capital letters"
+msgstr "Кнопка «Отправить» заглавными буквами"
+
+#: src/Form/Recipes.php
+msgid "“Send” button with a gradient"
+msgstr "Кнопка «Отправить» с градиентом"
+
+#: src/Form/Recipes.php
+msgid "Large headings of the steps"
+msgstr "Крупные заголовки шагов"
+
+#: src/Form/Recipes.php
+msgid "Step numbers in circles"
+msgstr "Номера шагов в кружках"
+
+#: src/Form/Recipes.php
+msgid "Calendar with lines instead of filled days"
+msgstr "Календарь с линиями вместо залитых дней"
+
+#: src/Form/Recipes.php
+msgid "Cards one under another, picture on the left"
+msgstr "Карточки друг под другом, картинка слева"
+
+#: src/Form/Recipes.php
+msgid "Summary in the colour of the buttons"
+msgstr "Итог в цвете кнопок"
+
+#: src/Form/Recipes.php
+msgid "Form without its own background, straight on the page"
+msgstr "Форма без своего фона, прямо на странице"
+
+#: src/Form/Recipes.php
+msgid "Hide the notes about the time zone and below the button"
+msgstr "Скрыть пометки о часовом поясе и под кнопкой"
+
+#: src/Form/Recipes.php
+msgid "Change one field only, here the e-mail"
+msgstr "Изменить только одно поле, здесь почту"
+
+#: src/Form/Recipes.php
+msgid "Rules only for a narrow form, as on a phone"
+msgstr "Правила только для узкой формы, как на телефоне"
+
+#: src/Form/Recipes.php
+msgid "Dark colours when the site has the “dark” class on the page"
+msgstr "Тёмные цвета, когда на странице есть класс «dark»"
+
+#: templates/admin/guide.php
+msgid "Quick start"
+msgstr "Быстрый старт"
+
+#: templates/admin/guide.php
+msgid "Forms and pages"
+msgstr "Формы и страницы"
+
+#: templates/admin/guide.php
+msgid "Form structure"
+msgstr "Устройство формы"
+
+#: templates/admin/guide.php
+msgid "Own CSS: first steps"
+msgstr "Свой CSS: первые шаги"
+
+#: templates/admin/guide.php
+msgid "Map of the form"
+msgstr "Карта формы"
+
+#: templates/admin/guide.php
+msgid "Variables"
+msgstr "Переменные"
+
+#: templates/admin/guide.php
+msgid "Classes and states"
+msgstr "Классы и состояния"
+
+#: templates/admin/guide.php
+msgid "Ready examples"
+msgstr "Готовые примеры"
+
+#: templates/admin/guide.php
+msgid "Phones and narrow places"
+msgstr "Телефоны и узкие места"
+
+#: templates/admin/guide.php
+msgid "Dark colours"
+msgstr "Тёмные цвета"
+
+#: templates/admin/guide.php
+msgid "A look from scratch"
+msgstr "Вид с нуля"
+
+#: templates/admin/guide.php
+msgid "If something does not work"
+msgstr "Если что-то не работает"
+
+#: templates/admin/guide.php
+msgid "For developers"
+msgstr "Для разработчиков"
+
+#: templates/admin/guide.php
+msgid "Contents"
+msgstr "Содержание"
+
+#: assets/admin.js:1
+msgid "Add a rule for:"
+msgstr "Добавить правило для:"
+
+#: assets/admin.js:1
+msgid "Choose a picture"
+msgstr "Выбрать картинку"
+
+#: assets/admin.js:1
+msgid "Wide"
+msgstr "Широкая"
+
+#: assets/admin.js:1
+msgid "After sending"
+msgstr "После отправки"
+
+#: assets/admin.js:1
+msgid "Picture and description for a card"
+msgstr "Картинка и описание для карточки"
+
+#: assets/admin.js:1
+msgid "Shown when “Form structure → How to choose” is set to cards."
+msgstr "Видны, когда на вкладке «Устройство формы» выбраны карточки."
+
+#: assets/admin.js:1
+msgid "Picture"
+msgstr "Картинка"
+
+#: assets/admin.js:1
+msgid "Description"
+msgstr "Описание"
+
+#: assets/admin.js:1
+msgid "Order of the steps"
+msgstr "Порядок шагов"
+
+#: assets/admin.js:1
+msgid "What is booked"
+msgstr "Что бронируют"
+
+#: assets/admin.js:1
+msgid "Date and time"
+msgstr "Дата и время"
+
+#: assets/admin.js:1
+msgid "Details of the client"
+msgstr "Данные клиента"
+
+#: assets/admin.js:1
+msgid "The names of the steps are on the Texts tab. The summary with the button always comes last."
+msgstr "Названия шагов меняются на вкладке «Тексты». Итог с кнопкой всегда последний."
+
+#: assets/admin.js:1
+msgid "Order of the choices"
+msgstr "Порядок выбора"
+
+#: assets/admin.js:1
+msgid "Duration and packages"
+msgstr "Длительность и пакеты"
+
+#: assets/admin.js:1
+msgid "Inside the “What is booked” step. A choice with a single item is not shown."
+msgstr "Внутри шага «Что бронируют». Если выбирать не из чего, строка не показывается."
+
+#: assets/admin.js:1
+msgid "How to choose"
+msgstr "Как выбирать"
+
+#: assets/admin.js:1
+msgid "Buttons"
+msgstr "Кнопки"
+
+#: assets/admin.js:1
+msgid "Cards with a picture and a description"
+msgstr "Карточки с картинкой и описанием"
+
+#: assets/admin.js:1
+msgid "Drop-down lists"
+msgstr "Выпадающие списки"
+
+#: assets/admin.js:1
+msgid "Cards are for services and locations. Pictures and descriptions are added on the Services and Locations tabs."
+msgstr "Карточки есть у услуг и мест. Картинки и описания добавляются на вкладках «Услуги» и «Места»."
+
+#: assets/admin.js:1
+msgid "Summary"
+msgstr "Итог"
+
+#: assets/admin.js:1
+msgid "At the bottom"
+msgstr "Внизу"
+
+#: assets/admin.js:1
+msgid "At the side, always in view"
+msgstr "Сбоку, всегда на виду"
+
+#: assets/admin.js:1
+msgid "Only the price and the button"
+msgstr "Только цена и кнопка"
+
+#: assets/admin.js:1
+msgid "At the side only when the form is at least 900 pixels wide, otherwise at the bottom."
+msgstr "Сбоку, только если ширина формы от 900 пикселей, иначе внизу."
+
+#: assets/admin.js:1
+msgid "Show the price in the form"
+msgstr "Показывать цену в форме"
+
+#: assets/admin.js:1
+msgid "Without the tick visitors do not see the price, but it is still saved with the request."
+msgstr "Без галочки посетители не видят цену, но в заявке она сохраняется."
+
+#: assets/admin.js:1
+msgid "Page after sending"
+msgstr "Страница после отправки"
+
+#: assets/admin.js:1
+msgid "The visitor goes to this page after sending, for example to count requests in advertising. Empty: a message in place of the form."
+msgstr "Посетитель попадёт на эту страницу после отправки, например чтобы считать заявки в рекламе. Пусто: сообщение на месте формы."
+
+#: assets/admin.js:1
+msgid "One of several"
+msgstr "Один из нескольких"
+
+#: assets/admin.js:1
+msgid "Several ticks"
+msgstr "Несколько галочек"
+
+#: assets/admin.js:1
+msgid "Phone number"
+msgstr "Номер телефона"
+
+#: assets/admin.js:1
+msgid "Link"
+msgstr "Ссылка"
+
+#: assets/admin.js:1
+msgid "Text between the fields"
+msgstr "Текст между полями"
+
+#: assets/admin.js:1
+msgid "Help below the field"
+msgstr "Пояснение под полем"
+
+#: assets/admin.js:1
+msgid "Width"
+msgstr "Ширина"
+
+#: assets/admin.js:1
+msgid "Full"
+msgstr "Полная"
+
+#: assets/admin.js:1
+msgid "Half, next to another field"
+msgstr "Половина, рядом с другим полем"
+
+#: assets/admin.js:1
+msgid "Only for the services"
+msgstr "Только для услуг"
+
+#: assets/admin.js:1
+msgid "Only for the locations"
+msgstr "Только для мест"
+
+#: assets/admin.js:1
+msgid "Nothing ticked: the field is always shown."
+msgstr "Ничего не отмечено: поле видно всегда."
+
+#: assets/admin.js:1
+msgid "Heading"
+msgstr "Заголовок"
+
+#: assets/admin.js:1
+msgid "Delete the field"
+msgstr "Удалить поле"
+
+#: assets/admin.js:1
+msgid "Each form has its own structure, fields, texts and look. Services, prices, the schedule and e-mails are shared. Put a form on a page with its shortcode."
+msgstr "У каждой формы своё устройство, поля, тексты и оформление. Услуги, цены, расписание и письма общие. Форма ставится на страницу шорткодом."
+
+#: assets/admin.js:1
+msgid "A new form starts as a copy of the structure, fields and look of the main form."
+msgstr "Новая форма начинается как копия устройства, полей и оформления основной формы."
+
+#: assets/admin.js:1
+msgid "Details"
+msgstr "Подробности"
+
+#: assets/admin.js:1
+msgid "An empty label uses the text from the Texts tab."
+msgstr "Если подпись пустая, берётся текст с вкладки «Тексты»."
+
+#: assets/admin.js:1
+msgid "The fields of the “Details of the client” step in their order. Click a field to change its label, help, width and conditions. Answers to own fields are in the request and in the e-mail to you."
+msgstr "Поля шага «Данные клиента» по порядку. Нажмите на поле, чтобы изменить подпись, пояснение, ширину и условия. Ответы на свои поля есть в заявке и в письме вам."
+
+#: assets/admin.js:1
+msgid "Heading above the form"
+msgstr "Заголовок над формой"
+
+#: assets/admin.js:1
+msgid "Text above the form"
+msgstr "Текст над формой"
+
+#: assets/admin.js:1
+msgid "“What is booked” step: heading"
+msgstr "Шаг «Что бронируют»: заголовок"
+
+#: assets/admin.js:1
+msgid "Price on a card ({price})"
+msgstr "Цена на карточке ({price})"
+
+#: assets/admin.js:1
+msgid "Price on a card when price rules can change it ({price})"
+msgstr "Цена на карточке, если её могут изменить правила цены ({price})"
+
+#: assets/admin.js:1
+msgid "“Date and time” step: heading"
+msgstr "Шаг «Дата и время»: заголовок"
+
+#: assets/admin.js:1
+msgid "“Details” step: heading"
+msgstr "Шаг «Данные клиента»: заголовок"
+
+#: assets/admin.js:1
+msgid "“Date and time” step: heading (request without a calendar)"
+msgstr "Шаг «Дата и время»: заголовок (заявка без календаря)"
+
+#: assets/admin.js:1
+msgid "An empty field uses the text of the main form, shown in grey. E-mails are the same for all forms."
+msgstr "Если поле пустое, берётся текст основной формы, он виден серым. Письма одинаковые у всех форм."
+
+#: assets/admin.js:1
+msgid "Summary and free days"
+msgstr "Итог и свободные дни"
+
+#: assets/admin.js:1
+msgid "Secondary text"
+msgstr "Второстепенный текст"
+
+#: assets/admin.js:1
+msgid "Dividing lines"
+msgstr "Разделительные линии"
+
+#: assets/admin.js:1
+msgid "Borders of buttons and fields"
+msgstr "Рамки кнопок и полей"
+
+#: assets/admin.js:1
+msgid "“Send” button and what is chosen"
+msgstr "Кнопка «Отправить» и выбранное"
+
+#: assets/admin.js:1
+msgid "Text on that button"
+msgstr "Текст на этой кнопке"
+
+#: assets/admin.js:1
+msgid "Errors"
+msgstr "Ошибки"
+
+#: assets/admin.js:1
+#, php-format
+msgid "“%1$s” on “%2$s” is hard to read: contrast %3$s, at least 4.5 is needed."
+msgstr "«%1$s» на «%2$s» плохо читается: контраст %3$s, нужно хотя бы 4,5."
+
+#: assets/admin.js:1
+msgid "Back to the colours of the theme"
+msgstr "Вернуть цвета темы"
+
+#: assets/admin.js:1
+msgid "Neutral"
+msgstr "Нейтральная"
+
+#: assets/admin.js:1
+msgid "Calm, without decoration, light or dark. Every colour can be changed."
+msgstr "Спокойная, без украшений, светлая или тёмная. Можно изменить любой цвет."
+
+#: assets/admin.js:1
+msgid "Classic"
+msgstr "Классическая"
+
+#: assets/admin.js:1
+msgid "The look from before version 2.12: a ticket with dotted lines and three colours."
+msgstr "Вид из версий до 2.12: билет с пунктиром и три цвета."
+
+#: assets/admin.js:1
+msgid "No styling"
+msgstr "Без оформления"
+
+#: assets/admin.js:1
+msgid "Only what the form needs to work. The look is made with own CSS."
+msgstr "Только то, без чего форма не работает. Вид задаётся своим CSS."
+
+#: assets/admin.js:1
+msgid "Theme"
+msgstr "Тема"
+
+#: assets/admin.js:1
+msgid "Light or dark"
+msgstr "Светлая или тёмная"
+
+#: assets/admin.js:1
+msgid "Light"
+msgstr "Светлая"
+
+#: assets/admin.js:1
+msgid "Dark"
+msgstr "Тёмная"
+
+#: assets/admin.js:1
+msgid "As on the visitor’s device"
+msgstr "Как на устройстве посетителя"
+
+#: assets/admin.js:1
+msgid "Colours"
+msgstr "Цвета"
+
+#: assets/admin.js:1
+msgid "Text size"
+msgstr "Размер текста"
+
+#: assets/admin.js:1
+msgid "From 13 to 20. The rest of the form grows with it. Empty: 16."
+msgstr "От 13 до 20. Остальное растёт вместе с ним. Пусто: 16."
+
+#: assets/admin.js:1
+msgid "Largest width"
+msgstr "Наибольшая ширина"
+
+#: assets/admin.js:1
+msgid "From 320 to 1600. Empty: 1100."
+msgstr "От 320 до 1600. Пусто: 1100."
+
+#: assets/admin.js:1
+msgid "Spacing"
+msgstr "Отступы"
+
+#: assets/admin.js:1
+msgid "Usual"
+msgstr "Обычные"
+
+#: assets/admin.js:1
+msgid "Compact"
+msgstr "Компактные"
+
+#: assets/admin.js:1
+msgid "Roomy"
+msgstr "Просторные"
+
+#: assets/admin.js:1
+msgid "Frame of the form"
+msgstr "Рамка формы"
+
+#: assets/admin.js:1
+msgid "Thin line"
+msgstr "Тонкая линия"
+
+#: assets/admin.js:1
+msgid "Shadow"
+msgstr "Тень"
+
+#: assets/admin.js:1
+msgid "Fields"
+msgstr "Поля"
+
+#: assets/admin.js:1
+msgid "With a border"
+msgstr "С рамкой"
+
+#: assets/admin.js:1
+msgid "Filled"
+msgstr "С заливкой"
+
+#: assets/admin.js:1
+msgid "Only a line below"
+msgstr "Только линия снизу"
+
+#: assets/admin.js:1
+msgid "Buttons, days, fields and the form. 0: square. Empty: 10."
+msgstr "Кнопки, дни, поля и сама форма. 0: прямые углы. Пусто: 10."
+
+#: assets/admin.js:1
+msgid "Own CSS changes anything the settings do not. Start every rule with the selector of the form, then it is stronger than the theme of the site:"
+msgstr "Свой CSS меняет всё, чего нет в настройках. Начинайте каждое правило с селектора формы, тогда оно сильнее темы сайта:"
+
+#: assets/admin.js:1
+msgid "Pick an element in the preview"
+msgstr "Выбрать элемент в предпросмотре"
+
+#: assets/admin.js:1
+msgid "Examples"
+msgstr "Примеры"
+
+#: assets/admin.js:1
+msgid "Examples…"
+msgstr "Примеры…"
+
+#: assets/admin.js:1
+msgid "Guide: all classes and variables"
+msgstr "Руководство: все классы и переменные"
+
+#: assets/admin.js:1
+msgid "E-mail address"
+msgstr "Почта"

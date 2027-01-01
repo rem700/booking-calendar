@@ -2817,3 +2817,528 @@ msgstr ""
 #: assets/admin.js:1
 msgid "Add rule"
 msgstr ""
+
+#: src/WordPress/Admin/GuideScreen.php
+msgid "Guide to the booking form"
+msgstr ""
+
+#: src/WordPress/Admin/GuideScreen.php
+msgid "Form guide"
+msgstr ""
+
+#: src/Form/Recipes.php
+msgid "Own colour of the buttons and the chosen day"
+msgstr ""
+
+#: src/Form/Recipes.php
+msgid "Round buttons, like pills"
+msgstr ""
+
+#: src/Form/Recipes.php
+msgid "“Send” button in capital letters"
+msgstr ""
+
+#: src/Form/Recipes.php
+msgid "“Send” button with a gradient"
+msgstr ""
+
+#: src/Form/Recipes.php
+msgid "Large headings of the steps"
+msgstr ""
+
+#: src/Form/Recipes.php
+msgid "Step numbers in circles"
+msgstr ""
+
+#: src/Form/Recipes.php
+msgid "Calendar with lines instead of filled days"
+msgstr ""
+
+#: src/Form/Recipes.php
+msgid "Cards one under another, picture on the left"
+msgstr ""
+
+#: src/Form/Recipes.php
+msgid "Summary in the colour of the buttons"
+msgstr ""
+
+#: src/Form/Recipes.php
+msgid "Form without its own background, straight on the page"
+msgstr ""
+
+#: src/Form/Recipes.php
+msgid "Hide the notes about the time zone and below the button"
+msgstr ""
+
+#: src/Form/Recipes.php
+msgid "Change one field only, here the e-mail"
+msgstr ""
+
+#: src/Form/Recipes.php
+msgid "Rules only for a narrow form, as on a phone"
+msgstr ""
+
+#: src/Form/Recipes.php
+msgid "Dark colours when the site has the “dark” class on the page"
+msgstr ""
+
+#: templates/admin/guide.php
+msgid "Quick start"
+msgstr ""
+
+#: templates/admin/guide.php
+msgid "Forms and pages"
+msgstr ""
+
+#: templates/admin/guide.php
+msgid "Form structure"
+msgstr ""
+
+#: templates/admin/guide.php
+msgid "Own CSS: first steps"
+msgstr ""
+
+#: templates/admin/guide.php
+msgid "Map of the form"
+msgstr ""
+
+#: templates/admin/guide.php
+msgid "Variables"
+msgstr ""
+
+#: templates/admin/guide.php
+msgid "Classes and states"
+msgstr ""
+
+#: templates/admin/guide.php
+msgid "Ready examples"
+msgstr ""
+
+#: templates/admin/guide.php
+msgid "Phones and narrow places"
+msgstr ""
+
+#: templates/admin/guide.php
+msgid "Dark colours"
+msgstr ""
+
+#: templates/admin/guide.php
+msgid "A look from scratch"
+msgstr ""
+
+#: templates/admin/guide.php
+msgid "If something does not work"
+msgstr ""
+
+#: templates/admin/guide.php
+msgid "For developers"
+msgstr ""
+
+#: templates/admin/guide.php
+msgid "Contents"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Add a rule for:"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Choose a picture"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Wide"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "After sending"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Picture and description for a card"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Shown when “Form structure → How to choose” is set to cards."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Picture"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Description"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Order of the steps"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "What is booked"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Date and time"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Details of the client"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "The names of the steps are on the Texts tab. The summary with the button always comes last."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Order of the choices"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Duration and packages"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Inside the “What is booked” step. A choice with a single item is not shown."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "How to choose"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Buttons"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Cards with a picture and a description"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Drop-down lists"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Cards are for services and locations. Pictures and descriptions are added on the Services and Locations tabs."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Summary"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "At the bottom"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "At the side, always in view"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Only the price and the button"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "At the side only when the form is at least 900 pixels wide, otherwise at the bottom."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Show the price in the form"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Without the tick visitors do not see the price, but it is still saved with the request."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Page after sending"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "The visitor goes to this page after sending, for example to count requests in advertising. Empty: a message in place of the form."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "One of several"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Several ticks"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Phone number"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Link"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Text between the fields"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Help below the field"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Width"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Full"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Half, next to another field"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Only for the services"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Only for the locations"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Nothing ticked: the field is always shown."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Heading"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Delete the field"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Each form has its own structure, fields, texts and look. Services, prices, the schedule and e-mails are shared. Put a form on a page with its shortcode."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "A new form starts as a copy of the structure, fields and look of the main form."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Details"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "An empty label uses the text from the Texts tab."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "The fields of the “Details of the client” step in their order. Click a field to change its label, help, width and conditions. Answers to own fields are in the request and in the e-mail to you."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Heading above the form"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Text above the form"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "“What is booked” step: heading"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Price on a card ({price})"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Price on a card when price rules can change it ({price})"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "“Date and time” step: heading"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "“Details” step: heading"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "“Date and time” step: heading (request without a calendar)"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "An empty field uses the text of the main form, shown in grey. E-mails are the same for all forms."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Summary and free days"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Secondary text"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Dividing lines"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Borders of buttons and fields"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "“Send” button and what is chosen"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Text on that button"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Errors"
+msgstr ""
+
+#: assets/admin.js:1
+#, php-format
+msgid "“%1$s” on “%2$s” is hard to read: contrast %3$s, at least 4.5 is needed."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Back to the colours of the theme"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Neutral"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Calm, without decoration, light or dark. Every colour can be changed."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Classic"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "The look from before version 2.12: a ticket with dotted lines and three colours."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "No styling"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Only what the form needs to work. The look is made with own CSS."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Theme"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Light or dark"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Light"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Dark"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "As on the visitor’s device"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Colours"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Text size"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "From 13 to 20. The rest of the form grows with it. Empty: 16."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Largest width"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "From 320 to 1600. Empty: 1100."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Spacing"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Usual"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Compact"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Roomy"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Frame of the form"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Thin line"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Shadow"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Fields"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "With a border"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Filled"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Only a line below"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Buttons, days, fields and the form. 0: square. Empty: 10."
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Own CSS changes anything the settings do not. Start every rule with the selector of the form, then it is stronger than the theme of the site:"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Pick an element in the preview"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Examples"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Examples…"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "Guide: all classes and variables"
+msgstr ""
+
+#: assets/admin.js:1
+msgid "E-mail address"
+msgstr ""

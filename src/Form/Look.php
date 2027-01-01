@@ -183,9 +183,9 @@ final class Look {
 	 * The value when it is in the list, otherwise the first of the list.
 	 *
 	 * @param mixed                  $v    The value.
-	 * @param non-empty-list<string> $list The allowed values.
+	 * @param non-empty-list<string> $values The allowed values.
 	 */
-	private static function one_of( $v, array $list ): string {
-		return is_string( $v ) && in_array( $v, $list, true ) ? $v : $list[0];
+	private static function one_of( $v, array $values ): string {
+		return is_string( $v ) && in_array( $v, $values, true ) ? $v : $values[0];
 	}
 }

@@ -648,7 +648,7 @@ function bkb_clean_card( $x ): array {
  * @return list<string>
  */
 function bkb_clean_ids( $ids ): array {
-	return array_values( array_unique( array_filter( array_map( 'bkb_clean_id', (array) $ids ), 'strlen' ) ) );
+	return array_values( array_unique( array_filter( array_map( 'bkb_clean_id', (array) $ids ), fn( $id ) => '' !== $id ) ) );
 }
 
 /**
@@ -810,7 +810,7 @@ function bkb_clean_structure( $x ): array {
 	return array(
 		'sections' => Shootbook\Form\Layout::order( $x['sections'] ?? array(), Shootbook\Form\Layout::SECTIONS ),
 		'rows'     => Shootbook\Form\Layout::order( $x['rows'] ?? array(), Shootbook\Form\Layout::ROWS ),
-		'thanks'   => array_filter( array_map( 'esc_url_raw', array_intersect_key( (array) ( $x['thanks'] ?? array() ), array_flip( bkb_known_langs() ) ) ), 'strlen' ),
+		'thanks'   => array_filter( array_map( 'esc_url_raw', array_intersect_key( (array) ( $x['thanks'] ?? array() ), array_flip( bkb_known_langs() ) ) ), fn( $url ) => '' !== $url ),
 	);
 }
 
@@ -822,7 +822,7 @@ function bkb_clean_structure( $x ): array {
  */
 function bkb_clean_form_texts( $texts ): array {
 	$out  = array();
-	$keys = array_filter( array_keys( bkb_default_texts( 'en' ) ), fn( $k ) => 0 !== strpos( $k, 'm_' ) );
+	$keys = array_filter( array_keys( bkb_default_texts( 'en' ) ), fn( $k ) => 0 !== strpos( (string) $k, 'm_' ) );
 	foreach ( array_intersect_key( (array) $texts, array_flip( bkb_known_langs() ) ) as $lang => $tx ) {
 		foreach ( array_intersect_key( (array) $tx, array_flip( $keys ) ) as $k => $v ) {
 			if ( is_scalar( $v ) && '' !== trim( (string) $v ) ) {

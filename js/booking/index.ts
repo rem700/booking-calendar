@@ -227,9 +227,7 @@ function start( C: BookingConfig, root: HTMLElement ): void {
 		}
 		if ( k === 'hours' || k === 'location' ) {
 			// With the calendar before the choices, the time stays if it is free for the new choice too.
-			const keep = slotFirst
-				? st.time || calendar?.keep || ''
-				: '';
+			const keep = slotFirst ? st.time || calendar?.keep || '' : '';
 			st.time = '';
 			calendar?.load( keep );
 		}

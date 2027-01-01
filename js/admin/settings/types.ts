@@ -11,6 +11,8 @@ export interface Item {
 	id: string;
 	label: Labels;
 	price?: number | '';
+	desc?: Labels;
+	image?: string;
 }
 
 export interface PackageItem extends Item {
@@ -58,11 +60,15 @@ export interface SlangChoice extends Item {
 /** A field the owner adds to a form. */
 export interface CustomField {
 	id: string;
-	type: 'text' | 'textarea' | 'choice' | 'check' | 'number';
+	type: string;
 	label: Labels;
 	placeholder?: Labels;
+	help?: Labels;
+	width?: string;
 	required?: boolean;
 	choices?: Item[];
+	services?: string[];
+	locations?: string[];
 }
 
 /** A form added next to the main one, with its own fields and look. */
@@ -70,7 +76,10 @@ export interface FormItem {
 	id: string;
 	name: string;
 	fields: Settings[ 'fields' ];
-	style: Record< string, string >;
+	style: Record< string, unknown >;
+	layout?: string;
+	sections?: string[];
+	rows?: string[];
 	/** Codes of the services, locations, packages and options it shows; empty: all. */
 	only?: Record< string, string[] >;
 }
@@ -101,7 +110,7 @@ export interface Settings {
 		[ key: string ]: unknown;
 	};
 	texts?: Record< string, Labels >;
-	style?: Record< string, string >;
+	style?: Record< string, unknown >;
 	forms?: FormItem[];
 	replies?: Reply[] | null;
 	admin_lang?: string;
@@ -116,6 +125,13 @@ export interface AdminConfig {
 	texts: Record< string, Labels >;
 	icsStatus: number[];
 	replies: Reply[];
+	/** The colours of the neutral look by scheme (Shootbook\Form\Look). */
+	palettes: Record< string, Record< string, string > >;
+	/** Ready pieces of CSS; %form% stands for the selector of the form. */
+	recipes: Array< { title: string; css: string } >;
+	/** Settings of the WordPress code editor, or null when the user has it off. */
+	editor: unknown;
+	guideUrl: string;
 	exportUrl: string;
 	/** The form page and the nonce for the preview of the form being edited. */
 	preview?: { url: string; nonce: string };
