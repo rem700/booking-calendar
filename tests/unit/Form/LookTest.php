@@ -18,7 +18,7 @@ use Shootbook\Form\Look;
 final class LookTest extends TestCase {
 
 	public function test_a_look_saved_before_themes_stays_classic(): void {
-		$old = array( 'ink' => '#151517' );
+		$old   = array( 'ink' => '#151517' );
 		$shown = array(
 			'numbers' => false,
 			'onecol'  => true,
