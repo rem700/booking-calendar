@@ -11,6 +11,7 @@ namespace Shootbook\Tests\Booking;
 
 use Shootbook\Booking\BookingStatus;
 use Shootbook\Booking\MoveBooking;
+use Shootbook\Booking\MoveNote;
 use Shootbook\Booking\MoveOutcome;
 
 /**
@@ -19,7 +20,18 @@ use Shootbook\Booking\MoveOutcome;
 final class MoveBookingTest extends BookingTestCase {
 
 	private function mover(): MoveBooking {
-		return new MoveBooking( $this->bookings, $this->slots, $this->bookings, $this->hooks, $this->clock, static fn ( int $from, int $to ) => "moved $from $to" );
+		return new MoveBooking(
+			$this->bookings,
+			$this->slots,
+			$this->bookings,
+			$this->hooks,
+			$this->clock,
+			new class() implements MoveNote {
+				public function text( int $from, int $to ): string {
+					return "moved $from $to";
+				}
+			}
+		);
 	}
 
 	private function booked( string $local, string $hall = 'hall-a', int $hours = 2 ): int {

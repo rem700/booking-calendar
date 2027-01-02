@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Shootbook\Booking;
 
-use Closure;
 use DateTimeImmutable;
 use Shootbook\Core\Clock;
 use Shootbook\Core\Hooks;
@@ -31,8 +30,7 @@ final class MoveBooking {
 	 * @param BusyTimes         $busy     What is taken.
 	 * @param Hooks             $hooks    bkb_booking_moved.
 	 * @param Clock             $clock    Time zone.
-	 * @param Closure           $note     Text for the client's history: fn( int $old_start, int $new_start ): string.
-	 * @phpstan-param Closure(int, int): string $note
+	 * @param MoveNote          $note     Text for the client's history.
 	 */
 	public function __construct(
 		private readonly BookingRepository $bookings,
@@ -40,7 +38,7 @@ final class MoveBooking {
 		private readonly BusyTimes $busy,
 		private readonly Hooks $hooks,
 		private readonly Clock $clock,
-		private readonly Closure $note
+		private readonly MoveNote $note
 	) {
 	}
 
@@ -75,7 +73,7 @@ final class MoveBooking {
 			}
 		}
 		$this->bookings->reschedule( $id, $start->format( 'Y-m-d' ), $start->format( 'H:i' ), $s, $e );
-		$this->hooks->action( 'bkb_booking_moved', $id, $old, ( $this->note )( (int) $old['start'], $s ) );
+		$this->hooks->action( 'bkb_booking_moved', $id, $old, $this->note->text( (int) $old['start'], $s ) );
 		return MoveOutcome::Moved;
 	}
 }

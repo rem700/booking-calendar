@@ -11,6 +11,7 @@ namespace Shootbook\WordPress;
 
 use Shootbook\Booking\BookingRepository;
 use Shootbook\Booking\BookingStatus;
+use Shootbook\Catalog\Catalog;
 use Shootbook\Crm\VisitSource;
 
 /**
@@ -27,6 +28,18 @@ final class PostBookingRepository implements BookingRepository {
 	 * Meta fields of a request, read by get(). The last ones were saved by version 1.
 	 */
 	private const FIELDS = array( 'date', 'time', 'service', 'location', 'hours', 'pack', 'opts', 'price', 'name', 'email', 'phone', 'details', 'slang', 'msg', 'ui', 'page', 'form', 'extra', 'flex', 'start', 'end', 'status', 'pkg', 'loc', 'h', 'ph', 'smk', 'vid', 'guests' );
+
+	/**
+	 * Sets up the service.
+	 *
+	 * @param Catalog     $catalog Services, locations, packages and options.
+	 * @param SiteProfile $site Name, languages and addresses of the site.
+	 */
+	public function __construct(
+		private readonly Catalog $catalog,
+		private readonly SiteProfile $site
+	) {
+	}
 
 	/**
 	 * A request as an array (also reads requests saved by version 1).
@@ -114,7 +127,7 @@ final class PostBookingRepository implements BookingRepository {
 			array(
 				'post_type'   => self::POST_TYPE,
 				'post_status' => 'publish',
-				'post_title'  => trim( sprintf( '%s %s — %s — %s', $data['date'] ?? '', $data['time'] ?? '', $service ? bkb_service_label( $service, 'en' ) : bkb_site_name(), $data['name'] ?? '' ) ),
+				'post_title'  => trim( sprintf( '%s %s — %s — %s', $data['date'] ?? '', $data['time'] ?? '', $service ? $this->catalog->service_label( $service, 'en' ) : $this->site->name(), $data['name'] ?? '' ) ),
 			),
 			true
 		);

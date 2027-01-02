@@ -117,13 +117,13 @@ final class SubmitBookingTest extends BookingTestCase {
 
 		$this->assertNotNull( $id );
 		$this->assertSame( array( 'el' => 9000 ), $seen );
-		$this->assertSame( 'instagram', $this->bookings->rows[ $id ]['source'] );
+		$this->assertSame( 'instagram', $this->bookings->rows[ (int) $id ]['source'] );
 	}
 
 	public function test_a_price_filter_returning_null_keeps_the_browser_text(): void {
 		$this->hooks->filters['bkb_price'] = static fn () => null;
 		[ , $id ]                          = $this->submit()->submit( $this->request(), array() );
 
-		$this->assertSame( 'from the browser', $this->bookings->rows[ $id ]['price'] );
+		$this->assertSame( 'from the browser', $this->bookings->rows[ (int) $id ]['price'] );
 	}
 }

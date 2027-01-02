@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Shootbook\WordPress\Form;
 
+use Shootbook\Booking\RequestReader;
 use Shootbook\Core\Container;
 use Shootbook\Core\ServiceProvider;
 
@@ -18,11 +19,12 @@ use Shootbook\Core\ServiceProvider;
 final class FormProvider implements ServiceProvider {
 
 	/**
-	 * The container makes the services of this module by itself.
+	 * Adds the services of this module that stand behind an interface.
 	 *
 	 * @param Container $c The plugin's services.
 	 */
 	public function register( Container $c ): void {
+		$c->set( RequestReader::class, static fn ( Container $c ) => $c->get( FormRequestReader::class ) );
 	}
 
 	/**
@@ -31,8 +33,9 @@ final class FormProvider implements ServiceProvider {
 	 * @param Container $c The plugin's services.
 	 */
 	public function boot( Container $c ): void {
-		add_shortcode( 'bk_booking', 'bkb_shortcode' );
-		add_shortcode( 'booking_calendar', 'bkb_shortcode' );
+		$form = static fn ( $atts ): string => $c->get( FormView::class )->render( $atts );
+		add_shortcode( 'bk_booking', $form );
+		add_shortcode( 'booking_calendar', $form );
 		add_action( 'template_redirect', static fn () => $c->get( FormPreview::class )->maybe_show(), 0 );
 	}
 }
