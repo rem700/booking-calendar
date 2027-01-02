@@ -53,6 +53,9 @@ final class ArraySettings implements Settings {
 		}
 		return null;
 	}
+
+	public function reset(): void {
+	}
 }
 
 /**

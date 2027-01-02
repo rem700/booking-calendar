@@ -10,9 +10,14 @@ declare(strict_types=1);
 namespace Shootbook\WordPress\Admin;
 
 use Shootbook\Admin\View;
+use Shootbook\Booking\BookingRepository;
 use Shootbook\Booking\BookingStatus;
 use Shootbook\Booking\ChangeStatus;
 use Shootbook\Booking\MoveBooking;
+use Shootbook\Core\Settings;
+use Shootbook\WordPress\Booking\BookingSummary;
+use Shootbook\WordPress\OptionGoogleAccount;
+use Shootbook\WordPress\SiteProfile;
 use WP_Post;
 
 /**
@@ -22,18 +27,30 @@ use WP_Post;
 final class BookingsScreen implements Screen {
 
 	/**
-	 * Sets up the screen.
+	 * Sets up the service.
 	 *
-	 * @param View         $view   Templates.
-	 * @param FormActions  $forms  Form handlers.
-	 * @param ChangeStatus $status Confirms or declines a request.
-	 * @param MoveBooking  $move   Moves a request to another time.
+	 * @param View                 $view Templates.
+	 * @param FormActions          $forms Form handlers.
+	 * @param ChangeStatus         $status Confirms or declines a request.
+	 * @param MoveBooking          $move Moves a request to another time.
+	 * @param BookingRepository    $bookings Requests.
+	 * @param OptionGoogleAccount  $account The connected account.
+	 * @param Settings             $settings The settings.
+	 * @param BookingSummary       $summary A request as text.
+	 * @param SiteProfile          $site Name, languages and addresses of the site.
+	 * @param GoogleCalendarScreen $google_screen The line about Google Calendar.
 	 */
 	public function __construct(
 		private readonly View $view,
 		private readonly FormActions $forms,
 		private readonly ChangeStatus $status,
-		private readonly MoveBooking $move
+		private readonly MoveBooking $move,
+		private readonly BookingRepository $bookings,
+		private readonly OptionGoogleAccount $account,
+		private readonly Settings $settings,
+		private readonly BookingSummary $summary,
+		private readonly SiteProfile $site,
+		private readonly GoogleCalendarScreen $google_screen
 	) {
 	}
 
@@ -94,13 +111,13 @@ final class BookingsScreen implements Screen {
 	 * @param int    $id  Request ID.
 	 */
 	public function column( string $col, int $id ): void {
-		$b = bkb_get( $id );
+		$b = $this->bookings->get( (int) $id );
 		if ( 'bkb_when' === $col ) {
-			echo esc_html( bkb_is_flex( $b ) ? wp_date( 'j.m.Y', (int) $b['start'], wp_timezone() ) . ', ' . __( 'time not set yet', 'shootbook' ) : wp_date( 'j.m.Y H:i', (int) $b['start'], wp_timezone() ) . '–' . wp_date( 'H:i', (int) $b['end'], wp_timezone() ) );
+			echo esc_html( BookingSummary::is_flex( $b ) ? wp_date( 'j.m.Y', (int) $b['start'], wp_timezone() ) . ', ' . __( 'time not set yet', 'shootbook' ) : wp_date( 'j.m.Y H:i', (int) $b['start'], wp_timezone() ) . '–' . wp_date( 'H:i', (int) $b['end'], wp_timezone() ) );
 		} elseif ( 'bkb_who' === $col ) {
 			echo esc_html( $b['name'] ) . '<br>' . ( $b['email'] ? '<a href="mailto:' . esc_attr( $b['email'] ) . '">' . esc_html( $b['email'] ) . '</a>' : esc_html( $b['phone'] ) );
 		} elseif ( 'bkb_state' === $col ) {
-			echo bkb_status_label( $b['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bkb_status_label() escapes.
+			echo CrmMarkup::status( (string) $b['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bkb_status_label() escapes.
 		}
 	}
 
@@ -141,7 +158,7 @@ final class BookingsScreen implements Screen {
 	 */
 	public function details( WP_Post $post ): void {
 		$id      = (int) $post->ID;
-		$b       = bkb_get( $id );
+		$b       = $this->bookings->get( (int) $id );
 		$tz      = wp_timezone();
 		$actions = array();
 		$answer  = static fn ( string $s, string $label, string $css ): array => array(
@@ -150,27 +167,27 @@ final class BookingsScreen implements Screen {
 			'class' => $css,
 		);
 		// A request without a time is confirmed after its time is set below.
-		if ( 'confirmed' !== $b['status'] && ! bkb_is_flex( $b ) ) {
+		if ( 'confirmed' !== $b['status'] && ! BookingSummary::is_flex( $b ) ) {
 			$actions[] = $answer( 'confirmed', $b['email'] ? __( 'Confirm and e-mail the client', 'shootbook' ) : __( 'Confirm', 'shootbook' ), 'button-primary' );
 		}
 		if ( 'declined' !== $b['status'] ) {
 			$actions[] = $answer( 'declined', $b['email'] ? __( 'Decline and e-mail the client', 'shootbook' ) : __( 'Decline', 'shootbook' ), '' );
 		}
-		$connected = bkb_gcal_connected();
+		$connected = $this->account->connected();
 		$move      = 'declined' !== $b['status'] ? $this->move_fields( $id, $b ) : null;
 		$this->view->render(
 			'admin/booking/details',
 			array(
-				'status_html'    => bkb_status_label( $b['status'] ),
-				'when'           => bkb_is_flex( $b ) ? wp_date( 'l, j F Y', (int) $b['start'], $tz ) . ', ' . __( 'time not set yet', 'shootbook' ) : wp_date( 'l, j F Y', (int) $b['start'], $tz ) . ', ' . wp_date( 'H:i', (int) $b['start'], $tz ) . '–' . wp_date( 'H:i', (int) $b['end'], $tz ),
-				'flex'           => bkb_is_flex( $b ),
-				'prep'           => (bool) (int) bkb_cfg( 'schedule' )['prep'],
-				'lines'          => array_slice( bkb_summary_lines( $b, bkb_admin_lang(), true ), 1 ),
+				'status_html'    => CrmMarkup::status( (string) $b['status'] ),
+				'when'           => BookingSummary::is_flex( $b ) ? wp_date( 'l, j F Y', (int) $b['start'], $tz ) . ', ' . __( 'time not set yet', 'shootbook' ) : wp_date( 'l, j F Y', (int) $b['start'], $tz ) . ', ' . wp_date( 'H:i', (int) $b['start'], $tz ) . '–' . wp_date( 'H:i', (int) $b['end'], $tz ),
+				'flex'           => BookingSummary::is_flex( $b ),
+				'prep'           => (bool) (int) $this->settings->get( 'schedule' )['prep'],
+				'lines'          => array_slice( $this->summary->lines( (array) $b, (string) $this->site->admin_language(), (bool) true ), 1 ),
 				'msg'            => (string) $b['msg'],
 				'actions'        => $actions,
 				'gcal_connected' => $connected,
-				'gcal_line'      => $connected ? bkb_gcal_request_line( $id ) : '',
-				'gcal_link'      => $connected ? '' : bkb_gcal_link( $b ),
+				'gcal_line'      => $connected ? $this->google_screen->request_line( (int) $id ) : '',
+				'gcal_link'      => $connected ? '' : $this->summary->team_link( (array) $b ),
 				'gcal_page'      => admin_url( 'edit.php?post_type=bk_booking&page=bkb-gcal' ),
 				'move'           => $move,
 				'notices'        => $this->notices(),
@@ -248,7 +265,7 @@ final class BookingsScreen implements Screen {
 	public function change_status(): never {
 		$id = self::request_id();
 		$s  = (string) ( $_GET['s'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput -- checked in register().
-		if ( 'confirmed' === $s && bkb_is_flex( bkb_get( $id ) ) ) {
+		if ( 'confirmed' === $s && BookingSummary::is_flex( $this->bookings->get( (int) $id ) ) ) {
 			FormActions::back( 'post.php?post=' . $id . '&action=edit&bkb_moved=flex' );
 		}
 		$sent = $this->status->change( $id, BookingStatus::from( $s ) );

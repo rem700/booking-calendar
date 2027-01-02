@@ -1,8 +1,4 @@
-# Static analysis. New code in src/ has no entries in the baseline; the baseline lists what the
-# older code in includes/ has today and gets shorter as that code moves to src/.
-includes:
-	- phpstan-baseline.neon
-
+# Static analysis. There is no baseline: every file meets level 8.
 parameters:
 	level: 8
 	phpVersion: 80100

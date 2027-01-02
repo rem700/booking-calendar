@@ -14,6 +14,7 @@ use Shootbook\Core\Api\Routes;
 use Shootbook\Core\Container;
 use Shootbook\Core\ServiceProvider;
 use Shootbook\Mcp\McpServer;
+use Shootbook\Mcp\OAuth\ClientDirectory;
 use Shootbook\Mcp\OAuth\OAuthServer;
 use Shootbook\Mcp\OAuth\OAuthStore;
 use Shootbook\Plugin;
@@ -33,11 +34,12 @@ final class McpProvider implements ServiceProvider {
 	 */
 	public function register( Container $c ): void {
 		$c->set( OAuthStore::class, static fn () => new OptionOAuthStore() );
+		$c->set( ClientDirectory::class, static fn ( Container $c ) => $c->get( SiteClientDirectory::class ) );
 		$c->set(
 			OAuthServer::class,
 			static fn ( Container $c ) => new OAuthServer(
 				$c->get( OAuthStore::class ),
-				new SiteClientDirectory( $c->get( OAuthStore::class ) ),
+				$c->get( ClientDirectory::class ),
 				ConnectorOptions::issuer(),
 				ConnectorOptions::mcp_url()
 			)
@@ -46,12 +48,10 @@ final class McpProvider implements ServiceProvider {
 			McpController::class,
 			static fn ( Container $c ) => new McpController(
 				$c->get( OAuthServer::class ),
-				static fn ( bool $writes ): McpServer => new McpServer(
-					Plugin::VERSION,
-					SiteTools::INSTRUCTIONS,
-					SiteTools::tools( $writes, $c->get( ManualRequest::class ), $c->get( CrmQueries::class ) ),
-					SiteTools::prompts()
-				),
+				static function ( bool $writes ) use ( $c ): McpServer {
+					$tools = $c->get( SiteTools::class );
+					return new McpServer( Plugin::VERSION, SiteTools::INSTRUCTIONS, $tools->tools( $writes ), $tools->prompts() );
+				},
 				$c->get( View::class )
 			)
 		);

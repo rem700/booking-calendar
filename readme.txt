@@ -2,9 +2,9 @@
 Contributors: rem700
 Tags: booking, appointments, calendar, photo studio, crm
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 2.12.0
+Stable tag: 2.13.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,7 +74,7 @@ The plugin has PHP filters and actions, a small JavaScript API for showing a pri
 1. Install the plugin from Plugins → Add New, or upload the folder to `wp-content/plugins/`.
 2. Activate it.
 3. Open Requests → Settings and fill in the tabs.
-4. Put the shortcode `[booking_calendar]` on a page. To show the form in a fixed language, use `[booking_calendar lang="de"]`. To show another form from Settings → Forms, use its code: `[booking_calendar form="props"]`.
+4. Add the "Booking form" block to a page, or put the shortcode `[booking_calendar]` on it. To show the form in a fixed language, use `[booking_calendar lang="de"]`. To show another form from Settings → Forms, use its code: `[booking_calendar form="props"]`.
 
 == Frequently Asked Questions ==
 
@@ -103,6 +103,12 @@ The plugin connects to outside services only in these cases.
 * Instagram links. A client card can contain a link to the client's Instagram profile or chat. Nothing is sent until you open it.
 
 == Changelog ==
+
+= 2.13.0 =
+
+* A "Booking form" block for the WordPress editor: pick the form and the language from a list. The shortcode works as before.
+* Checked on WordPress 7.2 and PHP 8.5.
+* For developers: the code behind the `bkb_*` functions is now in classes in `src/`. The functions, the hooks and the saved settings are the same.
 
 = 2.12.0 =
 

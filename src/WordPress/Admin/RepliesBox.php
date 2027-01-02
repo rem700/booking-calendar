@@ -10,9 +10,15 @@ declare(strict_types=1);
 namespace Shootbook\WordPress\Admin;
 
 use Shootbook\Admin\View;
+use Shootbook\Booking\BookingRepository;
 use Shootbook\Core\Mail\Email;
 use Shootbook\Core\Mail\Mailer;
+use Shootbook\Crm\ClientRepository;
+use Shootbook\Crm\CrmJournal;
+use Shootbook\Texts\FormTexts;
+use Shootbook\WordPress\Replies;
 use Shootbook\WordPress\Scripts;
+use Shootbook\WordPress\SiteProfile;
 use WP_Post;
 
 /**
@@ -22,16 +28,26 @@ use WP_Post;
 final class RepliesBox implements Screen {
 
 	/**
-	 * Sets up the box.
+	 * Sets up the service.
 	 *
-	 * @param View        $view   Templates.
-	 * @param FormActions $forms  Form handlers.
-	 * @param Mailer      $mailer Sends the reply.
+	 * @param View              $view Templates.
+	 * @param FormActions       $forms Form handlers.
+	 * @param Mailer            $mailer Sends the reply.
+	 * @param BookingRepository $bookings Requests.
+	 * @param ClientRepository  $clients Clients and their history.
+	 * @param Replies           $replies Ready replies.
+	 * @param SiteProfile       $site Name, languages and addresses of the site.
+	 * @param CrmJournal        $journal The history of the clients.
 	 */
 	public function __construct(
 		private readonly View $view,
 		private readonly FormActions $forms,
-		private readonly Mailer $mailer
+		private readonly Mailer $mailer,
+		private readonly BookingRepository $bookings,
+		private readonly ClientRepository $clients,
+		private readonly Replies $replies,
+		private readonly SiteProfile $site,
+		private readonly CrmJournal $journal
 	) {
 	}
 
@@ -49,7 +65,7 @@ final class RepliesBox implements Screen {
 			__( 'Ready-made replies', 'shootbook' ),
 			function ( WP_Post $post ): void {
 				$cid = (int) get_post_meta( $post->ID, '_bkb_client', true );
-				$this->render( bkb_get( $post->ID ), $cid ? bkb_crm_client( $cid ) : null );
+				$this->render( $this->bookings->get( (int) $post->ID ), $cid ? $this->clients->find( (int) $cid ) : null );
 			},
 			'bk_booking',
 			'normal',
@@ -75,7 +91,7 @@ final class RepliesBox implements Screen {
 	 * @param array<string, mixed>|null $client A client row, or null.
 	 */
 	public function render( ?array $b, ?array $client ): void {
-		$items = bkb_replies();
+		$items = $this->replies->all();
 		if ( ! $items ) {
 			$this->view->render(
 				'admin/replies/box',
@@ -86,17 +102,17 @@ final class RepliesBox implements Screen {
 			);
 			return;
 		}
-		$langs = bkb_langs();
-		$admin = bkb_replies_admin_lang();
-		$cl    = bkb_reply_client_lang( $b, $client );
+		$langs = $this->site->languages();
+		$admin = $this->replies->admin_language();
+		$cl    = $this->replies->client_language( $b, $client );
 		$email = $b ? (string) $b['email'] : (string) ( $client['email'] ?? '' );
-		$names = bkb_lang_names();
+		$names = FormTexts::language_names();
 		$out   = array();
 		foreach ( $items as $r ) {
-			$tr    = bkb_reply_fill( $r['text'][ $admin ] ?? '', bkb_reply_vars( $b, $client, $admin ) );
+			$tr    = Replies::fill( (string) ( $r['text'][ $admin ] ?? '' ), (array) $this->replies->values( $b, $client, (string) $admin ) );
 			$texts = array();
 			foreach ( $langs as $l ) {
-				$txt = bkb_reply_fill( $r['text'][ $l ] ?? '', bkb_reply_vars( $b, $client, $l ) );
+				$txt = Replies::fill( (string) ( $r['text'][ $l ] ?? '' ), (array) $this->replies->values( $b, $client, (string) $l ) );
 				$act = '';
 				if ( '' !== $txt ) {
 					ob_start();
@@ -132,7 +148,7 @@ final class RepliesBox implements Screen {
 				'langs'       => $lang_names,
 				'instagram'   => (string) ( $client['instagram'] ?? '' ),
 				'email'       => is_email( $email ) ? $email : '',
-				'site_name'   => bkb_site_name(),
+				'site_name'   => $this->site->name(),
 			)
 		);
 		wp_enqueue_script( 'bkb-replies' );
@@ -154,13 +170,13 @@ final class RepliesBox implements Screen {
 			$known[] = strtolower( (string) get_post_meta( $bid, '_bkb_email', true ) );
 		}
 		if ( $cid ) {
-			$c       = bkb_crm_client( $cid );
+			$c       = $this->clients->find( (int) $cid );
 			$known[] = strtolower( (string) ( $c['email'] ?? '' ) );
 		}
 		if ( ! in_array( strtolower( $to ), $known, true ) ) {
 			wp_send_json_error( __( 'the address is not the client’s address', 'shootbook' ) );
 		}
-		$ok = $this->mailer->send( new Email( $to, bkb_site_name(), $text, array( 'Reply-To: ' . bkb_site_name() . ' <' . bkb_reply_to() . '>' ) ) );
+		$ok = $this->mailer->send( new Email( $to, $this->site->name(), $text, array( 'Reply-To: ' . $this->site->name() . ' <' . $this->site->reply_to() . '>' ) ) );
 		if ( ! $ok ) {
 			wp_send_json_error( __( 'the mail server did not accept the e-mail', 'shootbook' ) );
 		}
@@ -169,17 +185,16 @@ final class RepliesBox implements Screen {
 		}
 		if ( $cid ) {
 			$title = sanitize_text_field( (string) ( $p['title'] ?? '' ) );
-			bkb_crm_add_event(
-				$cid,
+			$this->journal->add_event(
+				(int) $cid,
 				'mail',
 				/* translators: 1: reply title, 2: e-mail address */
-				( $title ? sprintf( __( 'E-mail to the client (“%1$s”) to %2$s', 'shootbook' ), $title, $to ) : sprintf( /* translators: %s: e-mail address */ __( 'E-mail to the client to %s', 'shootbook' ), $to ) ) . ":\n\n" . $text,
-				array( 'booking_id' => $bid )
+				( $title ? sprintf( __( 'E-mail to the client (“%1$s”) to %2$s', 'shootbook' ), $title, $to ) : sprintf( /* translators: %s: e-mail address */ __( 'E-mail to the client to %s', 'shootbook' ), $to ) ) . ":\n\n" . $text
 			);
-			bkb_crm_update_client( $cid, array( 'last_contact' => bkb_crm_now() ) );
-			$c = bkb_crm_client( $cid );
+			$this->clients->update( (int) $cid, array( 'last_contact' => $this->journal->now() ) );
+			$c = $this->clients->find( (int) $cid );
 			if ( $c && 'new' === $c['stage'] ) {
-				bkb_crm_set_stage( $cid, 'replied', '', $bid );
+				$this->journal->set_stage( (int) $cid, 'replied', '', (int) $bid );
 			}
 		}
 		wp_send_json_success();

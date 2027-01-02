@@ -12,6 +12,8 @@ namespace Shootbook\WordPress;
 use Shootbook\Ai\AiSettings;
 use Shootbook\Ai\KeyBox;
 use Shootbook\Ai\Models;
+use Shootbook\Core\Mail\Outbox;
+use Shootbook\Core\Settings;
 
 /**
  * Keeps the key (encrypted), the model, the limit, this month's spending and the journal
@@ -24,6 +26,20 @@ final class OptionAiSettings implements AiSettings {
 
 	/** How many calls the journal keeps. */
 	public const JOURNAL = 100;
+
+	/**
+	 * Sets up the service.
+	 *
+	 * @param Settings    $settings The settings.
+	 * @param Outbox      $outbox E-mails.
+	 * @param SiteProfile $site Name, languages and addresses of the site.
+	 */
+	public function __construct(
+		private readonly Settings $settings,
+		private readonly Outbox $outbox,
+		private readonly SiteProfile $site
+	) {
+	}
 
 	/**
 	 * The option with all its fields.
@@ -140,7 +156,7 @@ final class OptionAiSettings implements AiSettings {
 		$near = ( $o['limit'] > 0 && $spent >= 0.8 * $o['limit'] ) || ( $o['tokens'] > 0 && $used >= 0.8 * $o['tokens'] );
 		if ( $near && $o['warned'] !== $month ) {
 			$data['warned'] = $month;
-			self::warn( $spent, $used, $o['limit'], $o['tokens'] );
+			$this->warn( $spent, $used, $o['limit'], $o['tokens'] );
 		}
 		self::set( $data );
 	}
@@ -153,15 +169,15 @@ final class OptionAiSettings implements AiSettings {
 	 * @param float $limit  The limit in dollars, or 0.
 	 * @param int   $tokens The limit in tokens, or 0.
 	 */
-	private static function warn( float $spent, int $used, float $limit, int $tokens ): void {
-		$to = (string) bkb_cfg( 'notify' );
+	private function warn( float $spent, int $used, float $limit, int $tokens ): void {
+		$to = (string) $this->settings->get( 'notify' );
 		if ( '' === $to ) {
 			$to = (string) get_option( 'admin_email' );
 		}
-		bkb_send_mail(
+		$this->outbox->send(
 			$to,
 			/* translators: %s: site name */
-			sprintf( __( '%s: the AI assistant has used most of its monthly limit', 'shootbook' ), bkb_site_name() ),
+			sprintf( __( '%s: the AI assistant has used most of its monthly limit', 'shootbook' ), $this->site->name() ),
 			sprintf(
 				/* translators: 1: tokens used, 2: token limit, 3: dollars spent, 4: limit in dollars */
 				__( "The AI assistant has used most of its monthly limit.\nTokens: %1\$s of %2\$s.\nCost: about \$%3\$s of \$%4\$s.\nWhen a limit is reached, the assistant buttons stop working until the next month. You can change the limits on the AI assistant page.", 'shootbook' ),

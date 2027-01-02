@@ -14,6 +14,7 @@ module.exports = {
 		ai: './js/admin/ai.ts',
 		instagram: './js/admin/instagram.ts',
 		guide: './js/admin/guide.ts',
+		'form-block': './js/editor/form-block.ts',
 		'form-preview': './js/admin/form-preview.ts',
 	},
 	output: {

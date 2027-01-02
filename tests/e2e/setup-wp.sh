@@ -4,6 +4,7 @@
 #
 #   tests/e2e/setup-wp.sh /tmp/wp http://127.0.0.1:8080
 #
+# WP_VERSION picks the version, as Composer writes it (default ^6.8), for example ~7.2.0.
 # The database comes from DB_NAME, DB_USER, DB_PASS, DB_HOST (default wp / wp / wp / 127.0.0.1).
 # Then start it with: cd /tmp/wp && PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8080 "$(dirname "$0")/router.php"
 set -e
@@ -12,7 +13,7 @@ url=${2:-http://127.0.0.1:8080}
 plugin=$(cd "$(dirname "$0")/../.." && pwd)
 tmp=$(mktemp -d)
 
-composer --working-dir="$tmp" --no-interaction --quiet require johnpbloch/wordpress-core:^6.8
+composer --working-dir="$tmp" --no-interaction --quiet require "johnpbloch/wordpress-core:${WP_VERSION:-^6.8}"
 rm -rf "$wp"
 mv "$tmp/vendor/johnpbloch/wordpress-core" "$wp"
 rm -rf "$tmp"

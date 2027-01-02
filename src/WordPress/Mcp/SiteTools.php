@@ -10,6 +10,11 @@ declare(strict_types=1);
 namespace Shootbook\WordPress\Mcp;
 
 use DateTimeImmutable;
+use Shootbook\Booking\BookingRepository;
+use Shootbook\Catalog\Catalog;
+use Shootbook\Core\Settings;
+use Shootbook\Crm\ClientRepository;
+use Shootbook\Crm\CrmJournal;
 use Shootbook\Crm\Stage;
 use Shootbook\Mcp\CallbackPrompt;
 use Shootbook\Mcp\CallbackTool;
@@ -17,8 +22,10 @@ use Shootbook\Mcp\Prompt;
 use Shootbook\Mcp\Tool;
 use Shootbook\Mcp\ToolError;
 use Shootbook\Mcp\ToolResult;
+use Shootbook\Schedule\Slots;
 use Shootbook\WordPress\Admin\ClientsScreen;
 use Shootbook\WordPress\AiContext;
+use Shootbook\WordPress\Crm\Digest;
 use Shootbook\WordPress\CrmQueries;
 use Shootbook\WordPress\ManualRequest;
 
@@ -42,14 +49,38 @@ This server is Shootbook, the booking calendar and client list (CRM) of a photo 
 TXT;
 
 	/**
+	 * Sets up the service.
+	 *
+	 * @param ManualRequest     $manual Saves a request added by hand.
+	 * @param CrmQueries        $crm Client lists.
+	 * @param AiContext         $context Facts about the studio and the clients.
+	 * @param CrmJournal        $journal The history of the clients.
+	 * @param BookingRepository $bookings Requests.
+	 * @param Slots             $slots Free times.
+	 * @param Settings          $settings The settings.
+	 * @param Catalog           $catalog Services, locations, packages and options.
+	 * @param ClientRepository  $clients Clients and their history.
+	 */
+	public function __construct(
+		private readonly ManualRequest $manual,
+		private readonly CrmQueries $crm,
+		private readonly AiContext $context,
+		private readonly CrmJournal $journal,
+		private readonly BookingRepository $bookings,
+		private readonly Slots $slots,
+		private readonly Settings $settings,
+		private readonly Catalog $catalog,
+		private readonly ClientRepository $clients
+	) {
+	}
+
+	/**
 	 * The tools.
 	 *
-	 * @param bool          $writes Whether the tools that change the CRM are offered.
-	 * @param ManualRequest $manual Saves a request added by hand.
-	 * @param CrmQueries    $crm    Client lists.
+	 * @param bool $writes Whether the tools that change the CRM are offered.
 	 * @return list<Tool>
 	 */
-	public static function tools( bool $writes, ManualRequest $manual, CrmQueries $crm ): array {
+	public function tools( bool $writes ): array {
 		$int    = static fn ( string $d, int $min = 1, int $max = 1000000 ): array => array(
 			'type'        => 'integer',
 			'minimum'     => $min,
@@ -69,7 +100,7 @@ TXT;
 				array(),
 				array(),
 				true,
-				static fn (): ToolResult => new ToolResult( 'Today: ' . AiContext::today() . ' (time zone ' . wp_timezone_string() . ")\nAdmin's language: " . AiContext::lang_name( AiContext::admin_lang() ) . "\n\n" . AiContext::studio() )
+				fn (): ToolResult => new ToolResult( 'Today: ' . AiContext::today() . ' (time zone ' . wp_timezone_string() . ")\nAdmin's language: " . AiContext::lang_name( $this->context->admin_lang() ) . "\n\n" . $this->context->studio() )
 			),
 			new CallbackTool(
 				'list_requests',
@@ -85,7 +116,7 @@ TXT;
 				),
 				array(),
 				true,
-				static fn ( array $a ): ToolResult => self::list_requests( (string) ( $a['status'] ?? 'pending' ), (int) ( $a['limit'] ?? 20 ) )
+				fn ( array $a ): ToolResult => $this->list_requests( (string) ( $a['status'] ?? 'pending' ), (int) ( $a['limit'] ?? 20 ) )
 			),
 			new CallbackTool(
 				'get_request',
@@ -94,10 +125,10 @@ TXT;
 				array( 'request_id' => $int( 'The request id from list_requests.' ) ),
 				array( 'request_id' ),
 				true,
-				static function ( array $a ): ToolResult {
-					$b = self::request( (int) $a['request_id'] );
-					$c = self::client_of_request( (int) $a['request_id'] );
-					return new ToolResult( 'Request #' . (int) $a['request_id'] . "\n" . AiContext::situation( $b, $c ) );
+				function ( array $a ): ToolResult {
+					$b = $this->request( (int) $a['request_id'] );
+					$c = $this->client_of_request( (int) $a['request_id'] );
+					return new ToolResult( 'Request #' . (int) $a['request_id'] . "\n" . $this->context->situation( $b, $c ) );
 				}
 			),
 			new CallbackTool(
@@ -114,7 +145,7 @@ TXT;
 				),
 				array(),
 				true,
-				static fn ( array $a ): ToolResult => self::find_clients( $crm, (string) ( $a['query'] ?? '' ), (string) ( $a['stage'] ?? '' ), (int) ( $a['limit'] ?? 20 ) )
+				fn ( array $a ): ToolResult => $this->find_clients( (string) ( $a['query'] ?? '' ), (string) ( $a['stage'] ?? '' ), (int) ( $a['limit'] ?? 20 ) )
 			),
 			new CallbackTool(
 				'get_client',
@@ -123,7 +154,7 @@ TXT;
 				array( 'client_id' => $int( 'The client id.' ) ),
 				array( 'client_id' ),
 				true,
-				static fn ( array $a ): ToolResult => new ToolResult( 'Client #' . (int) $a['client_id'] . "\n" . AiContext::client( self::client( (int) $a['client_id'] ) ) )
+				fn ( array $a ): ToolResult => new ToolResult( 'Client #' . (int) $a['client_id'] . "\n" . $this->context->client( $this->client( (int) $a['client_id'] ) ) )
 			),
 			new CallbackTool(
 				'free_times',
@@ -140,7 +171,7 @@ TXT;
 				),
 				array(),
 				true,
-				static fn ( array $a ): ToolResult => self::free_times( (string) ( $a['from'] ?? '' ), (int) ( $a['days'] ?? 7 ), (float) ( $a['hours'] ?? 0 ), (string) ( $a['location'] ?? '' ) )
+				fn ( array $a ): ToolResult => $this->free_times( (string) ( $a['from'] ?? '' ), (int) ( $a['days'] ?? 7 ), (float) ( $a['hours'] ?? 0 ), (string) ( $a['location'] ?? '' ) )
 			),
 			new CallbackTool(
 				'open_tasks',
@@ -149,17 +180,17 @@ TXT;
 				array( 'days' => $int( 'Due within this many days from today. Default 7.', 0, 365 ) ),
 				array(),
 				true,
-				static function ( array $a ) use ( $crm ): ToolResult {
+				function ( array $a ): ToolResult {
 					$until = gmdate( 'Y-m-d H:i:s', time() + ( (int) ( $a['days'] ?? 7 ) + 1 ) * DAY_IN_SECONDS );
 					$rows  = array_map(
-						static fn ( array $t ): array => array(
+						fn ( array $t ): array => array(
 							'task_id'   => (int) $t['id'],
 							'client_id' => (int) $t['client_id'],
 							'client'    => (string) $t['name'],
 							'task'      => (string) $t['body'],
-							'due'       => $t['due'] ? bkb_crm_time( (string) $t['due'], 'Y-m-d' ) : '',
+							'due'       => $t['due'] ? Digest::time( (string) $t['due'], 'Y-m-d' ) : '',
 						),
-						$crm->open_tasks( $until )
+						$this->crm->open_tasks( $until )
 					);
 					return new ToolResult( self::lines( $rows, 'No open tasks.' ), array( 'tasks' => $rows ) );
 				}
@@ -178,9 +209,9 @@ TXT;
 			),
 			array( 'client_id', 'text' ),
 			false,
-			static function ( array $a ): ToolResult {
-				$c = self::client( (int) $a['client_id'] );
-				bkb_crm_add_event( (int) $c['id'], 'note', sanitize_textarea_field( (string) $a['text'] ) . "\n(" . self::MARK . ')' );
+			function ( array $a ): ToolResult {
+				$c = $this->client( (int) $a['client_id'] );
+				$this->journal->add_event( (int) $c['id'], 'note', (string) ( sanitize_textarea_field( (string) $a['text'] ) . "\n(" . self::MARK . ')' ) );
 				return new ToolResult( 'The note is added to ' . $c['name'] . '.' );
 			}
 		);
@@ -195,10 +226,10 @@ TXT;
 			),
 			array( 'client_id', 'text' ),
 			false,
-			static function ( array $a ): ToolResult {
-				$c   = self::client( (int) $a['client_id'] );
+			function ( array $a ): ToolResult {
+				$c   = $this->client( (int) $a['client_id'] );
 				$due = ClientsScreen::due( (string) ( $a['due'] ?? '' ) );
-				bkb_crm_add_event( (int) $c['id'], 'task', sanitize_text_field( (string) $a['text'] ) . ' (' . self::MARK . ')', '' !== $due ? array( 'due' => $due ) : array() );
+				$this->journal->add_event( (int) $c['id'], 'task', (string) ( sanitize_text_field( (string) $a['text'] ) . ' (' . self::MARK . ')' ), (array) ( '' !== $due ? array( 'due' => $due ) : array() ) );
 				return new ToolResult( 'The task is added to ' . $c['name'] . ( '' !== $due ? ', due ' . (string) $a['due'] : '' ) . '.' );
 			}
 		);
@@ -216,12 +247,12 @@ TXT;
 			),
 			array( 'client_id', 'stage' ),
 			false,
-			static function ( array $a ) use ( $stages ): ToolResult {
-				$c = self::client( (int) $a['client_id'] );
+			function ( array $a ) use ( $stages ): ToolResult {
+				$c = $this->client( (int) $a['client_id'] );
 				if ( ! in_array( (string) $a['stage'], $stages, true ) ) {
 					throw new ToolError( 'Unknown stage. Use one of: ' . implode( ', ', $stages ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a message for Claude, not HTML.
 				}
-				bkb_crm_set_stage( (int) $c['id'], (string) $a['stage'], sanitize_text_field( (string) ( $a['reason'] ?? '' ) ) );
+				$this->journal->set_stage( (int) $c['id'], (string) $a['stage'], (string) ( sanitize_text_field( (string) ( $a['reason'] ?? '' ) ) ) );
 				return new ToolResult( $c['name'] . ' is now at the stage ' . (string) $a['stage'] . '.' );
 			}
 		);
@@ -251,7 +282,7 @@ TXT;
 			),
 			array( 'name' ),
 			false,
-			static function ( array $a ) use ( $manual ): ToolResult {
+			function ( array $a ): ToolResult {
 				$p = array();
 				foreach ( array( 'name', 'email', 'phone', 'instagram', 'lang', 'source', 'service', 'location', 'date', 'time', 'hours', 'task', 'task_due' ) as $k ) {
 					$p[ $k ] = is_scalar( $a[ $k ] ?? null ) ? (string) $a[ $k ] : '';
@@ -259,14 +290,14 @@ TXT;
 				$p['msg']      = trim( (string) ( $a['message'] ?? '' ) . "\n(" . self::MARK . ')' );
 				$p['block']    = ! empty( $a['hold_time'] ) ? '1' : '';
 				$p['stage']    = 'new';
-				[ $cid, $err ] = $manual->add( $p );
+				[ $cid, $err ] = $this->manual->add( $p );
 				if ( 'contact' === $err ) {
 					throw new ToolError( 'A name and at least one contact (e-mail, phone or Instagram) are needed.' );
 				}
 				if ( 'date' === $err ) {
 					throw new ToolError( 'The date must be YYYY-MM-DD and the time HH:MM.' );
 				}
-				return new ToolResult( 'The request is added. Client #' . $cid . ': ' . bkb_crm_client_url( $cid ), array( 'client_id' => $cid ) );
+				return new ToolResult( 'The request is added. Client #' . $cid . ': ' . Digest::client_url( (int) $cid ), array( 'client_id' => $cid ) );
 			}
 		);
 		return $tools;
@@ -277,7 +308,7 @@ TXT;
 	 *
 	 * @return list<Prompt>
 	 */
-	public static function prompts(): array {
+	public function prompts(): array {
 		$arg = static fn ( string $name, string $d, bool $req ): array => array(
 			'name'        => $name,
 			'description' => $d,
@@ -289,13 +320,13 @@ TXT;
 				'Draft a reply to a request',
 				'A reply to a client in the client\'s language, with free times and the studio\'s prices.',
 				array( $arg( 'request_id', 'Request id', true ), $arg( 'wish', 'What to say, like "offer Saturday at 14:00"', false ) ),
-				static function ( array $a ): string {
+				function ( array $a ): string {
 					$id = (int) $a['request_id'];
-					$b  = self::request( $id );
-					$c  = self::client_of_request( $id );
-					return "Write a draft reply to this request for me to send. Use the client's language and add a translation into " . AiContext::lang_name( AiContext::admin_lang() ) . ' if it differs. Use only the facts below; if something is missing, ask the client for it in the reply.'
+					$b  = $this->request( $id );
+					$c  = $this->client_of_request( $id );
+					return "Write a draft reply to this request for me to send. Use the client's language and add a translation into " . AiContext::lang_name( $this->context->admin_lang() ) . ' if it differs. Use only the facts below; if something is missing, ask the client for it in the reply.'
 						. ( '' !== trim( $a['wish'] ?? '' ) ? "\nWhat I want to say: " . $a['wish'] : '' )
-						. "\n\nStudio:\n" . AiContext::studio() . "\n\n" . AiContext::situation( $b, $c );
+						. "\n\nStudio:\n" . $this->context->studio() . "\n\n" . $this->context->situation( $b, $c );
 				}
 			),
 			new CallbackPrompt(
@@ -303,14 +334,14 @@ TXT;
 				'Sum up a client',
 				'What happened with a client, who is waiting for whom, and the next step.',
 				array( $arg( 'client_id', 'Client id', true ) ),
-				static fn ( array $a ): string => 'Sum up this client for me in ' . AiContext::lang_name( AiContext::admin_lang() ) . ': what happened, who is waiting for whom, and the one next step with a date. Suggest a stage only if it should change.' . "\n\n" . AiContext::situation( null, self::client( (int) $a['client_id'] ) )
+				fn ( array $a ): string => 'Sum up this client for me in ' . AiContext::lang_name( $this->context->admin_lang() ) . ': what happened, who is waiting for whom, and the one next step with a date. Suggest a stage only if it should change.' . "\n\n" . $this->context->situation( null, $this->client( (int) $a['client_id'] ) )
 			),
 			new CallbackPrompt(
 				'request_from_message',
 				'Request from a message',
 				'Reads a message or a chat and prepares a request; adds it with create_request when changes are allowed and you agree.',
 				array( $arg( 'message', 'The message or the chat', true ) ),
-				static fn ( array $a ): string => 'Read this message from a client and list the request fields: name, contacts, language, service, location, date, time, hours, what the client wants, and a task for the studio. Use only ids from studio_info. Then ask me whether to add it with create_request.' . "\n\nThe message:\n<<<\n" . $a['message'] . "\n>>>"
+				fn ( array $a ): string => 'Read this message from a client and list the request fields: name, contacts, language, service, location, date, time, hours, what the client wants, and a task for the studio. Use only ids from studio_info. Then ask me whether to add it with create_request.' . "\n\nThe message:\n<<<\n" . $a['message'] . "\n>>>"
 			),
 		);
 	}
@@ -321,7 +352,7 @@ TXT;
 	 * @param string $status pending, confirmed, declined or all.
 	 * @param int    $limit  How many.
 	 */
-	private static function list_requests( string $status, int $limit ): ToolResult {
+	private function list_requests( string $status, int $limit ): ToolResult {
 		$args = array(
 			'post_type'      => 'bk_booking',
 			'post_status'    => 'any',
@@ -337,7 +368,7 @@ TXT;
 		$tz   = wp_timezone();
 		$rows = array();
 		foreach ( get_posts( $args ) as $id ) {
-			$b      = (array) bkb_get( (int) $id );
+			$b      = (array) $this->bookings->get( (int) $id );
 			$rows[] = array(
 				'request_id' => (int) $id,
 				'client_id'  => (int) get_post_meta( (int) $id, '_bkb_client', true ),
@@ -356,14 +387,13 @@ TXT;
 	/**
 	 * Clients as lines.
 	 *
-	 * @param CrmQueries $crm   Client lists.
-	 * @param string     $query Search words.
-	 * @param string     $stage A stage or ''.
-	 * @param int        $limit How many.
+	 * @param string $query Search words.
+	 * @param string $stage A stage or ''.
+	 * @param int    $limit How many.
 	 */
-	private static function find_clients( CrmQueries $crm, string $query, string $stage, int $limit ): ToolResult {
+	private function find_clients( string $query, string $stage, int $limit ): ToolResult {
 		$stage = Stage::tryFrom( $stage ) ? $stage : '';
-		$found = $crm->clients( $stage, sanitize_text_field( $query ), 1, max( 1, min( 50, $limit ) ) );
+		$found = $this->crm->clients( $stage, sanitize_text_field( $query ), 1, max( 1, min( 50, $limit ) ) );
 		$rows  = array_map(
 			static fn ( array $c ): array => array(
 				'client_id'    => (int) $c['id'],
@@ -373,7 +403,7 @@ TXT;
 				'phone'        => (string) $c['phone'],
 				'instagram'    => (string) $c['instagram'],
 				'requests'     => (int) $c['requests'],
-				'last_contact' => bkb_crm_time( (string) $c['last_contact'], 'Y-m-d' ),
+				'last_contact' => Digest::time( (string) $c['last_contact'], 'Y-m-d' ),
 			),
 			$found['rows']
 		);
@@ -395,14 +425,14 @@ TXT;
 	 * @param string $location Location id or ''.
 	 * @throws ToolError When the day is not a date.
 	 */
-	private static function free_times( string $from, int $days, float $hours, string $location ): ToolResult {
+	private function free_times( string $from, int $days, float $hours, string $location ): ToolResult {
 		$tz    = wp_timezone();
 		$start = '' === $from ? new DateTimeImmutable( 'today', $tz ) : DateTimeImmutable::createFromFormat( '!Y-m-d', $from, $tz );
 		if ( ! $start ) {
 			throw new ToolError( 'from must be YYYY-MM-DD.' );
 		}
-		$hours  = bkb_valid_duration( $hours ) ?? (float) ( bkb_valid_duration( bkb_cfg( 'schedule' )['default_duration'] ) ?? bkb_durations()[0] );
-		$loc    = bkb_location( $location ) ? $location : '';
+		$hours  = $this->slots->schedule()->valid_duration( $hours ) ?? (float) ( $this->slots->schedule()->valid_duration( $this->settings->get( 'schedule' )['default_duration'] ) ?? $this->slots->schedule()->durations()[0] );
+		$loc    = $this->catalog->location( $location ) ? $location : '';
 		$months = array();
 		$out    = array();
 		$days   = max( 1, min( 31, $days ) );
@@ -410,7 +440,7 @@ TXT;
 			$day = $start->modify( '+' . $i . ' days' );
 			$ym  = $day->format( 'Y-m' );
 			if ( ! isset( $months[ $ym ] ) ) {
-				$months[ $ym ] = (array) bkb_month_slots( $ym, $hours, $loc );
+				$months[ $ym ] = (array) $this->slots->month( (string) $ym, (float) $hours, (string) $loc );
 			}
 			$out[ $day->format( 'Y-m-d' ) ] = array_values( (array) ( $months[ $ym ][ $day->format( 'Y-m-d' ) ] ?? array() ) );
 		}
@@ -434,11 +464,11 @@ TXT;
 	 * @return array<string, mixed>
 	 * @throws ToolError When there is no such request.
 	 */
-	private static function request( int $id ): array {
+	private function request( int $id ): array {
 		if ( $id <= 0 || 'bk_booking' !== get_post_type( $id ) ) {
 			throw new ToolError( 'No request with this id.' );
 		}
-		return (array) bkb_get( $id );
+		return (array) $this->bookings->get( (int) $id );
 	}
 
 	/**
@@ -447,9 +477,9 @@ TXT;
 	 * @param int $id Request id.
 	 * @return array<string, mixed>|null
 	 */
-	private static function client_of_request( int $id ): ?array {
+	private function client_of_request( int $id ): ?array {
 		$cid = (int) get_post_meta( $id, '_bkb_client', true );
-		$c   = $cid ? bkb_crm_client( $cid ) : null;
+		$c   = $cid ? $this->clients->find( (int) $cid ) : null;
 		return $c ? (array) $c : null;
 	}
 
@@ -460,8 +490,8 @@ TXT;
 	 * @return array<string, mixed>
 	 * @throws ToolError When there is no such client.
 	 */
-	private static function client( int $id ): array {
-		$c = $id > 0 ? bkb_crm_client( $id ) : null;
+	private function client( int $id ): array {
+		$c = $id > 0 ? $this->clients->find( (int) $id ) : null;
 		if ( ! $c ) {
 			throw new ToolError( 'No client with this id.' );
 		}

@@ -10,6 +10,15 @@ declare(strict_types=1);
 namespace Shootbook\WordPress;
 
 use DateTimeImmutable;
+use Shootbook\Catalog\Catalog;
+use Shootbook\Core\Labels;
+use Shootbook\Core\Settings;
+use Shootbook\Crm\ClientRepository;
+use Shootbook\Crm\StageLabels;
+use Shootbook\Schedule\Slots;
+use Shootbook\Texts\FormTexts;
+use Shootbook\WordPress\Booking\BookingSummary;
+use Shootbook\WordPress\Crm\Digest;
 
 /**
  * Turns the settings, a request and a client's history into plain text for the model.
@@ -23,9 +32,35 @@ final class AiContext {
 	/** How long one history entry may be. */
 	private const EVENT_LENGTH = 1500;
 
+	/**
+	 * Sets up the service.
+	 *
+	 * @param SiteProfile      $site Name, languages and addresses of the site.
+	 * @param Settings         $settings The settings.
+	 * @param Slots            $slots Free times.
+	 * @param SiteMoneyFormat  $money Prices as text.
+	 * @param Catalog          $catalog Services, locations, packages and options.
+	 * @param BookingSummary   $summary A request as text.
+	 * @param StageLabels      $stages Names of the stages.
+	 * @param ClientRepository $clients Clients and their history.
+	 * @param Replies          $replies Ready replies.
+	 */
+	public function __construct(
+		private readonly SiteProfile $site,
+		private readonly Settings $settings,
+		private readonly Slots $slots,
+		private readonly SiteMoneyFormat $money,
+		private readonly Catalog $catalog,
+		private readonly BookingSummary $summary,
+		private readonly StageLabels $stages,
+		private readonly ClientRepository $clients,
+		private readonly Replies $replies
+	) {
+	}
+
 	/** The admin language code, like ru. */
-	public static function admin_lang(): string {
-		return bkb_admin_lang();
+	public function admin_lang(): string {
+		return $this->site->admin_language();
 	}
 
 	/**
@@ -51,9 +86,9 @@ final class AiContext {
 	}
 
 	/** The studio: name, contacts, hours, services, prices, halls, packages, options. */
-	public static function studio(): string {
-		$cfg   = (array) bkb_cfg();
-		$lang  = self::admin_lang();
+	public function studio(): string {
+		$cfg   = (array) $this->settings->all();
+		$lang  = $this->admin_lang();
 		$sch   = (array) $cfg['schedule'];
 		$days  = array(
 			1 => 'Mon',
@@ -64,45 +99,45 @@ final class AiContext {
 			6 => 'Sat',
 			7 => 'Sun',
 		);
-		$lines = array( 'Studio: ' . bkb_site_name() );
+		$lines = array( 'Studio: ' . $this->site->name() );
 		if ( '' !== (string) $cfg['contact'] ) {
 			$lines[] = 'Contact: ' . $cfg['contact'];
 		}
 		$lines[] = 'Time zone: ' . wp_timezone_string();
-		$lines[] = 'Languages of the site: ' . implode( ', ', bkb_langs() );
+		$lines[] = 'Languages of the site: ' . implode( ', ', $this->site->languages() );
 		$open    = array();
 		foreach ( $days as $n => $name ) {
 			$h      = $sch['days'][ (string) $n ] ?? null;
 			$open[] = $name . ' ' . ( is_array( $h ) ? self::hour( (float) $h[0] ) . '–' . self::hour( (float) $h[1] ) : 'closed' );
 		}
 		$lines[] = 'Opening hours: ' . implode( ', ', $open );
-		$lines[] = 'Session lengths, hours: ' . implode( ', ', array_map( 'strval', bkb_durations() ) );
+		$lines[] = 'Session lengths, hours: ' . implode( ', ', array_map( 'strval', $this->slots->schedule()->durations() ) );
 		if ( (int) $sch['prep'] ) {
 			$lines[] = 'Preparation time after each session, minutes: ' . (int) $sch['prep'];
 		}
 		$lines[] = 'Bookings from ' . (int) $sch['lead_days'] . ' to ' . (int) $sch['horizon_days'] . ' days ahead';
 		foreach ( (array) $cfg['services'] as $s ) {
-			$price   = (float) ( $s['price'] ?? 0 ) > 0 ? ', ' . bkb_format_price( (float) $s['price'] ) . ' per hour' : '';
-			$lines[] = 'Service id "' . $s['id'] . '": ' . bkb_service_label( $s['id'], $lang ) . $price;
+			$price   = (float) ( $s['price'] ?? 0 ) > 0 ? ', ' . $this->money->format( (float) $s['price'] ) . ' per hour' : '';
+			$lines[] = 'Service id "' . $s['id'] . '": ' . $this->catalog->service_label( $s['id'], (string) $lang ) . $price;
 		}
 		foreach ( (array) $cfg['locations'] as $l ) {
 			$extra   = '' !== (string) ( $l['address'] ?? '' ) ? ', address: ' . $l['address'] : '';
-			$lines[] = 'Location id "' . $l['id'] . '": ' . bkb_location_label( $l['id'], $lang ) . $extra;
+			$lines[] = 'Location id "' . $l['id'] . '": ' . $this->catalog->location_label( $l['id'], (string) $lang ) . $extra;
 		}
 		foreach ( (array) $cfg['packages'] as $p ) {
-			$price   = (float) ( $p['price'] ?? 0 ) > 0 ? ', ' . bkb_format_price( (float) $p['price'] ) : '';
-			$lines[] = 'Package (form value "p:' . $p['id'] . '"): ' . bkb_package_label( $p['id'], $lang ) . ', ' . $p['hours'] . ' hours in a row' . $price;
+			$price   = (float) ( $p['price'] ?? 0 ) > 0 ? ', ' . $this->money->format( (float) $p['price'] ) : '';
+			$lines[] = 'Package (form value "p:' . $p['id'] . '"): ' . $this->catalog->package_label( $p['id'], (string) $lang ) . ', ' . $p['hours'] . ' hours in a row' . $price;
 		}
 		foreach ( (array) $cfg['options'] as $o ) {
-			$label = bkb_l( $o['label'] ?? array(), $lang, (string) $o['id'] );
+			$label = Labels::pick( $o['label'] ?? array(), (string) $lang, (string) $o['id'] );
 			if ( 'choice' === ( $o['type'] ?? '' ) ) {
 				$ch = array();
 				foreach ( (array) ( $o['choices'] ?? array() ) as $c ) {
-					$ch[] = bkb_l( $c['label'] ?? array(), $lang, (string) $c['id'] ) . ( (float) ( $c['price'] ?? 0 ) > 0 ? ' +' . bkb_format_price( (float) $c['price'] ) : '' );
+					$ch[] = Labels::pick( $c['label'] ?? array(), (string) $lang, (string) $c['id'] ) . ( (float) ( $c['price'] ?? 0 ) > 0 ? ' +' . $this->money->format( (float) $c['price'] ) : '' );
 				}
 				$lines[] = 'Option: ' . $label . ' (' . implode( '; ', $ch ) . ')';
 			} else {
-				$lines[] = 'Option: ' . $label . ( (float) ( $o['price'] ?? 0 ) > 0 ? ' +' . bkb_format_price( (float) $o['price'] ) . ( ! empty( $o['per_hour'] ) ? ' per hour' : '' ) : '' );
+				$lines[] = 'Option: ' . $label . ( (float) ( $o['price'] ?? 0 ) > 0 ? ' +' . $this->money->format( (float) $o['price'] ) . ( ! empty( $o['per_hour'] ) ? ' per hour' : '' ) : '' );
 			}
 		}
 		if ( '' !== (string) $cfg['review_url'] ) {
@@ -121,8 +156,8 @@ final class AiContext {
 	 * @param array<string, mixed>|null $b      A request (bkb_get()), or null.
 	 * @param array<string, mixed>|null $client A client row, or null.
 	 */
-	public static function situation( ?array $b, ?array $client ): string {
-		$lang = self::admin_lang();
+	public function situation( ?array $b, ?array $client ): string {
+		$lang = $this->admin_lang();
 		$out  = array( 'Today: ' . self::today() );
 		if ( $b ) {
 			$status = array(
@@ -130,14 +165,14 @@ final class AiContext {
 				'confirmed' => 'confirmed',
 				'declined'  => 'declined',
 			);
-			$out[]  = "Request:\n" . bkb_summary( $b, in_array( $lang, bkb_known_langs(), true ) ? $lang : 'en', true )
+			$out[]  = "Request:\n" . $this->summary->text( (array) $b, (string) ( in_array( $lang, FormTexts::languages(), true ) ? $lang : 'en' ), (bool) true )
 				. "\nStatus: " . ( $status[ (string) $b['status'] ] ?? (string) $b['status'] )
 				. ( '' !== (string) $b['msg'] ? "\nThe client's message:\n<<<\n" . $b['msg'] . "\n>>>" : '' );
 		}
 		if ( $client ) {
-			$out[] = self::client( $client );
+			$out[] = $this->client( $client );
 		}
-		$out[] = self::free_times( $b );
+		$out[] = $this->free_times( $b );
 		return implode( "\n\n", $out );
 	}
 
@@ -146,27 +181,27 @@ final class AiContext {
 	 *
 	 * @param array<string, mixed> $c A client row.
 	 */
-	public static function client( array $c ): string {
+	public function client( array $c ): string {
 		$lines = array(
 			'Client: ' . $c['name'],
-			'Stage: ' . $c['stage'] . ' (' . bkb_crm_stage_label( $c['stage'] ) . ')',
+			'Stage: ' . $c['stage'] . ' (' . $this->stages->of( (string) $c['stage'] ) . ')',
 		);
 		foreach ( array( 'email', 'phone', 'instagram', 'lang', 'source', 'lost_reason' ) as $k ) {
 			if ( '' !== (string) ( $c[ $k ] ?? '' ) ) {
 				$lines[] = ucfirst( str_replace( '_', ' ', $k ) ) . ': ' . $c[ $k ];
 			}
 		}
-		$lines[] = 'Client since: ' . bkb_crm_time( $c['created'] ) . ', last contact: ' . bkb_crm_time( $c['last_contact'] );
+		$lines[] = 'Client since: ' . Digest::time( $c['created'] ) . ', last contact: ' . Digest::time( $c['last_contact'] );
 		if ( '' !== trim( (string) $c['notes'] ) ) {
 			$lines[] = "Notes of the studio:\n" . $c['notes'];
 		}
-		$events = array_slice( (array) bkb_crm_events( (int) $c['id'] ), 0, self::EVENTS );
+		$events = array_slice( (array) $this->clients->events( (int) $c['id'] ), 0, self::EVENTS );
 		if ( $events ) {
 			$lines[] = 'History, newest first:';
 			foreach ( $events as $e ) {
-				$head = '- ' . bkb_crm_time( $e['created'] ) . ' ' . $e['type'];
+				$head = '- ' . Digest::time( $e['created'] ) . ' ' . $e['type'];
 				if ( 'task' === $e['type'] ) {
-					$head .= ( $e['done'] ? ' (done)' : ' (open' . ( $e['due'] ? ', due ' . bkb_crm_time( $e['due'], 'Y-m-d' ) : '' ) . ')' );
+					$head .= ( $e['done'] ? ' (done)' : ' (open' . ( $e['due'] ? ', due ' . Digest::time( $e['due'], 'Y-m-d' ) : '' ) . ')' );
 				}
 				if ( '' !== (string) $e['source'] ) {
 					$head .= ' via ' . $e['source'];
@@ -183,9 +218,9 @@ final class AiContext {
 	 *
 	 * @param array<string, mixed>|null $b A request, or null.
 	 */
-	public static function free_times( ?array $b ): string {
+	public function free_times( ?array $b ): string {
 		$tz    = wp_timezone();
-		$hours = $b && (float) $b['hours'] > 0 ? (float) $b['hours'] : (float) ( bkb_valid_duration( bkb_cfg( 'schedule' )['default_duration'] ) ?? bkb_durations()[0] );
+		$hours = $b && (float) $b['hours'] > 0 ? (float) $b['hours'] : (float) ( $this->slots->schedule()->valid_duration( $this->settings->get( 'schedule' )['default_duration'] ) ?? $this->slots->schedule()->durations()[0] );
 		$loc   = $b ? (string) $b['location'] : '';
 		$from  = new DateTimeImmutable( 'today', $tz );
 		if ( $b && (int) $b['start'] > $from->getTimestamp() ) {
@@ -197,7 +232,7 @@ final class AiContext {
 			$day = $from->modify( '+' . $i . ' days' );
 			$ym  = $day->format( 'Y-m' );
 			if ( ! isset( $months[ $ym ] ) ) {
-				$months[ $ym ] = (array) bkb_month_slots( $ym, $hours, $loc );
+				$months[ $ym ] = (array) $this->slots->month( (string) $ym, (float) $hours, (string) $loc );
 			}
 			$times   = (array) ( $months[ $ym ][ $day->format( 'Y-m-d' ) ] ?? array() );
 			$lines[] = $day->format( 'Y-m-d D' ) . ': ' . ( $times ? implode( ', ', $times ) : 'none' );
@@ -207,10 +242,10 @@ final class AiContext {
 	}
 
 	/** The studio's ready-made replies in the admin's language, as examples of the tone. */
-	public static function examples(): string {
-		$lang = self::admin_lang();
+	public function examples(): string {
+		$lang = $this->admin_lang();
 		$out  = array();
-		foreach ( array_slice( (array) bkb_replies(), 0, 4 ) as $r ) {
+		foreach ( array_slice( (array) $this->replies->all(), 0, 4 ) as $r ) {
 			$t = (string) ( $r['text'][ $lang ] ?? ( $r['text']['en'] ?? '' ) );
 			if ( '' !== trim( $t ) ) {
 				$out[] = '### ' . $r['title'] . "\n" . $t;

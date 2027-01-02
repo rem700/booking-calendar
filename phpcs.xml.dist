@@ -4,7 +4,8 @@
 
 	<file>bk-booking.php</file>
 	<file>uninstall.php</file>
-	<!-- includes/ holds the code from before 3.0. It moves to src/ step by step and meets the standard there. -->
+	<!-- includes/ holds the public bkb_* functions; the code behind them is in src/. -->
+	<file>includes</file>
 	<file>src</file>
 	<file>templates</file>
 	<file>tests/unit</file>
@@ -45,6 +46,11 @@
 		-->
 		<exclude-pattern>bk-booking\.php</exclude-pattern>
 		<exclude-pattern>uninstall\.php</exclude-pattern>
+		<exclude-pattern>includes/*</exclude-pattern>
+	</rule>
+	<!-- The names of the parameters of a public function are part of it too. -->
+	<rule ref="Universal.NamingConventions.NoReservedKeywordParameterNames">
+		<exclude-pattern>includes/*</exclude-pattern>
 	</rule>
 
 	<!-- A test's name says what it checks. -->

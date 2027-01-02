@@ -13,6 +13,10 @@ use DateTimeImmutable;
 use Shootbook\Admin\View;
 use Shootbook\Booking\BookingStatus;
 use Shootbook\Schedule\Slots;
+use Shootbook\WordPress\Booking\BookingIcs;
+use Shootbook\WordPress\Google\GoogleBusyTimes;
+use Shootbook\WordPress\IcsFeeds;
+use Shootbook\WordPress\OptionGoogleAccount;
 use Shootbook\WordPress\PostBookingRepository;
 
 /**
@@ -24,12 +28,23 @@ final class DayCheckScreen implements Screen {
 	public const SLUG = 'bkb-day';
 
 	/**
-	 * Sets up the screen.
+	 * Sets up the service.
 	 *
-	 * @param View  $view  Templates.
-	 * @param Slots $slots Free times with the site's settings.
+	 * @param View                $view Templates.
+	 * @param Slots               $slots Free times with the site's settings.
+	 * @param IcsFeeds            $feeds iCal feeds.
+	 * @param OptionGoogleAccount $account The connected account.
+	 * @param BookingIcs          $ics Requests in iCal format.
+	 * @param GoogleBusyTimes     $google_busy Busy time in Google Calendar.
 	 */
-	public function __construct( private readonly View $view, private readonly Slots $slots ) {
+	public function __construct(
+		private readonly View $view,
+		private readonly Slots $slots,
+		private readonly IcsFeeds $feeds,
+		private readonly OptionGoogleAccount $account,
+		private readonly BookingIcs $ics,
+		private readonly GoogleBusyTimes $google_busy
+	) {
 	}
 
 	/** Adds the menu item. */
@@ -91,9 +106,9 @@ final class DayCheckScreen implements Screen {
 					'name'    => self::address( $url ),
 					'skipped' => self::skipped( $url ),
 				),
-				array_values( bkb_ics_urls() )
+				array_values( $this->feeds->urls() )
 			),
-			'google'    => bkb_gcal_connected() && bkb_gcal_get( 'busy' ) ? (string) bkb_gcal_get( 'calendar_name' ) : '',
+			'google'    => $this->account->connected() && $this->account->get( 'busy' ) ? (string) $this->account->get( 'calendar_name' ) : '',
 		);
 	}
 
@@ -156,12 +171,12 @@ final class DayCheckScreen implements Screen {
 	 */
 	private function feeds( int $from, int $to ): array {
 		$rows = array();
-		foreach ( bkb_ics_urls() as $url ) {
+		foreach ( $this->feeds->urls() as $url ) {
 			if ( self::skipped( $url ) ) {
 				continue;
 			}
-			foreach ( bkb_ics_busy( bkb_ics_fetch( $url ), $from, $to ) as $b ) {
-				$own    = bkb_is_own_event( (string) ( $b['uid'] ?? '' ) );
+			foreach ( IcsFeeds::busy( (string) $this->feeds->fetch( (string) $url ), (int) $from, (int) $to ) as $b ) {
+				$own    = $this->ics->is_own( (string) ( $b['uid'] ?? '' ) );
 				$rows[] = array(
 					'start'  => (int) $b[0],
 					'end'    => (int) $b[1],
@@ -184,17 +199,17 @@ final class DayCheckScreen implements Screen {
 	 * @return list<array<string, mixed>>
 	 */
 	private function google( int $from, int $to ): array {
-		if ( ! bkb_gcal_connected() || ! bkb_gcal_get( 'busy' ) ) {
+		if ( ! $this->account->connected() || ! $this->account->get( 'busy' ) ) {
 			return array();
 		}
 		$rows = array();
-		foreach ( bkb_gcal_busy( $from, $to ) as $b ) {
+		foreach ( $this->google_busy->between( (int) $from, (int) $to ) as $b ) {
 			$rows[] = array(
 				'start'  => (int) $b[0],
 				'end'    => (int) $b[1],
 				'what'   => __( 'Event', 'shootbook' ),
 				/* translators: %s: calendar name. */
-				'source' => sprintf( __( 'Google Calendar “%s”', 'shootbook' ), (string) bkb_gcal_get( 'calendar_name' ) ),
+				'source' => sprintf( __( 'Google Calendar “%s”', 'shootbook' ), (string) $this->account->get( 'calendar_name' ) ),
 				'link'   => '',
 				'counts' => true,
 			);

@@ -10,12 +10,15 @@ declare(strict_types=1);
 namespace Shootbook;
 
 use LogicException;
-use Shootbook\Booking\BookingProvider;
 use Shootbook\Core\Container;
-use Shootbook\Core\LifecycleProvider;
 use Shootbook\Core\ServiceProvider;
-use Shootbook\Crm\CrmProvider;
 use Shootbook\WordPress\Admin\AdminProvider;
+use Shootbook\WordPress\Booking\BookingHooks;
+use Shootbook\WordPress\Crm\CrmHooks;
+use Shootbook\WordPress\Form\FormProvider;
+use Shootbook\WordPress\Google\GoogleHooks;
+use Shootbook\WordPress\Instagram\InstagramHooks;
+use Shootbook\WordPress\LifecycleProvider;
 use Shootbook\WordPress\Mcp\McpProvider;
 use Shootbook\WordPress\WordPressProvider;
 
@@ -24,7 +27,7 @@ use Shootbook\WordPress\WordPressProvider;
  */
 final class Plugin {
 
-	public const VERSION = '2.12.0';
+	public const VERSION = '2.13.0';
 
 	/**
 	 * The running plugin, for the old bkb_* functions that wrap its services.
@@ -110,8 +113,11 @@ final class Plugin {
 		$own = array(
 			new WordPressProvider(),
 			new LifecycleProvider(),
-			new BookingProvider(),
-			new CrmProvider(),
+			new BookingHooks(),
+			new CrmHooks(),
+			new InstagramHooks(),
+			new GoogleHooks(),
+			new FormProvider(),
 			new AdminProvider(),
 			new McpProvider(),
 		);

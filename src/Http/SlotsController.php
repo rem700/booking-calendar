@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Shootbook\Http;
 
+use Shootbook\Catalog\Catalog;
 use Shootbook\Core\Api\ApiRequest;
 use Shootbook\Core\Api\ApiResponse;
 use Shootbook\Core\Api\Routes;
@@ -22,9 +23,13 @@ final class SlotsController {
 	/**
 	 * Sets up the controller.
 	 *
-	 * @param Slots $slots Free times.
+	 * @param Slots   $slots   Free times.
+	 * @param Catalog $catalog Locations and packages.
 	 */
-	public function __construct( private readonly Slots $slots ) {
+	public function __construct(
+		private readonly Slots $slots,
+		private readonly Catalog $catalog
+	) {
 	}
 
 	/**
@@ -47,8 +52,8 @@ final class SlotsController {
 			return ApiResponse::error( 'bad', 'month', 400 );
 		}
 		$loc = (string) $r->param( 'loc' );
-		$loc = bkb_location( $loc ) ? $loc : '';
-		$pk  = bkb_package_at( (string) $r->param( 'pack' ), $loc );
+		$loc = $this->catalog->location( $loc ) ? $loc : '';
+		$pk  = $this->catalog->package_at( (string) $r->param( 'pack' ), $loc );
 		$h   = $pk ? (float) $pk['hours'] : $this->slots->schedule()->valid_duration( $r->param( 'h' ) );
 		$h   = null === $h ? $this->slots->schedule()->durations()[0] : $h;
 		return ApiResponse::json( array( 'slots' => (object) $this->slots->month( $ym, $h, $loc ) ), 200, array( 'Cache-Control' => 'no-store' ) );

@@ -10,6 +10,11 @@ declare(strict_types=1);
 namespace Shootbook\WordPress\Admin;
 
 use Shootbook\Admin\View;
+use Shootbook\WordPress\Booking\BookingFeed;
+use Shootbook\WordPress\Google\GoogleClient;
+use Shootbook\WordPress\Google\GoogleQueue;
+use Shootbook\WordPress\Google\GoogleSignIn;
+use Shootbook\WordPress\OptionGoogleAccount;
 
 /**
  * Connecting Google Calendar, its options, sending again, and the calendar address for other apps.
@@ -19,12 +24,23 @@ final class GoogleCalendarScreen implements Screen {
 	public const SLUG = 'bkb-gcal';
 
 	/**
-	 * Sets up the screen.
+	 * Sets up the service.
 	 *
-	 * @param View        $view  Templates.
-	 * @param FormActions $forms Form handlers.
+	 * @param View                $view Templates.
+	 * @param FormActions         $forms Form handlers.
+	 * @param OptionGoogleAccount $account The connected account.
+	 * @param GoogleClient        $google The Calendar API.
+	 * @param GoogleSignIn        $sign_in Connecting the account.
+	 * @param GoogleQueue         $queue Bookings waiting to be sent.
 	 */
-	public function __construct( private readonly View $view, private readonly FormActions $forms ) {
+	public function __construct(
+		private readonly View $view,
+		private readonly FormActions $forms,
+		private readonly OptionGoogleAccount $account,
+		private readonly GoogleClient $google,
+		private readonly GoogleSignIn $sign_in,
+		private readonly GoogleQueue $queue
+	) {
 	}
 
 	/** Adds the menu item, the forms and the notice about a lost connection. */
@@ -72,7 +88,7 @@ final class GoogleCalendarScreen implements Screen {
 	 * @return array<string, mixed>
 	 */
 	private function data(): array {
-		$o   = bkb_gcal_get();
+		$o   = $this->account->get();
 		$msg = sanitize_key( wp_unslash( $_GET['bkb_gcal'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification -- only picks a notice.
 		$err = get_transient( 'bkb_gcal_err' );
 		delete_transient( 'bkb_gcal_err' );
@@ -91,10 +107,10 @@ final class GoogleCalendarScreen implements Screen {
 		$v = array(
 			'notice'     => $notice,
 			'error'      => $err ? (string) $err : '',
-			'connected'  => bkb_gcal_connected(),
+			'connected'  => $this->account->connected(),
 			'post_url'   => admin_url( 'admin-post.php' ),
 			'last_error' => (string) $o['last_error'],
-			'feed_url'   => bkb_feed_url(),
+			'feed_url'   => BookingFeed::url(),
 			'renew_url'  => self::action_url( 'bkb_feed_renew' ),
 		);
 		if ( ! $v['connected'] ) {
@@ -102,15 +118,15 @@ final class GoogleCalendarScreen implements Screen {
 				'have_keys'    => '' !== $o['client_id'] && '' !== $o['client_secret'],
 				'client_id'    => (string) $o['client_id'],
 				'has_secret'   => '' !== (string) $o['client_secret'],
-				'redirect_uri' => bkb_gcal_redirect_uri(),
+				'redirect_uri' => GoogleSignIn::redirect_uri(),
 			);
 		}
-		$list = bkb_gcal_calendars();
+		$list = $this->google->calendars();
 		return $v + array(
 			'account'         => $o['account'] ? (string) $o['account'] : 'Google',
 			'calendar_name'   => $o['calendar_name'] ? (string) $o['calendar_name'] : (string) $o['calendar'],
 			'last_push'       => $o['last_push'] ? (string) wp_date( 'j.m.Y H:i', (int) $o['last_push'] ) : '',
-			'dirty'           => count( bkb_gcal_dirty_ids( 1000 ) ),
+			'dirty'           => count( GoogleQueue::waiting( 1000 ) ),
 			'calendars'       => is_wp_error( $list ) ? null : $list,
 			'calendars_error' => is_wp_error( $list ) ? $list->get_error_message() : '',
 			'calendar'        => (string) $o['calendar'],
@@ -127,74 +143,74 @@ final class GoogleCalendarScreen implements Screen {
 		$id     = trim( sanitize_text_field( wp_unslash( $_POST['client_id'] ?? '' ) ) );
 		$secret = trim( sanitize_text_field( wp_unslash( $_POST['client_secret'] ?? '' ) ) );
 		// phpcs:enable
-		$old = bkb_gcal_get();
-		bkb_gcal_set(
+		$old = $this->account->get();
+		$this->account->set(
 			array(
 				'client_id'     => $id,
 				'client_secret' => '' !== $secret ? $secret : ( $id === $old['client_id'] ? $old['client_secret'] : '' ),
 				'last_error'    => '',
 			)
 		);
-		if ( '' === $id || '' === bkb_gcal_get( 'client_secret' ) ) {
-			bkb_gcal_back( 'err', __( 'Fill in both fields.', 'shootbook' ) );
+		if ( '' === $id || '' === $this->account->get( 'client_secret' ) ) {
+			GoogleSignIn::back( 'err', (string) __( 'Fill in both fields.', 'shootbook' ) );
 		}
-		wp_redirect( bkb_gcal_auth_url() ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- Google's sign-in page.
+		wp_redirect( $this->sign_in->url() ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- Google's sign-in page.
 		exit;
 	}
 
 	/** Saves the calendar, the requests option and the busy time option. */
 	public function save_options(): void {
 		// phpcs:disable WordPress.Security.NonceVerification -- checked in FormActions.
-		$o       = bkb_gcal_get();
+		$o       = $this->account->get();
 		$cal     = sanitize_text_field( wp_unslash( $_POST['calendar'] ?? '' ) );
 		$pending = ! empty( $_POST['pending'] );
-		bkb_gcal_set(
+		$this->account->set(
 			array(
 				'pending' => $pending,
 				'busy'    => ! empty( $_POST['busy'] ),
 			)
 		);
 		// phpcs:enable
-		bkb_gcal_busy_flush();
+		$this->account->forget_busy();
 		if ( '' !== $cal && $cal !== $o['calendar'] ) {
 			$name = $cal;
-			$list = bkb_gcal_calendars();
+			$list = $this->google->calendars();
 			foreach ( is_wp_error( $list ) ? array() : $list as $c ) {
 				if ( $c['id'] === $cal ) {
 					$name = $c['summary'];
 				}
 			}
-			bkb_gcal_use_calendar( $cal, $name );
+			$this->sign_in->use_calendar( (string) $cal, (string) $name );
 		} elseif ( (bool) $o['pending'] !== $pending ) {
-			bkb_gcal_mark_all();
-			bkb_gcal_push_dirty( 30 );
+			GoogleQueue::mark_all();
+			$this->queue->send_waiting( 30 );
 		}
-		bkb_gcal_back( 'saved' );
+		GoogleSignIn::back( 'saved' );
 	}
 
 	/** Sends all current bookings again. */
 	public function resend(): never {
-		bkb_gcal_mark_all();
-		$n = bkb_gcal_push_dirty( 100 );
+		GoogleQueue::mark_all();
+		$n = $this->queue->send_waiting( 100 );
 		FormActions::back( 'edit.php?post_type=bk_booking&page=' . self::SLUG . '&bkb_gcal=sent&n=' . $n );
 	}
 
 	/** Disconnects Google. */
 	public function disconnect(): void {
-		bkb_gcal_disconnect();
-		bkb_gcal_back( 'off' );
+		$this->sign_in->disconnect();
+		GoogleSignIn::back( 'off' );
 	}
 
 	/** Makes a new address of the calendar feed. */
 	public function renew_feed(): void {
-		bkb_feed_key( true );
-		bkb_gcal_back( 'feed' );
+		BookingFeed::key( (bool) true );
+		GoogleSignIn::back( 'feed' );
 	}
 
 	/** Google stopped giving access: say so on the plugin screens, or bookings would quietly stop going there. */
 	public function lost_notice(): void {
 		$screen = get_current_screen();
-		$o      = bkb_gcal_get();
+		$o      = $this->account->get();
 		if ( ! $screen || 'bk_booking' !== $screen->post_type || 'bk_booking_page_' . self::SLUG === $screen->id || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
@@ -202,5 +218,24 @@ final class GoogleCalendarScreen implements Screen {
 			return;
 		}
 		echo '<div class="notice notice-error"><p>' . esc_html__( 'Google Calendar is not connected any more, bookings do not go there.', 'shootbook' ) . ' <a href="' . esc_url( admin_url( 'edit.php?post_type=bk_booking&page=' . self::SLUG ) ) . '">' . esc_html__( 'Sign in again', 'shootbook' ) . '</a></p></div>';
+	}
+
+	/**
+	 * The Google line in a request.
+	 *
+	 * @param int $id Booking ID.
+	 */
+	public function request_line( int $id ): string {
+		if ( ! $this->account->connected() ) {
+			return '';
+		}
+		$err = (string) get_post_meta( $id, '_bkb_gcal_error', true );
+		if ( get_post_meta( $id, '_bkb_gcal_dirty', true ) ) {
+			return '<span style="color:#b32d2e">' . esc_html( __( 'Not sent to Google yet, the site tries again every hour.', 'shootbook' ) . ( $err ? ' ' . $err : '' ) ) . '</span>';
+		}
+		if ( get_post_meta( $id, '_bkb_gcal_id', true ) ) {
+			return esc_html__( 'In Google Calendar.', 'shootbook' );
+		}
+		return esc_html__( 'Not in Google Calendar.', 'shootbook' );
 	}
 }

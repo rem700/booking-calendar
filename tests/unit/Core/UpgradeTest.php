@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace Shootbook\Tests\Core;
 
 use PHPUnit\Framework\TestCase;
-use Shootbook\Core\Upgrade;
+use Shootbook\WordPress\Upgrade;
 
 /**
  * Settings from before 2.4.0 keep working as they did.

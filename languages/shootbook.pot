@@ -3342,3 +3342,35 @@ msgstr ""
 #: assets/admin.js:1
 msgid "E-mail address"
 msgstr ""
+
+#: js/editor/form-block.ts
+msgid "Booking form"
+msgstr ""
+
+#: js/editor/form-block.ts
+msgid "The form is shown on the page. Its look and fields are set in Requests → Settings."
+msgstr ""
+
+#: js/editor/form-block.ts
+msgid "As on the page"
+msgstr ""
+
+#: assets/form-block/block.json
+msgctxt "block title"
+msgid "Booking form"
+msgstr ""
+
+#: assets/form-block/block.json
+msgctxt "block description"
+msgid "The booking form of Shootbook: free times, prices and the request."
+msgstr ""
+
+#: assets/form-block/block.json
+msgctxt "block keyword"
+msgid "booking"
+msgstr ""
+
+#: assets/form-block/block.json
+msgctxt "block keyword"
+msgid "calendar"
+msgstr ""

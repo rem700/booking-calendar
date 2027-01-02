@@ -10,8 +10,8 @@ declare(strict_types=1);
 namespace Shootbook\Core;
 
 /**
- * The settings (the bkb_config option merged over the defaults). Read on each call,
- * so a change saved during the same page load is seen at once.
+ * The settings (the bkb_config option merged over the defaults), read once per page
+ * load; after a change in the same load call reset().
  */
 interface Settings {
 
@@ -36,4 +36,9 @@ interface Settings {
 	 * @return array<string, mixed>|null
 	 */
 	public function location( string $id ): ?array;
+
+	/**
+	 * Reads the settings again after they were changed in this request.
+	 */
+	public function reset(): void;
 }

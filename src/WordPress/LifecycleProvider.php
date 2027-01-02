@@ -7,10 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Shootbook\Core;
+namespace Shootbook\WordPress;
 
+use Shootbook\Core\Container;
+use Shootbook\Core\ServiceProvider;
+use Shootbook\Core\Settings;
 use Shootbook\Core\Tasks\RecurringTasks;
-use Shootbook\Core\Tasks\TaskScheduler;
 use Shootbook\Plugin;
 
 /**
@@ -25,8 +27,7 @@ final class LifecycleProvider implements ServiceProvider {
 	 */
 	public function register( Container $container ): void {
 		$container->set( AdminLanguage::class, static fn ( Container $c ) => new AdminLanguage( $c->get( Plugin::class )->dir() . 'languages/' ) );
-		$container->set( Upgrade::class, static fn () => new Upgrade( Plugin::VERSION ) );
-		$container->set( RecurringTasks::class, static fn ( Container $c ) => new RecurringTasks( $c->get( TaskScheduler::class ), $c->get( Clock::class ) ) );
+		$container->set( Upgrade::class, static fn ( Container $c ) => new Upgrade( Plugin::VERSION, $c->get( Settings::class ) ) );
 	}
 
 	/**
@@ -46,12 +47,13 @@ final class LifecycleProvider implements ServiceProvider {
 			0
 		);
 		add_action( 'init', static fn () => $container->get( Upgrade::class )->run(), 0 );
-		add_action( 'init', static fn () => $container->get( AdminLanguage::class )->apply( (string) bkb_cfg( 'admin_lang' ) ), 1 );
+		add_action( 'admin_init', static fn () => $container->get( Upgrade::class )->first_settings() );
+		add_action( 'init', static fn () => $container->get( AdminLanguage::class )->apply( (string) $container->get( Settings::class )->get( 'admin_lang' ) ), 1 );
 
 		register_activation_hook(
 			$file,
 			static function (): void {
-				bkb_crm_install();
+				TableClientRepository::install();
 			}
 		);
 		// Stop the scheduled tasks; they are set up again on the next page load after activation.

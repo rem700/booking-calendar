@@ -10,16 +10,11 @@ declare(strict_types=1);
 namespace Shootbook\WordPress;
 
 use Shootbook\Ai\AiSettings;
-use Shootbook\Ai\Assistant;
-use Shootbook\Ai\Claude;
 use Shootbook\Booking\BookingRepository;
+use Shootbook\Catalog\Catalog;
+use Shootbook\Core\Mail\Outbox;
 use Shootbook\Calendar\Google\EventLinks;
-use Shootbook\Calendar\Google\EventSource;
-use Shootbook\Calendar\Google\GoogleAccount;
-use Shootbook\Calendar\Google\GoogleApi;
-use Shootbook\Calendar\Google\GoogleSync;
 use Shootbook\Booking\Lock;
-use Shootbook\Booking\Notifier;
 use Shootbook\Core\Clock;
 use Shootbook\Core\Container;
 use Shootbook\Core\EmailCheck;
@@ -50,29 +45,19 @@ final class WordPressProvider implements ServiceProvider {
 		$c->set( Settings::class, static fn () => new OptionSettings() );
 		$c->set( Hooks::class, static fn () => new WordPressHooks() );
 		$c->set( Clock::class, static fn () => new WordPressClock() );
-		$c->set( BusyTimes::class, static fn () => new SiteBusyTimes() );
-		$c->set( BookingRepository::class, static fn () => new PostBookingRepository() );
+		$c->set( BusyTimes::class, static fn ( Container $c ) => $c->get( SiteBusyTimes::class ) );
+		$c->set( BookingRepository::class, static fn ( Container $c ) => new PostBookingRepository( $c->get( Catalog::class ), $c->get( SiteProfile::class ) ) );
 		$c->set( Lock::class, static fn () => new DatabaseLock() );
-		$c->set( Notifier::class, static fn () => new MailNotifier() );
 		$c->set( Mailer::class, static fn () => new WordPressMailer() );
 		$c->set( HttpClient::class, static fn () => new WordPressHttpClient() );
 		$c->set( TaskScheduler::class, static fn () => new WordPressTaskScheduler() );
 		$c->set( Routes::class, static fn () => new WordPressRoutes() );
-		$c->set( MoneyFormat::class, static fn () => new SiteMoneyFormat() );
+		$c->set( MoneyFormat::class, static fn ( Container $c ) => $c->get( SiteMoneyFormat::class ) );
 		$c->set( EmailCheck::class, static fn () => new WordPressEmailCheck() );
 		$c->set( ClientRepository::class, static fn () => new TableClientRepository() );
-		$c->set( CrmTexts::class, static fn () => new WordPressCrmTexts() );
-		$c->set( GoogleApi::class, static fn () => new WordPressGoogleApi() );
-		$c->set( GoogleAccount::class, static fn () => new OptionGoogleAccount() );
+		$c->set( CrmTexts::class, static fn ( Container $c ) => $c->get( WordPressCrmTexts::class ) );
 		$c->set( EventLinks::class, static fn () => new MetaEventLinks() );
-		$c->set( EventSource::class, static fn () => new SiteEventSource() );
-		$c->set( AiSettings::class, static fn () => new OptionAiSettings() );
-		$c->set( Claude::class, static fn ( Container $c ) => new Claude( $c->get( HttpClient::class ) ) );
-		$c->set( Assistant::class, static fn ( Container $c ) => new Assistant( $c->get( Claude::class ), $c->get( AiSettings::class ) ) );
-		$c->set(
-			GoogleSync::class,
-			static fn ( Container $c ) => new GoogleSync( $c->get( GoogleApi::class ), $c->get( GoogleAccount::class ), $c->get( EventLinks::class ), $c->get( EventSource::class ) )
-		);
+		$c->set( AiSettings::class, static fn ( Container $c ) => new OptionAiSettings( $c->get( Settings::class ), $c->get( Outbox::class ), $c->get( SiteProfile::class ) ) );
 	}
 
 	/**
