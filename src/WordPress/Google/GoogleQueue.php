@@ -65,7 +65,7 @@ final class GoogleQueue {
 			array(
 				'post_type'      => 'bk_booking',
 				'post_status'    => 'any',
-				'posts_per_page' => 1000,
+				'posts_per_page' => 1000, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- IDs only, bookings that Google should have.
 				'fields'         => 'ids',
 				'lang'           => '',
 				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query

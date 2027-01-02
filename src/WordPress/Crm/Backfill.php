@@ -38,7 +38,7 @@ final class Backfill {
 			array(
 				'post_type'      => 'bk_booking',
 				'post_status'    => 'any',
-				'posts_per_page' => 1000,
+				'posts_per_page' => 1000, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- IDs only, once per site.
 				'orderby'        => 'date',
 				'order'          => 'ASC',
 				'fields'         => 'ids',

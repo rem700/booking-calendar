@@ -64,7 +64,7 @@ final class BookingFeed {
 			array(
 				'post_type'      => 'bk_booking',
 				'post_status'    => 'publish',
-				'posts_per_page' => 1000,
+				'posts_per_page' => 1000, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- the whole calendar of the studio.
 				'fields'         => 'ids',
 				'lang'           => '',
 				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query

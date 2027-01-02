@@ -40,7 +40,7 @@ function bkb_gcal_page() {
  * @param mixed $o O.
  * @return void
  */
-function bkb_gcal_setup_box( $o = null ) {
+function bkb_gcal_setup_box( $o = null ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- part of the public function.
 	bkb_service_of( Shootbook\WordPress\Admin\GoogleCalendarScreen::class )->part( 'setup' );
 }
 
@@ -50,7 +50,7 @@ function bkb_gcal_setup_box( $o = null ) {
  * @param mixed $o O.
  * @return void
  */
-function bkb_gcal_connected_box( $o = null ) {
+function bkb_gcal_connected_box( $o = null ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- part of the public function.
 	bkb_service_of( Shootbook\WordPress\Admin\GoogleCalendarScreen::class )->part( 'connected' );
 }
 

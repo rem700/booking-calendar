@@ -49,7 +49,7 @@ final class ArchitectureTest extends TestCase {
 
 	#[DataProvider( 'files' )]
 	public function test_keeps_its_borders( string $name ): void {
-		$code  = (string) file_get_contents( dirname( __DIR__, 2 ) . '/src/' . $name );
+		$code  = (string) file_get_contents( dirname( __DIR__, 2 ) . '/src/' . $name ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file of the plugin.
 		$calls = self::calls( $code );
 		if ( ! str_starts_with( $name, 'WordPress/' ) && 'Plugin.php' !== $name ) {
 			$this->assertSame( array(), self::platform_names( $code ), 'Names of src/WordPress outside it.' );

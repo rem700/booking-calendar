@@ -101,12 +101,12 @@ final class Digest {
 						'column' => 'post_date_gmt',
 					),
 				),
-				'meta_query' => array(
+				'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 					array(
 						'key'   => '_bkb_status',
 						'value' => 'pending',
 					),
-				), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				),
 			)
 		);
 		$soon      = $q(
