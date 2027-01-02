@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Shootbook\Tests\Unit;
+namespace Shootbook\Tests;
 
 use PhpToken;
 use PHPUnit\Framework\Attributes\DataProvider;
