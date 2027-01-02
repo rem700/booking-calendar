@@ -17,7 +17,9 @@ export class Calendar {
 		private readonly C: BookingConfig,
 		private readonly st: BookingState,
 		private readonly cal: HTMLElement,
-		private readonly timesEl: HTMLElement
+		private readonly timesEl: HTMLElement,
+		/** Called when the time kept by load() is free and chosen again. */
+		private readonly onKept: () => void = () => {}
 	) {}
 
 	private sk(): string {
@@ -28,7 +30,16 @@ export class Calendar {
 		return this.view.y + '-' + pad( this.view.m + 1 ) + '|' + this.sk();
 	}
 
-	load(): void {
+	/** The time to choose again when it is among the new free times. */
+	keep = '';
+
+	/**
+	 * Shows the month, asking for its free times when they are not known yet.
+	 *
+	 * @param keep The chosen time to keep if it is free for the new choice as well.
+	 */
+	load( keep = '' ): void {
+		this.keep = keep;
 		const T = this.C.t;
 		const st = this.st;
 		const k = this.key();
@@ -91,7 +102,17 @@ export class Calendar {
 		this.load();
 	}
 
+	private restore(): void {
+		const free = this.slots[ this.st.date + '|' + this.sk() ] || [];
+		if ( this.keep && free.indexOf( this.keep ) >= 0 ) {
+			this.st.time = this.keep;
+			this.keep = '';
+			this.onKept();
+		}
+	}
+
 	render(): void {
+		this.restore();
 		const T = this.C.t;
 		const { y, m } = this.view;
 		const first = new Date( y, m, 1 );

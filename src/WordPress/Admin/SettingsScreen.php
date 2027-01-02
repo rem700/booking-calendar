@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Shootbook\WordPress\Admin;
 
 use Shootbook\Admin\View;
+use Shootbook\Form\Look;
+use Shootbook\Form\Recipes;
 use Shootbook\WordPress\Scripts;
 
 /**
@@ -53,6 +55,13 @@ final class SettingsScreen implements Screen {
 		}
 		wp_enqueue_style( 'bkb-admin', BKB_URL . 'assets/admin.css', array(), BKB_VER );
 		Scripts::enqueue( 'bkb-admin', 'admin' );
+		wp_enqueue_media(); // Pictures of services and locations.
+		$editor = wp_enqueue_code_editor(
+			array(
+				'type'       => 'text/css',
+				'codemirror' => array( 'lint' => false ), // Its checker is older than :is() and @container and calls them errors.
+			)
+		); // False when the user has the highlighting off.
 		wp_set_script_translations( 'bkb-admin', 'shootbook', BKB_DIR . 'languages' );
 		$texts = array();
 		foreach ( bkb_known_langs() as $l ) {
@@ -72,6 +81,10 @@ final class SettingsScreen implements Screen {
 					'texts'     => $texts,
 					'icsStatus' => $status,
 					'replies'   => bkb_default_replies(),
+					'palettes'  => Look::PALETTES,
+					'recipes'   => array_values( Recipes::all() ),
+					'editor'    => $editor ? $editor : null,
+					'guideUrl'  => GuideScreen::url(),
 					'preview'   => array(
 						'url'   => bkb_preview_url(),
 						'nonce' => wp_create_nonce( 'bkb_preview' ),

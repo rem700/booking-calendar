@@ -272,11 +272,11 @@ test('one step at a time: the visitor goes step by step and sends from the last 
   assert.equal(saved.name, 'Step By Step');
 });
 
-test('the layout is chosen on the Appearance tab, also for the main form', async () => {
+test('the layout is chosen on the Form structure tab, also for the main form', async () => {
   const page = await browser.newPage();
   await login(page);
   await page.goto(WP_URL + '/wp-admin/edit.php?post_type=bk_booking&page=bkb-settings');
-  await page.click('[data-tab="style"]');
+  await page.click('[data-tab="structure"]');
   await page.check('[data-p="layout"][value="steps"]');
   await Promise.all([page.waitForNavigation(), page.click('#bkb-settings-form button[type="submit"]')]);
   assert.equal(JSON.parse(wpEval(`echo wp_json_encode(bkb_form('')['layout']);`)), 'steps');

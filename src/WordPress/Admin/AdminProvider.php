@@ -36,6 +36,7 @@ final class AdminProvider implements ServiceProvider {
 		BookingsScreen::class,
 		RepliesBox::class,
 		SettingsScreen::class,
+		GuideScreen::class,
 		InstagramScreen::class,
 		GoogleCalendarScreen::class,
 		DayCheckScreen::class,
@@ -63,6 +64,7 @@ final class AdminProvider implements ServiceProvider {
 		);
 		$c->set( RepliesBox::class, static fn ( Container $c ) => new RepliesBox( $c->get( View::class ), $c->get( FormActions::class ), $c->get( Mailer::class ) ) );
 		$c->set( SettingsScreen::class, static fn ( Container $c ) => new SettingsScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
+		$c->set( GuideScreen::class, static fn ( Container $c ) => new GuideScreen( $c->get( View::class ) ) );
 		$c->set( InstagramScreen::class, static fn ( Container $c ) => new InstagramScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( GoogleCalendarScreen::class, static fn ( Container $c ) => new GoogleCalendarScreen( $c->get( View::class ), $c->get( FormActions::class ) ) );
 		$c->set( DayCheckScreen::class, static fn ( Container $c ) => new DayCheckScreen( $c->get( View::class ), $c->get( Slots::class ) ) );

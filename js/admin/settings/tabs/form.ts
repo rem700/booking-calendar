@@ -1,11 +1,11 @@
-/* The form fields, the texts of the form and e-mails, and the look of the form. */
+/* The list of forms, the form fields, and the texts of the form and e-mails. */
 import { __ } from '@wordpress/i18n';
 import { esc } from '../../../shared/html';
-import { Editor, addBtn, listTools, row } from '../editor';
+import { Editor, addBtn, listTools, orderTools, row } from '../editor';
 import type { CustomField, Item, SlangChoice } from '../types';
 
 /** Which form the tab changes, when there is more than one. */
-function formPicker( e: Editor ): string {
+export function formPicker( e: Editor ): string {
 	const list = e.S.forms || [];
 	if ( ! list.length ) {
 		return '';
@@ -39,99 +39,196 @@ function fieldTypes(): Array< [ string, string ] > {
 		[ 'text', __( 'Line', 'shootbook' ) ],
 		[ 'textarea', __( 'Text of several lines', 'shootbook' ) ],
 		[ 'choice', __( 'List to choose from', 'shootbook' ) ],
+		[ 'radio', __( 'One of several', 'shootbook' ) ],
+		[ 'multi', __( 'Several ticks', 'shootbook' ) ],
 		[ 'check', __( 'Tick box', 'shootbook' ) ],
 		[ 'number', __( 'Number', 'shootbook' ) ],
+		[ 'tel', __( 'Phone number', 'shootbook' ) ],
+		[ 'url', __( 'Link', 'shootbook' ) ],
+		[ 'date', __( 'Date', 'shootbook' ) ],
+		[ 'time', __( 'Time', 'shootbook' ) ],
+		[ 'note', __( 'Text between the fields', 'shootbook' ) ],
 	];
 }
 
-/** The own fields of the shown form: kind, code, label, hint, required, and the choices of a list. */
-function customFields( e: Editor, b: string ): string {
-	const path = b + 'fields.custom';
-	const list = ( e.get( path ) as CustomField[] ) || [];
+/** Label, placeholder, help and width: what every field has. */
+function commonParts(
+	e: Editor,
+	p: string,
+	o: { half: boolean; placeholder?: string; usual?: string }
+): string {
 	return (
-		list
-			.map( ( f, i ) => {
-				const p = path + '.' + i;
-				const choices = f.choices || [];
-				return (
-					'<div class="bkb-choice bkb-own">' +
-					'<label class="bkb-id"><span>' +
-					__( 'Kind', 'shootbook' ) +
-					'</span><select data-p="' +
-					p +
-					'.type" data-rerender="1">' +
-					fieldTypes()
-						.map(
-							( t ) =>
-								'<option value="' +
-								t[ 0 ] +
-								'"' +
-								( t[ 0 ] === ( f.type || 'text' )
-									? ' selected'
-									: '' ) +
-								'>' +
-								esc( t[ 1 ] ) +
-								'</option>'
-						)
-						.join( '' ) +
-					'</select></label>' +
-					'<label class="bkb-id"><span>' +
-					__( 'Code', 'shootbook' ) +
-					'</span><input type="text" data-p="' +
-					p +
-					'.id" data-t="formid" value="' +
-					esc( f.id ) +
-					'" placeholder="' +
-					esc( __( 'Latin letters, no spaces', 'shootbook' ) ) +
-					'"></label>' +
-					'<div class="bkb-sub">' +
-					__( 'Label', 'shootbook' ) +
-					'</div>' +
-					e.labels( p + '.label' ) +
-					( f.type === 'check'
-						? ''
-						: '<div class="bkb-sub">' +
-							( f.type === 'choice'
-								? __( 'Text before a choice', 'shootbook' )
-								: __( 'Placeholder', 'shootbook' ) ) +
-							'</div>' +
-							e.labels( p + '.placeholder' ) ) +
-					'<p>' +
-					e.check( p + '.required', __( 'Required', 'shootbook' ) ) +
-					'</p>' +
-					( f.type === 'choice'
-						? '<div class="bkb-sub">' +
-							__( 'Choices', 'shootbook' ) +
-							'</div>' +
-							choices
-								.map(
-									( c, j ) =>
-										'<div class="bkb-choice">' +
-										e.idInput(
-											p + '.choices.' + j + '.id'
-										) +
-										e.labels(
-											p + '.choices.' + j + '.label',
-											c.id
-										) +
-										listTools(
-											p + '.choices',
-											j,
-											choices.length
-										) +
-										'</div>'
-								)
-								.join( '' ) +
-							addBtn(
-								p + '.choices',
-								__( 'Add choice', 'shootbook' )
-							)
-						: '' ) +
-					listTools( path, i, list.length ) +
-					'</div>'
-				);
-			} )
-			.join( '' ) + addBtn( path, __( 'Add field', 'shootbook' ) )
+		'<div class="bkb-sub">' +
+		__( 'Label', 'shootbook' ) +
+		'</div>' +
+		e.labels( p + '.label', o.usual ) +
+		( o.placeholder
+			? '<div class="bkb-sub">' +
+				o.placeholder +
+				'</div>' +
+				e.labels( p + '.placeholder' )
+			: '' ) +
+		'<div class="bkb-sub">' +
+		__( 'Help below the field', 'shootbook' ) +
+		'</div>' +
+		e.areas( p + '.help' ) +
+		'<div class="bkb-sub">' +
+		__( 'Width', 'shootbook' ) +
+		'</div>' +
+		widths( e, p, o.half )
+	);
+}
+
+function widths( e: Editor, p: string, half: boolean ): string {
+	const v = String( e.get( p + '.width' ) || ( half ? 'half' : 'full' ) );
+	return (
+		[
+			[ 'full', __( 'Full', 'shootbook' ) ],
+			[ 'half', __( 'Half, next to another field', 'shootbook' ) ],
+		] as Array< [ string, string ] >
+	 )
+		.map(
+			( [ k, label ] ) =>
+				'<label class="bkb-inline"><input type="radio" name="bkb-' +
+				p +
+				'.width" data-p="' +
+				p +
+				'.width" value="' +
+				k +
+				'"' +
+				( k === v ? ' checked' : '' ) +
+				'> ' +
+				esc( label ) +
+				'</label>'
+		)
+		.join( '' );
+}
+
+/** "Only for these services / locations" of an own field. */
+function conditions( e: Editor, p: string ): string {
+	return (
+		[
+			[ 'services', __( 'Only for the services', 'shootbook' ) ],
+			[ 'locations', __( 'Only for the locations', 'shootbook' ) ],
+		] as Array< [ string, string ] >
+	 )
+		.map( ( [ k, title ] ) => {
+			const items = ( e.S[ k ] as Item[] ) || [];
+			if ( items.length < 2 ) {
+				return '';
+			}
+			const only = ( e.get( p + '.' + k ) as string[] ) || [];
+			return (
+				'<div class="bkb-sub">' +
+				title +
+				'</div>' +
+				items
+					.map(
+						( x ) =>
+							'<label class="bkb-inline"><input type="checkbox" data-only="' +
+							p +
+							'.' +
+							k +
+							'" value="' +
+							esc( x.id ) +
+							'"' +
+							( only.indexOf( x.id ) >= 0 ? ' checked' : '' ) +
+							'> ' +
+							esc( e.title( x ) ) +
+							'</label>'
+					)
+					.join( '' ) +
+				'<p class="description">' +
+				__(
+					'Nothing ticked: the field is always shown.',
+					'shootbook'
+				) +
+				'</p>'
+			);
+		} )
+		.join( '' );
+}
+
+/** The settings of an own field: kind, code, label, help, conditions, and the choices of a list. */
+function ownField( e: Editor, path: string, i: number ): string {
+	const p = path + '.' + i;
+	const f = ( e.get( path ) as CustomField[] )[ i ];
+	const choices = f.choices || [];
+	const type = f.type || 'text';
+	const note = type === 'note';
+	let placeholder = '';
+	if ( type === 'choice' ) {
+		placeholder = __( 'Text before a choice', 'shootbook' );
+	} else if (
+		[ 'text', 'textarea', 'number', 'tel', 'url' ].indexOf( type ) >= 0
+	) {
+		placeholder = __( 'Placeholder', 'shootbook' );
+	}
+	return (
+		'<label class="bkb-id"><span>' +
+		__( 'Kind', 'shootbook' ) +
+		'</span><select data-p="' +
+		p +
+		'.type" data-rerender="1">' +
+		fieldTypes()
+			.map(
+				( t ) =>
+					'<option value="' +
+					t[ 0 ] +
+					'"' +
+					( t[ 0 ] === type ? ' selected' : '' ) +
+					'>' +
+					esc( t[ 1 ] ) +
+					'</option>'
+			)
+			.join( '' ) +
+		'</select></label> ' +
+		'<label class="bkb-id"><span>' +
+		__( 'Code', 'shootbook' ) +
+		'</span><input type="text" data-p="' +
+		p +
+		'.id" data-t="formid" value="' +
+		esc( f.id ) +
+		'" placeholder="' +
+		esc( __( 'Latin letters, no spaces', 'shootbook' ) ) +
+		'"></label>' +
+		( note
+			? '<div class="bkb-sub">' +
+				__( 'Heading', 'shootbook' ) +
+				'</div>' +
+				e.labels( p + '.label' ) +
+				'<div class="bkb-sub">' +
+				__( 'Text', 'shootbook' ) +
+				'</div>' +
+				e.areas( p + '.help' )
+			: commonParts( e, p, { half: false, placeholder } ) +
+				'<p>' +
+				e.check( p + '.required', __( 'Required', 'shootbook' ) ) +
+				'</p>' ) +
+		( [ 'choice', 'radio', 'multi' ].indexOf( type ) >= 0
+			? '<div class="bkb-sub">' +
+				__( 'Choices', 'shootbook' ) +
+				'</div>' +
+				choices
+					.map(
+						( c, j ) =>
+							'<div class="bkb-choice">' +
+							e.idInput( p + '.choices.' + j + '.id' ) +
+							e.labels( p + '.choices.' + j + '.label', c.id ) +
+							listTools( p + '.choices', j, choices.length ) +
+							'</div>'
+					)
+					.join( '' ) +
+				addBtn( p + '.choices', __( 'Add choice', 'shootbook' ) )
+			: '' ) +
+		conditions( e, p ) +
+		'<p><button type="button" class="button-link bkb-del" data-act="del" data-path="' +
+		path +
+		'" data-i="' +
+		i +
+		'">' +
+		__( 'Delete the field', 'shootbook' ) +
+		'</button></p>'
 	);
 }
 
@@ -143,7 +240,6 @@ function onlyChecks( e: Editor, i: number ): string {
 		[ 'packages', __( 'Packages', 'shootbook' ) ],
 		[ 'options', __( 'Options', 'shootbook' ) ],
 	];
-	const lang = e.langs()[ 0 ];
 	const html = groups
 		.map( ( [ k, title ] ) => {
 			const items = ( e.S[ k ] as Array< Item > ) || [];
@@ -168,7 +264,7 @@ function onlyChecks( e: Editor, i: number ): string {
 							'"' +
 							( only.indexOf( x.id ) >= 0 ? ' checked' : '' ) +
 							'> ' +
-							esc( ( x.label && x.label[ lang ] ) || x.id ) +
+							esc( e.title( x ) ) +
 							'</label>'
 					)
 					.join( '' ) +
@@ -198,7 +294,7 @@ export function forms( e: Editor ): string {
 	return (
 		'<p class="description">' +
 		__(
-			'Each form has its own fields and look. Services, the schedule and texts are shared. Put a form on a page with its shortcode.',
+			'Each form has its own structure, fields, texts and look. Services, prices, the schedule and e-mails are shared. Put a form on a page with its shortcode.',
 			'shootbook'
 		) +
 		'</p>' +
@@ -238,123 +334,177 @@ export function forms( e: Editor ): string {
 		addBtn( 'forms', __( 'Add form', 'shootbook' ) ) +
 		'<p class="description">' +
 		__(
-			'A new form starts as a copy of the fields and look of the main form.',
+			'A new form starts as a copy of the structure, fields and look of the main form.',
 			'shootbook'
 		) +
 		'</p>'
 	);
 }
 
-export function fields( e: Editor ): string {
-	const b = e.base();
+/** The choices of the session language. */
+function slangChoices( e: Editor, b: string ): string {
 	const sl = ( e.get( b + 'fields.slang.choices' ) as SlangChoice[] ) || [];
 	return (
+		'<div class="bkb-sub">' +
+		__( 'Choices', 'shootbook' ) +
+		'</div>' +
+		sl
+			.map( ( c, j ) => {
+				const cp = b + 'fields.slang.choices.' + j;
+				return (
+					'<div class="bkb-choice">' +
+					e.idInput( cp + '.id' ) +
+					e.labels( cp + '.label', c.id ) +
+					'<div class="bkb-sub">' +
+					__( 'Hide on pages in', 'shootbook' ) +
+					'</div>' +
+					e
+						.langs()
+						.map(
+							( l ) =>
+								'<label class="bkb-inline"><input type="checkbox" data-hide="' +
+								cp +
+								'" value="' +
+								l +
+								'"' +
+								( ( c.hide || [] ).indexOf( l ) >= 0
+									? ' checked'
+									: '' ) +
+								'> ' +
+								l.toUpperCase() +
+								'</label>'
+						)
+						.join( '' ) +
+					listTools( b + 'fields.slang.choices', j, sl.length ) +
+					'</div>'
+				);
+			} )
+			.join( '' ) +
+		addBtn( b + 'fields.slang.choices', __( 'Add language', 'shootbook' ) )
+	);
+}
+
+/** The fields every form knows, besides the owner's own ones. */
+function usualFields(): Record< string, string > {
+	return {
+		name: __( 'Name', 'shootbook' ),
+		email: __( 'E-mail address', 'shootbook' ),
+		phone: __( 'Phone', 'shootbook' ),
+		slang: __( 'Session language', 'shootbook' ),
+		details: __( 'Details', 'shootbook' ),
+		message: __( 'Message', 'shootbook' ),
+	};
+}
+
+/** The names of all the fields of the shown form; the own ones are "x-" and their code. */
+export function fieldNames( e: Editor ): string[] {
+	const own = ( e.get( e.base() + 'fields.custom' ) as CustomField[] ) || [];
+	return Object.keys( usualFields() ).concat(
+		own.map( ( f ) => 'x-' + f.id )
+	);
+}
+
+export function fields( e: Editor ): string {
+	const b = e.base();
+	const usual = usualFields();
+	const own = ( e.get( b + 'fields.custom' ) as CustomField[] ) || [];
+	const known = fieldNames( e );
+	const kinds = fieldTypes();
+	const card = ( name: string, i: number ): string => {
+		const p = b + 'fields.' + name;
+		const n = own.findIndex( ( f ) => 'x-' + f.id === name );
+		let title = usual[ name ];
+		let kind = '';
+		let body: string;
+		let onOff = '';
+		if ( n >= 0 ) {
+			const f = own[ n ];
+			title = e.title( f );
+			kind = ( kinds.find( ( k ) => k[ 0 ] === f.type ) ||
+				kinds[ 0 ] )[ 1 ];
+			body = ownField( e, b + 'fields.custom', n );
+		} else {
+			const always = name === 'name' || name === 'email';
+			if ( always ) {
+				kind = __( 'always, required', 'shootbook' );
+			} else {
+				onOff = e.check( p + '.on', __( 'Show', 'shootbook' ) );
+			}
+			body =
+				commonParts( e, p, {
+					half: [ 'details', 'message' ].indexOf( name ) < 0,
+					placeholder:
+						name === 'slang'
+							? ''
+							: __( 'Placeholder', 'shootbook' ),
+				} ) +
+				'<p class="description">' +
+				( name === 'details'
+					? __(
+							'For example “Guests: height and build of each” or “What needs to be done”.',
+							'shootbook'
+						)
+					: __(
+							'An empty label uses the text from the Texts tab.',
+							'shootbook'
+						) ) +
+				'</p>' +
+				( [ 'phone', 'details', 'message' ].indexOf( name ) >= 0
+					? '<p>' +
+						e.check(
+							p + '.required',
+							__( 'Required', 'shootbook' )
+						) +
+						'</p>'
+					: '' ) +
+				( name === 'slang' ? slangChoices( e, b ) : '' );
+		}
+		return (
+			'<div class="bkb-fcard"><div class="bkb-fcard-tools">' +
+			onOff +
+			orderTools( b + 'fields.order', known, name, i ) +
+			'</div><details data-field="' +
+			esc( name ) +
+			'"' +
+			( e.open.has( name ) ? ' open' : '' ) +
+			'><summary><b>' +
+			esc( title ) +
+			'</b>' +
+			( kind ? ' <span>' + esc( kind ) + '</span>' : '' ) +
+			'</summary>' +
+			body +
+			'</details></div>'
+		);
+	};
+	return (
 		formPicker( e ) +
-		'<table class="form-table">' +
-		row(
-			__( 'Name and e-mail', 'shootbook' ),
-			__( 'always, required', 'shootbook' )
+		'<p class="description">' +
+		__(
+			'The fields of the “Details of the client” step in their order. Click a field to change its label, help, width and conditions. Answers to own fields are in the request and in the e-mail to you.',
+			'shootbook'
 		) +
-		row(
-			__( 'Phone', 'shootbook' ),
-			e.check(
-				b + 'fields.phone.on',
-				__( 'Show (optional field)', 'shootbook' )
-			)
-		) +
-		row(
-			__( 'Details field', 'shootbook' ),
-			e.check( b + 'fields.details.on', __( 'Show', 'shootbook' ) ) +
-				'<br>' +
-				e.check(
-					b + 'fields.details.required',
-					__( 'Required', 'shootbook' )
-				) +
-				'<div class="bkb-sub">' +
-				__( 'Label', 'shootbook' ) +
-				'</div>' +
-				e.labels( b + 'fields.details.label' ) +
-				'<div class="bkb-sub">' +
-				__( 'Placeholder', 'shootbook' ) +
-				'</div>' +
-				e.labels( b + 'fields.details.placeholder' ),
-			__(
-				'For example “Guests: height and build of each” or “What needs to be done”.',
-				'shootbook'
-			)
-		) +
-		row(
-			__( 'Message', 'shootbook' ),
-			e.check(
-				b + 'fields.message.on',
-				__( 'Show the “Anything else” field', 'shootbook' )
-			)
-		) +
-		row(
-			__( 'Session language', 'shootbook' ),
-			e.check(
-				b + 'fields.slang.on',
-				__( 'Ask which language the session should be in', 'shootbook' )
-			) +
-				sl
-					.map( ( c, j ) => {
-						const cp = b + 'fields.slang.choices.' + j;
-						return (
-							'<div class="bkb-choice">' +
-							e.idInput( cp + '.id' ) +
-							e.labels( cp + '.label', c.id ) +
-							'<div class="bkb-sub">' +
-							__( 'Hide on pages in', 'shootbook' ) +
-							'</div>' +
-							e
-								.langs()
-								.map(
-									( l ) =>
-										'<label class="bkb-inline"><input type="checkbox" data-hide="' +
-										cp +
-										'" value="' +
-										l +
-										'"' +
-										( ( c.hide || [] ).indexOf( l ) >= 0
-											? ' checked'
-											: '' ) +
-										'> ' +
-										l.toUpperCase() +
-										'</label>'
-								)
-								.join( '' ) +
-							listTools(
-								b + 'fields.slang.choices',
-								j,
-								sl.length
-							) +
-							'</div>'
-						);
-					} )
-					.join( '' ) +
-				addBtn(
-					b + 'fields.slang.choices',
-					__( 'Add language', 'shootbook' )
-				)
-		) +
-		row(
-			__( 'Own fields', 'shootbook' ),
-			customFields( e, b ),
-			__(
-				'They come after the fields above, in this order. The answers are in the request and in the e-mail to you.',
-				'shootbook'
-			)
-		) +
-		'</table>'
+		'</p>' +
+		e
+			.order( b + 'fields.order', known )
+			.map( card )
+			.join( '' ) +
+		addBtn( b + 'fields.custom', __( 'Add field', 'shootbook' ) )
 	);
 }
 
 /** The names of the texts on the Texts tab; a text without a name shows its key. */
 function textNames(): Record< string, string > {
 	return {
-		h_service: __( 'Step 1 heading', 'shootbook' ),
-		h_date: __( 'Step 2 heading', 'shootbook' ),
-		h_details: __( 'Step 3 heading', 'shootbook' ),
+		intro_title: __( 'Heading above the form', 'shootbook' ),
+		intro: __( 'Text above the form', 'shootbook' ),
+		h_service: __( '“What is booked” step: heading', 'shootbook' ),
+		price_h: __( 'Price on a card ({price})', 'shootbook' ),
+		price_from: __(
+			'Price on a card when price rules can change it ({price})',
+			'shootbook'
+		),
+		h_date: __( '“Date and time” step: heading', 'shootbook' ),
+		h_details: __( '“Details” step: heading', 'shootbook' ),
 		service: __( '“Service” label', 'shootbook' ),
 		location: __( '“Location” label', 'shootbook' ),
 		duration: __( '“Duration” label', 'shootbook' ),
@@ -366,7 +516,7 @@ function textNames(): Record< string, string > {
 		step_next: __( '“Next” button (one step at a time)', 'shootbook' ),
 		step_back: __( '“Back” button (one step at a time)', 'shootbook' ),
 		h_when: __(
-			'Step 2 heading (request without a calendar)',
+			'“Date and time” step: heading (request without a calendar)',
 			'shootbook'
 		),
 		pref_date: __( '“Preferred date” label', 'shootbook' ),
@@ -408,10 +558,16 @@ export function texts( e: Editor ): string {
 		e.textLang = ls[ 0 ];
 	}
 	const lang = e.textLang;
-	const def = e.A.texts[ lang ] || e.A.texts.en;
-	const own = ( e.S.texts && e.S.texts[ lang ] ) || {};
+	const b = e.base();
+	const shared = ( e.S.texts && e.S.texts[ lang ] ) || {};
+	// An added form changes only its own texts: without them it has those of the main form.
+	const def = {
+		...( e.A.texts[ lang ] || e.A.texts.en ),
+		...( b ? shared : {} ),
+	};
 	const names = textNames();
 	return (
+		formPicker( e ) +
 		'<p>' +
 		__( 'Language:', 'shootbook' ) +
 		' ' +
@@ -428,171 +584,48 @@ export function texts( e: Editor ): string {
 			)
 			.join( ' ' ) +
 		'</p><p class="description">' +
-		__(
-			'An empty field uses the default text, shown in grey. E-mails can use {name}, {summary}, {where}, {calendar}, {book_url}, {site}, {signature}.',
-			'shootbook'
-		) +
+		( b
+			? __(
+					'An empty field uses the text of the main form, shown in grey. E-mails are the same for all forms.',
+					'shootbook'
+				)
+			: __(
+					'An empty field uses the default text, shown in grey. E-mails can use {name}, {summary}, {where}, {calendar}, {book_url}, {site}, {signature}.',
+					'shootbook'
+				) ) +
 		'</p>' +
 		'<table class="form-table bkb-texts">' +
 		Object.keys( def )
+			.filter( ( k ) => ! b || k.indexOf( 'm_' ) !== 0 )
 			.map( ( k ) => {
 				const long =
-					/^m_(ack|conf|decl|rem)$/.test( k ) || k === 'consent';
-				const p = 'texts.' + lang + '.' + k;
+					/^m_(ack|conf|decl|rem)$/.test( k ) ||
+					k === 'consent' ||
+					k === 'intro';
+				const p = b + 'texts.' + lang + '.' + k;
+				const v = esc( e.get( p ) );
 				return row(
 					names[ k ] || k,
 					long
-						? '<textarea class="large-text" rows="6" data-p="' +
+						? '<textarea class="large-text" rows="' +
+								( k === 'intro' ? 3 : 6 ) +
+								'" data-p="' +
 								p +
 								'" placeholder="' +
 								esc( def[ k ] ) +
 								'">' +
-								esc( own[ k ] ) +
+								v +
 								'</textarea>'
 						: '<input type="text" class="large-text" data-p="' +
 								p +
 								'" placeholder="' +
 								esc( def[ k ] ) +
 								'" value="' +
-								esc( own[ k ] ) +
+								v +
 								'">'
 				);
 			} )
 			.join( '' ) +
 		'</table>'
 	);
-}
-
-export function style( e: Editor ): string {
-	const b = e.base();
-	const color = ( path: string, label: string ) =>
-		row(
-			label,
-			'<input type="color" data-p="' +
-				path +
-				'" value="' +
-				esc( e.get( path ) ) +
-				'"> <code>' +
-				esc( e.get( path ) ) +
-				'</code>'
-		);
-	return (
-		formPicker( e ) +
-		'<table class="form-table">' +
-		row(
-			__( 'Layout', 'shootbook' ),
-			(
-				[
-					[ 'all', __( 'All steps at once', 'shootbook' ) ],
-					[ 'steps', __( 'One step at a time', 'shootbook' ) ],
-					[
-						'request',
-						__( 'Request without a calendar', 'shootbook' ),
-					],
-				] as Array< [ string, string ] >
-			 )
-				.map(
-					( [ v, label ] ) =>
-						'<label class="bkb-inline"><input type="radio" name="bkb-layout" data-p="' +
-						b +
-						'layout" value="' +
-						v +
-						'"' +
-						( ( e.get( b + 'layout' ) || 'all' ) === v
-							? ' checked'
-							: '' ) +
-						'> ' +
-						esc( label ) +
-						'</label>'
-				)
-				.join( '' ),
-			__(
-				'One step at a time suits phones and narrow places on a site: “Back” and “Next” below, the price and the button on the last step.',
-				'shootbook'
-			) +
-				'<br>' +
-				__(
-					'Request without a calendar: the client gives a preferred date instead of a free time. You agree on the time, set it in the request and then confirm it.',
-					'shootbook'
-				)
-		) +
-		color( b + 'style.paper', __( 'Form background', 'shootbook' ) ) +
-		color(
-			b + 'style.ink',
-			__( 'Text and selected buttons', 'shootbook' )
-		) +
-		color(
-			b + 'style.accent',
-			__( 'Accent (the “Send” button)', 'shootbook' )
-		) +
-		row(
-			__( 'Heading font', 'shootbook' ),
-			e.text( b + 'style.heading_font' ),
-			__(
-				'A font already loaded on the site, for example “Unbounded, sans-serif”. Empty: same as the site.',
-				'shootbook'
-			)
-		) +
-		row(
-			__( 'Text font', 'shootbook' ),
-			e.text( b + 'style.body_font' ),
-			__( 'Empty: same as the site.', 'shootbook' )
-		) +
-		row(
-			__( 'Rounded corners', 'shootbook' ),
-			e.num( b + 'style.radius', 0, 30 ) + ' px',
-			__(
-				'Buttons, days and the summary. Empty: almost square, as now.',
-				'shootbook'
-			)
-		) +
-		row(
-			__( 'Step numbers', 'shootbook' ),
-			e.check(
-				b + 'style.numbers',
-				__( 'Show 01, 02, 03 next to the headings', 'shootbook' )
-			)
-		) +
-		row(
-			__( 'Columns', 'shootbook' ),
-			e.check(
-				b + 'style.onecol',
-				__( 'Always one column, also on a wide screen', 'shootbook' )
-			)
-		) +
-		row(
-			__( 'Button text', 'shootbook' ),
-			e.labels( b + 'style.submit' ),
-			__( 'Empty: the text from the Texts tab.', 'shootbook' )
-		) +
-		row(
-			__( 'Own CSS', 'shootbook' ),
-			'<textarea class="large-text code" rows="8" data-p="' +
-				b +
-				'style.css" spellcheck="false" placeholder="' +
-				esc(
-					cssSelector( e ) +
-						' .bkb-submit { text-transform: uppercase; }'
-				) +
-				'">' +
-				esc( e.get( b + 'style.css' ) ) +
-				'</textarea>',
-			esc(
-				__(
-					'Works on the page with the form. To change only this form, start the rules with',
-					'shootbook'
-				)
-			) +
-				' <code>' +
-				esc( cssSelector( e ) ) +
-				'</code>'
-		) +
-		'</table>'
-	);
-}
-
-/** The CSS selector of the form shown on the tab. */
-function cssSelector( e: Editor ): string {
-	const f = e.form < 0 ? null : ( e.S.forms || [] )[ e.form ];
-	return '.bkb[data-form="' + ( f ? f.id : 'main' ) + '"]';
 }

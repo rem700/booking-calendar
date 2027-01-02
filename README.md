@@ -13,9 +13,12 @@ Free times are worked out from your working hours, the time you need to prepare,
 - Locations booked separately if you like, so two halls can take the same hour; each location can take several bookings at once
 - Session lengths, preparation time, start time step, how many days ahead and how soon a booking can start
 - Busy times from one or more iCal feeds (Google Calendar, Outlook, Apple)
-- Form fields you can switch on or off, a field for extra details, a session language choice
+- Form fields you can switch on, off and reorder; own fields (text, number, phone, link, date, time, choices, ticks, text between the fields), each one for all or only some services and locations
+- Form structure: the order of the steps and choices, buttons, cards with pictures or drop-down lists, the summary at the bottom or at the side, a page to open after sending
 - Texts in English, German, Hungarian, Russian and Ukrainian, each one editable
-- Colours and fonts to match your theme
+- Three themes: neutral (light, dark or as on the visitor's device, every colour can be changed), classic, and no styling. New sites start with the neutral one, forms from before 2.12 keep the classic one
+- Own CSS with an editor, ready examples and a click on the preview to get a selector
+- **Requests → Form guide**: how to set up the form and write CSS for it, in English and Russian (`templates/admin/guide/`)
 - Works with Polylang and WPML: the form and the emails follow the page language
 - Emails: receipt to the client, confirmation, decline, reminder the day before, notice to you (to one or several addresses)
 - Google Calendar sync: confirmed bookings go to your calendar by themselves, move with a new time and disappear when declined or deleted; the calendar's events are busy time on the site at once
@@ -123,7 +126,8 @@ The same page shows a private calendar address (`GET /wp-json/bk-booking/v1/feed
 
 | Hook | Type | What it does |
 |---|---|---|
-| `bkb_front_config` | filter | Change the settings sent to the form. Args: `$config, $lang` |
+| `bkb_front_config` | filter | Change the settings sent to the form. Args: `$config, $lang, $form` |
+| `bkb_style` | filter | Change the look of a form before it is printed. Args: `$style, $form` |
 | `bkb_busy` | filter | Add or remove busy intervals. Args: `$busy, $from, $to` |
 | `bkb_price` | filter | Change the price worked out from the settings, or return `null` for no price. Args: `$amount, $service, $hours, $opts, $pack, $date, $time, $location` (`$pack` is the package id or empty; `$time` is empty in a form without a calendar) |
 | `bkb_request_data` | filter | Change a request before it is saved. Args: `$data, $params` |

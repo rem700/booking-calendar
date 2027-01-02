@@ -22,6 +22,34 @@ function cardHead( title: string, path: string, i: number, n: number ): string {
 	);
 }
 
+/** What the form shows on the card of a service or a location: a picture and a description. */
+function cardFields( e: Editor, p: string ): string {
+	const src = String( e.get( p + '.image' ) || '' );
+	return (
+		'<details><summary>' +
+		__( 'Picture and description for a card', 'shootbook' ) +
+		'</summary><p class="description">' +
+		__(
+			'Shown when “Form structure → How to choose” is set to cards.',
+			'shootbook'
+		) +
+		'</p><div class="bkb-sub">' +
+		__( 'Picture', 'shootbook' ) +
+		'</div><div class="bkb-pic">' +
+		( src ? '<img src="' + esc( src ) + '" alt="">' : '' ) +
+		e.text( p + '.image', ' placeholder="https://"' ) +
+		' <button type="button" class="button" data-act="picture" data-path="' +
+		p +
+		'.image">' +
+		__( 'Choose a picture', 'shootbook' ) +
+		'</button></div><div class="bkb-sub">' +
+		__( 'Description', 'shootbook' ) +
+		'</div>' +
+		e.areas( p + '.desc' ) +
+		'</details>'
+	);
+}
+
 function locationIds( e: Editor ): string[] {
 	return ( e.S.locations || [] ).map( ( l ) => l.id );
 }
@@ -69,6 +97,7 @@ export function services( e: Editor ): string {
 					__( 'Price per hour', 'shootbook' ) +
 					'</div>' +
 					e.money( p + '.price' ) +
+					cardFields( e, p ) +
 					'</div>'
 				);
 			} )
@@ -241,6 +270,7 @@ export function locations( e: Editor ): string {
 						'shootbook'
 					) +
 					'</p>' +
+					cardFields( e, p ) +
 					'<details><summary>' +
 					__( 'Opening hours of this location', 'shootbook' ) +
 					'</summary><table class="bkb-days">' +

@@ -1,17 +1,15 @@
 /* Checks of the fields next to them, as the visitor fills them in and when the form is sent. */
+import {
+	controlName,
+	fieldList,
+	fieldShown,
+	fieldValue,
+	ownField,
+} from './fields';
 import type { BookingConfig, BookingState } from './types';
 
 /** A field to check; the form's own fields are "x-" and the field code. */
 export type FieldName = string;
-
-/** The order of the checks when the form is sent: the first wrong field gets the focus. */
-export const ORDER: FieldName[] = [
-	'slot',
-	'name',
-	'email',
-	'details',
-	'consent',
-];
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -47,7 +45,6 @@ export class Validator {
 
 	check( name: string ): boolean {
 		const T = this.C.t;
-		const F = this.C.fields;
 		if ( name === 'name' ) {
 			return this.setErr(
 				'name',
@@ -64,30 +61,29 @@ export class Validator {
 			}
 			return this.setErr( 'email', msg );
 		}
-		if ( name === 'details' ) {
-			return F.details.on && F.details.required
-				? this.setErr(
-						'details',
-						this.value( 'details' ).trim() ? '' : T.f_req
-					)
+		if ( name === 'details' || name === 'phone' || name === 'msg' ) {
+			const need = fieldList( this.C ).some(
+				( v ) => controlName( v.name ) === name && v.required
+			);
+			return need
+				? this.setErr( name, this.value( name ).trim() ? '' : T.f_req )
 				: true;
 		}
 		if ( name.indexOf( 'x-' ) === 0 ) {
-			const f = ( F.custom || [] ).find( ( x ) => 'x-' + x.id === name );
-			if ( ! f || ! f.required ) {
+			const f = ownField( this.C, name );
+			if (
+				! f ||
+				! f.required ||
+				f.type === 'note' ||
+				! fieldShown( this.C, this.st, name )
+			) {
 				return true;
 			}
-			const el = this.form.elements.namedItem(
-				name
-			) as HTMLInputElement | null;
-			const ok =
-				!! el &&
-				( f.type === 'check' ? el.checked : !! el.value.trim() );
-			let msg = f.type === 'check' ? T.f_consent : T.f_req;
-			if ( ok ) {
-				msg = '';
-			}
-			return this.setErr( name, msg );
+			const msg = f.type === 'check' ? T.f_consent : T.f_req;
+			return this.setErr(
+				name,
+				fieldValue( this.form, f ).trim() ? '' : msg
+			);
 		}
 		if ( name === 'consent' ) {
 			return this.setErr(
@@ -114,10 +110,21 @@ export class Validator {
 		return true;
 	}
 
-	/** The fields that are wrong, in the order of ORDER, the form's own fields before the consent. */
+	/**
+	 * The fields that are wrong, in the order of the form; the consent is the last one of the
+	 * details. The first wrong one gets the focus.
+	 */
 	wrong(): FieldName[] {
-		const own = ( this.C.fields.custom || [] ).map( ( f ) => 'x-' + f.id );
-		const order = ORDER.slice( 0, -1 ).concat( own, [ 'consent' ] );
+		const fields = fieldList( this.C )
+			.map( ( v ) => controlName( v.name ) )
+			.concat( [ 'consent' ] );
+		const sections = this.C.sections || [];
+		const detailsFirst =
+			sections.indexOf( 'details' ) >= 0 &&
+			sections.indexOf( 'details' ) < sections.indexOf( 'slot' );
+		const order = detailsFirst
+			? fields.concat( [ 'slot' ] )
+			: [ 'slot' ].concat( fields );
 		return order.filter( ( n ) => ! this.check( n ) );
 	}
 }

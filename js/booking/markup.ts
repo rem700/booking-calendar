@@ -1,13 +1,24 @@
 /* The HTML of the form, built once from window.BKB. */
 import { esc } from '../shared/html';
-import { fmtH, pad } from './format';
-import type { BookingConfig, CustomField } from './types';
+import { fieldsHtml } from './fields';
+import { fill, fmtH, money, pad } from './format';
+import type { BookingConfig, Choice } from './types';
 
-/** A row of buttons; the state key is in data-k and the value in data-v. */
-function seg(
+type Opt = [ string | number, string ];
+
+interface Card {
+	v: string;
+	label: string;
+	desc?: string;
+	image?: string;
+	price?: string;
+}
+
+/** A label and what is chosen below it. */
+function row(
 	k: string,
 	label: string,
-	opts: Array< [ string | number, string ] >,
+	control: string,
 	extra?: string
 ): string {
 	return (
@@ -20,233 +31,226 @@ function seg(
 		'">' +
 		esc( label ) +
 		'</span>' +
+		control +
+		'</div>'
+	);
+}
+
+/** A row of buttons; the state key is in data-k and the value in data-v. */
+function seg( k: string, label: string, opts: Opt[], extra?: string ): string {
+	return row(
+		k,
+		label,
 		'<div class="bkb-seg" role="group" aria-labelledby="bkb-l-' +
-		esc( k ) +
-		'">' +
-		opts
-			.map(
-				( o ) =>
-					'<button type="button" data-k="' +
-					esc( k ) +
-					'" data-v="' +
-					esc( o[ 0 ] ) +
-					'" aria-pressed="false">' +
-					esc( o[ 1 ] ) +
-					'</button>'
-			)
-			.join( '' ) +
-		'</div></div>'
+			esc( k ) +
+			'">' +
+			opts
+				.map(
+					( o ) =>
+						'<button type="button" data-k="' +
+						esc( k ) +
+						'" data-v="' +
+						esc( o[ 0 ] ) +
+						'" aria-pressed="false">' +
+						esc( o[ 1 ] ) +
+						'</button>'
+				)
+				.join( '' ) +
+			'</div>',
+		extra
 	);
 }
 
-function field(
-	name: string,
-	label: string,
-	input: string,
-	req: boolean
-): string {
-	return (
-		'<div class="bkb-f" data-f="' +
-		esc( name ) +
-		'"><label for="bkb-' +
-		esc( name ) +
-		'">' +
-		esc( label ) +
-		( req ? '\u00a0*' : '' ) +
-		'</label>' +
-		input +
-		'<div class="bkb-ferr" id="bkb-' +
-		esc( name ) +
-		'-err"></div></div>'
-	);
-}
-
-/** One of the form's own fields; its name is "x-" and the field code. */
-function customField( f: CustomField ): string {
-	const n = 'x-' + f.id;
-	const attrs =
-		' id="bkb-' +
-		esc( n ) +
-		'" name="' +
-		esc( n ) +
-		'"' +
-		( f.required ? ' required' : '' ) +
-		' aria-describedby="bkb-' +
-		esc( n ) +
-		'-err"';
-	const ph = f.placeholder
-		? ' placeholder="' + esc( f.placeholder ) + '"'
-		: '';
-	if ( f.type === 'check' ) {
-		return (
-			'<div class="bkb-f bkb-f-check" data-f="' +
-			esc( n ) +
-			'"><label class="bkb-check"><input type="checkbox" value="1"' +
-			attrs +
-			'><span class="bkb-box" aria-hidden="true"></span><span>' +
-			esc( f.label ) +
-			( f.required ? '\u00a0*' : '' ) +
-			'</span></label><div class="bkb-ferr" id="bkb-' +
-			esc( n ) +
-			'-err"></div></div>'
-		);
+/** The price of a service for its card, "from …" when price rules can change it; '' without a price. */
+function servicePrice( C: BookingConfig, c: Choice ): string {
+	if ( ! c.price || C.showPrice === false ) {
+		return '';
 	}
-	let input: string;
-	if ( f.type === 'textarea' ) {
-		input = '<textarea rows="2"' + attrs + ph + '></textarea>';
-	} else if ( f.type === 'choice' ) {
-		input =
-			'<select' +
-			attrs +
-			'><option value="">' +
-			esc( f.placeholder || '—' ) +
-			'</option>' +
-			f.choices
+	const price = fill( C.t.price_h || '{price}', {
+		price: money( C.money, c.price ),
+	} );
+	const changes = ( C.rules || [] ).some(
+		( r ) =>
+			r.target !== 'option' &&
+			( ! r.services.length || r.services.indexOf( c.id ) >= 0 )
+	);
+	return changes ? fill( C.t.price_from || '{price}', { price } ) : price;
+}
+
+/** The choices as cards: a picture, the name, a description and the price. */
+function cards( k: string, label: string, list: Card[] ): string {
+	return row(
+		k,
+		label,
+		'<div class="bkb-seg bkb-cards" role="group" aria-labelledby="bkb-l-' +
+			esc( k ) +
+			'">' +
+			list
 				.map(
 					( c ) =>
-						'<option value="' +
-						esc( c.id ) +
-						'">' +
+						'<button type="button" class="bkb-card" data-k="' +
+						esc( k ) +
+						'" data-v="' +
+						esc( c.v ) +
+						'" aria-pressed="false">' +
+						( c.image
+							? '<img class="bkb-card-img" src="' +
+								esc( c.image ) +
+								'" alt="" loading="lazy">'
+							: '' ) +
+						'<span class="bkb-card-text"><span class="bkb-card-title">' +
 						esc( c.label ) +
+						'</span>' +
+						( c.desc
+							? '<span class="bkb-card-desc">' +
+								esc( c.desc ) +
+								'</span>'
+							: '' ) +
+						( c.price
+							? '<span class="bkb-card-price">' +
+								esc( c.price ) +
+								'</span>'
+							: '' ) +
+						'</span></button>'
+				)
+				.join( '' ) +
+			'</div>'
+	);
+}
+
+/** The choices as a drop-down list. */
+function select(
+	k: string,
+	label: string,
+	opts: Opt[],
+	extra?: string
+): string {
+	return row(
+		k,
+		label,
+		'<select class="bkb-input bkb-select" data-sel="' +
+			esc( k ) +
+			'" aria-labelledby="bkb-l-' +
+			esc( k ) +
+			'">' +
+			opts
+				.map(
+					( o ) =>
+						'<option value="' +
+						esc( o[ 0 ] ) +
+						'">' +
+						esc( o[ 1 ] ) +
 						'</option>'
 				)
 				.join( '' ) +
-			'</select>';
-	} else if ( f.type === 'number' ) {
-		input = '<input type="text" inputmode="decimal"' + attrs + ph + '>';
-	} else {
-		input = '<input type="text"' + attrs + ph + '>';
-	}
-	return field( n, f.label, input, f.required );
+			'</select>',
+		extra
+	);
 }
 
-/** Step 1: service, location, duration with the packages, options. Empty when there is nothing to choose. */
+/** The order of names from the settings; a name that is missing there comes last. */
+function ordered( saved: string[] | undefined, all: string[] ): string[] {
+	const first = ( saved || [] ).filter( ( x ) => all.indexOf( x ) >= 0 );
+	return first.concat( all.filter( ( x ) => first.indexOf( x ) < 0 ) );
+}
+
+/** The step with the choices: service, location, duration with the packages, options. Empty when there is nothing to choose. */
 function sessionRows( C: BookingConfig ): string {
 	const T = C.t;
 	const P = C.packages || [];
-	const yn: Array< [ string, string ] > = [
-		[ '0', T.no ],
-		[ '1', T.yes ],
-	];
-	let html = '';
-	if ( C.services.length > 1 ) {
-		html += seg(
-			'service',
-			T.service,
-			C.services.map( ( s ) => [ s.id, s.label ] )
-		);
-	}
-	if ( C.locations.length > 1 ) {
-		html += seg(
-			'location',
-			T.location,
-			C.locations.map( ( s ) => [ s.id, s.label ] )
-		);
-	}
-	// Packages sit next to the plain durations: "p:<id>" in the same row.
-	if ( C.durations.length > 1 || P.length ) {
-		const durations: Array< [ string | number, string ] > = C.durations.map(
-			( h ) => [ h, fmtH( T, h ) ]
-		);
-		html += seg(
-			'hours',
-			T.duration,
-			durations.concat( P.map( ( p ) => [ 'p:' + p.id, p.label ] ) )
-		);
-	}
-	C.options.forEach( ( o ) => {
-		html += seg(
-			'o:' + o.id,
-			o.label,
-			o.type === 'choice'
-				? o.choices.map( ( c ) => [ c.id, c.label ] )
-				: yn,
-			' bkb-row-opt'
-		);
-	} );
-	if ( html ) {
-		html += '<div class="bkb-dur"></div>';
-	}
-	return html;
+	const look = C.choices || 'buttons';
+	const pick = look === 'list' ? select : seg;
+	const choices = ( k: string, label: string, list: Choice[] ) => {
+		if ( list.length < 2 ) {
+			return '';
+		}
+		return look === 'cards'
+			? cards(
+					k,
+					label,
+					list.map( ( c ) => ( {
+						v: c.id,
+						label: c.label,
+						desc: c.desc,
+						image: c.image,
+						price: servicePrice( C, c ),
+					} ) )
+				)
+			: pick(
+					k,
+					label,
+					list.map( ( c ): Opt => [ c.id, c.label ] )
+				);
+	};
+	const rows: Record< string, () => string > = {
+		service: () => choices( 'service', T.service, C.services ),
+		location: () => choices( 'location', T.location, C.locations ),
+		// Packages sit next to the plain durations: "p:<id>" in the same row.
+		hours: () =>
+			C.durations.length > 1 || P.length
+				? pick(
+						'hours',
+						T.duration,
+						C.durations
+							.map( ( h ): Opt => [ h, fmtH( T, h ) ] )
+							.concat(
+								P.map( ( p ): Opt => [ 'p:' + p.id, p.label ] )
+							)
+					)
+				: '',
+		options: () =>
+			C.options
+				.map( ( o ) =>
+					( o.type === 'choice' ? pick : seg )(
+						'o:' + o.id,
+						o.label,
+						o.type === 'choice'
+							? o.choices.map( ( c ): Opt => [ c.id, c.label ] )
+							: [
+									[ '0', T.no ],
+									[ '1', T.yes ],
+								],
+						' bkb-row-opt'
+					)
+				)
+				.join( '' ),
+	};
+	const html = ordered( C.rows, [
+		'service',
+		'location',
+		'hours',
+		'options',
+	] )
+		.map( ( k ) => rows[ k ]() )
+		.join( '' );
+	return html ? html + '<div class="bkb-dur"></div>' : '';
 }
 
 function details( C: BookingConfig ): string {
-	const T = C.t;
-	const F = C.fields;
-	const consent = T.consent
+	const consent = C.t.consent
 		.replace( '%s', esc( C.privacy ) )
 		.replace(
 			'<a ',
 			'<a style="color:inherit;text-decoration:underline" '
 		);
 	return (
-		'<div class="bkb-grid2">' +
-		field(
-			'name',
-			T.name,
-			'<input id="bkb-name" name="name" autocomplete="name" required aria-describedby="bkb-name-err">',
-			true
+		fieldsHtml( C, ( label ) =>
+			seg(
+				'slang',
+				label,
+				C.fields.slang.map( ( c ): Opt => [ c.id, c.label ] ),
+				' bkb-row-stack'
+			)
 		) +
-		field(
-			'email',
-			T.email,
-			'<input id="bkb-email" name="email" type="email" inputmode="email" autocomplete="email" required aria-describedby="bkb-email-err">',
-			true
-		) +
-		( F.phone
-			? field(
-					'phone',
-					T.phone,
-					'<input id="bkb-phone" name="phone" autocomplete="tel">',
-					false
-				)
-			: '' ) +
-		( F.slang.length
-			? '<div class="bkb-f">' +
-				seg(
-					'slang',
-					T.session_lang,
-					F.slang.map( ( c ) => [ c.id, c.label ] ),
-					' bkb-row-stack'
-				) +
-				'</div>'
-			: '' ) +
-		'</div>' +
-		( F.details.on
-			? field(
-					'details',
-					F.details.label,
-					'<textarea id="bkb-details" name="details" rows="2" placeholder="' +
-						esc( F.details.placeholder ) +
-						'"' +
-						( F.details.required ? ' required' : '' ) +
-						' aria-describedby="bkb-details-err"></textarea>',
-					F.details.required
-				)
-			: '' ) +
-		( F.message
-			? field(
-					'msg',
-					T.msg,
-					'<textarea id="bkb-msg" name="msg" rows="2"></textarea>',
-					false
-				)
-			: '' ) +
-		( F.custom || [] ).map( customField ).join( '' ) +
 		'<label class="bkb-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>' +
-		'<div class="bkb-f" data-f="consent"><label class="bkb-check"><input type="checkbox" name="consent" required aria-describedby="bkb-consent-err"><span class="bkb-box" aria-hidden="true"></span><span>' +
+		'<div class="bkb-f bkb-consent" data-f="consent"><label class="bkb-check"><input type="checkbox" name="consent" required aria-describedby="bkb-consent-err"><span class="bkb-box" aria-hidden="true"></span><span>' +
 		consent +
 		'</span></label><div class="bkb-ferr" id="bkb-consent-err"></div></div>'
 	);
 }
 
 /** The row of step names above a form that shows one step at a time. */
-function stepBar( C: BookingConfig, session: boolean ): string {
-	const T = C.t;
-	const names = ( session ? [ T.h_service ] : [] ).concat( [
-		T.h_date,
-		T.h_details,
-	] );
+function stepBar( names: string[] ): string {
 	return (
 		'<ol class="bkb-bar">' +
 		names
@@ -265,7 +269,7 @@ function stepBar( C: BookingConfig, session: boolean ): string {
 	);
 }
 
-/** The whole form: three numbered steps and the summary with the price and the button. */
+/** The whole form: the numbered steps in their order and the summary with the price and the button. */
 export function formHtml( C: BookingConfig ): string {
 	const T = C.t;
 	let n = 0;
@@ -281,47 +285,84 @@ export function formHtml( C: BookingConfig ): string {
 	};
 	const session = sessionRows( C );
 	const steps = C.layout === 'steps';
+	const order = ordered( C.sections, [
+		'session',
+		'slot',
+		'details',
+	] ).filter( ( k ) => k !== 'session' || session );
+	const names: Record< string, string > = {
+		session: T.h_service,
+		slot: C.layout === 'request' ? T.h_when : T.h_date,
+		details: T.h_details,
+	};
+	const sections: Record< string, () => string > = {
+		session: () =>
+			'<section class="bkb-step bkb-session">' +
+			head( names.session ) +
+			session +
+			'</section>',
+		slot: () =>
+			'<section class="bkb-step bkb-slot" id="bkb-slot">' +
+			head( names.slot ) +
+			( C.layout === 'request'
+				? '<div class="bkb-f" data-f="slot"><label for="bkb-date">' +
+					esc( T.pref_date ) +
+					'\u00a0*</label><input class="bkb-input" type="date" id="bkb-date" name="date" required' +
+					( C.days
+						? ' min="' +
+							esc( C.days[ 0 ] ) +
+							'" max="' +
+							esc( C.days[ 1 ] ) +
+							'"'
+						: '' ) +
+					' aria-describedby="bkb-slot-err"></div><div class="bkb-times" hidden></div>'
+				: '<div class="bkb-cal"></div><div class="bkb-times" aria-live="polite"></div>' ) +
+			( session ? '' : '<div class="bkb-dur"></div>' ) +
+			'<div class="bkb-tz">' +
+			esc( C.layout === 'request' ? T.req_note : T.tz ) +
+			'</div><div class="bkb-ferr" id="bkb-slot-err"></div></section>',
+		details: () =>
+			'<section class="bkb-step bkb-details">' +
+			head( names.details ) +
+			details( C ) +
+			'</section>',
+	};
 	let html =
 		'<form class="bkb-form' +
 		( steps ? ' bkb-steps' : '' ) +
 		'" novalidate>' +
-		( steps ? stepBar( C, !! session ) : '' ) +
-		'<div class="bkb-top' +
-		( session ? '' : ' bkb-top-single' ) +
-		'">';
-	if ( session ) {
-		html +=
-			'<section class="bkb-step bkb-session">' +
-			head( T.h_service ) +
-			session +
-			'</section>';
-	}
-	html +=
-		'<section class="bkb-step" id="bkb-slot">' +
-		( C.layout === 'request'
-			? head( T.h_when ) +
-				'<div class="bkb-f" data-f="slot"><label for="bkb-date">' +
-				esc( T.pref_date ) +
-				'\u00a0*</label><input type="date" id="bkb-date" name="date" required' +
-				( C.days
-					? ' min="' +
-						esc( C.days[ 0 ] ) +
-						'" max="' +
-						esc( C.days[ 1 ] ) +
-						'"'
+		( T.intro_title || T.intro
+			? '<div class="bkb-intro">' +
+				( T.intro_title
+					? '<div class="bkb-intro-title" role="heading" aria-level="2">' +
+						esc( T.intro_title ) +
+						'</div>'
 					: '' ) +
-				' aria-describedby="bkb-slot-err"></div><div class="bkb-times" hidden></div>'
-			: head( T.h_date ) +
-				'<div class="bkb-cal"></div><div class="bkb-times" aria-live="polite"></div>' ) +
-		( session ? '' : '<div class="bkb-dur"></div>' ) +
-		'<div class="bkb-tz">' +
-		esc( C.layout === 'request' ? T.req_note : T.tz ) +
-		'</div><div class="bkb-ferr" id="bkb-slot-err"></div></section></div>';
-	html +=
-		'<section class="bkb-step bkb-details">' +
-		head( T.h_details ) +
-		details( C ) +
-		'</section>';
+				( T.intro
+					? '<p class="bkb-intro-text">' + esc( T.intro ) + '</p>'
+					: '' ) +
+				'</div>'
+			: '' ) +
+		( steps ? stepBar( order.map( ( k ) => names[ k ] ) ) : '' );
+	// The choices and the calendar share a box with two columns when they are neighbours.
+	const pair =
+		session &&
+		Math.abs( order.indexOf( 'session' ) - order.indexOf( 'slot' ) ) === 1;
+	let inTop = false;
+	order.forEach( ( k ) => {
+		const top = k !== 'details';
+		if ( top && ! inTop ) {
+			html +=
+				'<div class="bkb-top' +
+				( pair ? '' : ' bkb-top-single' ) +
+				'">';
+		} else if ( ! top && inTop ) {
+			html += '</div>';
+		}
+		inTop = top;
+		html += sections[ k ]();
+	} );
+	html += inTop ? '</div>' : '';
 	if ( steps ) {
 		html +=
 			'<div class="bkb-stepnav"><button type="button" class="bkb-back">' +

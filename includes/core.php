@@ -193,33 +193,93 @@ function bkb_summary_lines( $b, $lang, $with_contact = false ) {
 		$lines[] = array( $t['price'], $b['price'] );
 	}
 	if ( $with_contact ) {
+		$own     = (array) bkb_form( (string) ( $b['form'] ?? '' ) )['fields'];
 		$lines[] = array( $t['name'], $b['name'] );
 		$lines[] = array( $t['email'], $b['email'] );
 		if ( $b['phone'] ) {
-			$lines[] = array( $t['phone'], $b['phone'] );
+			$lines[] = array( bkb_field_label( $own, 'phone', $lang, $t['phone'] ), $b['phone'] );
 		}
 		if ( $b['slang'] ) {
-			$lines[] = array( $t['session_lang'], bkb_slang_label( $b['slang'], $lang, (string) ( $b['form'] ?? '' ) ) );
+			$lines[] = array( bkb_field_label( $own, 'slang', $lang, $t['session_lang'] ), bkb_slang_label( $b['slang'], $lang, (string) ( $b['form'] ?? '' ) ) );
 		}
 		if ( $b['details'] ) {
-			$lines[] = array( bkb_l( bkb_form( (string) ( $b['form'] ?? '' ) )['fields']['details']['label'] ?? array(), $lang, $t['details'] ), $b['details'] );
+			$lines[] = array( bkb_field_label( $own, 'details', $lang, $t['details'] ), $b['details'] );
 		}
 		$extra = (array) ( $b['extra'] ?? array() );
-		foreach ( (array) ( bkb_form( (string) ( $b['form'] ?? '' ) )['fields']['custom'] ?? array() ) as $f ) {
+		foreach ( (array) ( $own['custom'] ?? array() ) as $f ) {
 			$v = (string) ( $extra[ $f['id'] ] ?? '' );
 			if ( '' === $v ) {
 				continue;
 			}
 			if ( 'check' === $f['type'] ) {
 				$v = $t['yes'];
-			} elseif ( 'choice' === $f['type'] ) {
-				$ch = bkb_find( $f['choices'], $v );
-				$v  = $ch ? bkb_l( $ch['label'], $lang, $v ) : $v;
+			} elseif ( in_array( $f['type'], bkb_choice_types(), true ) ) {
+				$names = array();
+				foreach ( 'multi' === $f['type'] ? explode( ',', $v ) : array( $v ) as $id ) {
+					$ch      = bkb_find( $f['choices'], $id );
+					$names[] = $ch ? bkb_l( $ch['label'], $lang, $id ) : $id;
+				}
+				$v = implode( ', ', $names );
+			} elseif ( 'date' === $f['type'] ) {
+				$v = implode( '.', array_reverse( explode( '-', $v ) ) );
 			}
 			$lines[] = array( bkb_l( $f['label'], $lang, (string) $f['id'] ), $v );
 		}
 	}
 	return apply_filters( 'bkb_summary_lines', $lines, $b, $lang, $with_contact );
+}
+
+/**
+ * The name of a field in a language: the form's own one, or the usual text.
+ *
+ * @param array<string, mixed> $fields  The fields of the form.
+ * @param string               $name    phone, slang, details…
+ * @param string               $lang    The language.
+ * @param string               $usual   The usual text.
+ */
+function bkb_field_label( $fields, $name, $lang, $usual ): string {
+	$own = bkb_l( $fields[ $name ]['label'] ?? array(), $lang );
+	if ( '' !== $own ) {
+		return $own;
+	}
+	// "Phone (optional)" without the brackets when the form requires it.
+	return empty( $fields[ $name ]['required'] ) || 'details' === $name ? $usual : (string) preg_replace( '/\s*\([^)]*\)\s*$/u', '', $usual );
+}
+
+/**
+ * The fields of a form in their order, as its script draws them.
+ *
+ * @param array<string, mixed> $f    The fields of the form.
+ * @param array<string, mixed> $t    The texts of the form.
+ * @param string               $lang The language.
+ * @return list<array<string, mixed>>
+ */
+function bkb_front_fields( $f, $t, $lang ): array {
+	$usual = array(
+		'name'    => $t['name'],
+		'email'   => $t['email'],
+		'phone'   => $t['phone'],
+		'slang'   => $t['session_lang'],
+		'details' => $t['details'],
+		'message' => $t['msg'],
+	);
+	$own   = array();
+	foreach ( (array) ( $f['custom'] ?? array() ) as $x ) {
+		$own[ 'x-' . $x['id'] ] = $x;
+	}
+	$out = array();
+	foreach ( Shootbook\Form\Layout::fields( $f ) as $name ) {
+		$x     = (array) ( $own[ $name ] ?? $f[ $name ] ?? array() );
+		$out[] = array(
+			'name'        => $name,
+			'label'       => isset( $own[ $name ] ) ? bkb_l( $x['label'], $lang, 'note' === $x['type'] ? '' : (string) $x['id'] ) : bkb_field_label( $f, $name, $lang, $usual[ $name ] ),
+			'placeholder' => bkb_l( $x['placeholder'] ?? array(), $lang ),
+			'help'        => bkb_l( $x['help'] ?? array(), $lang ),
+			'width'       => Shootbook\Form\Layout::width( $x['width'] ?? '', $name ),
+			'required'    => in_array( $name, array( 'name', 'email' ), true ) || ! empty( $x['required'] ),
+		);
+	}
+	return $out;
 }
 
 /**
@@ -430,6 +490,8 @@ function bkb_front_config( $lang, $form = '' ) {
 	$t  = bkb_t( $lang );
 	$c  = bkb_cfg();
 	$fm = bkb_form( $form );
+	// The texts only this form has.
+	$t = array_merge( $t, array_filter( (array) ( $fm['texts'][ $lang ] ?? array() ), 'is_string' ) );
 	// The form's own button text, if it has one in this language.
 	$own_submit = trim( (string) ( $fm['style']['submit'][ $lang ] ?? '' ) );
 	if ( '' !== $own_submit ) {
@@ -440,6 +502,12 @@ function bkb_front_config( $lang, $form = '' ) {
 		'label'  => bkb_l( $x['label'] ?? array(), $lang, (string) $x['id'] ),
 		'labels' => (array) ( $x['label'] ?? array() ),
 	);
+	// A service or a location with what its card shows.
+	$card = fn( $x ) => $lab( $x ) + array(
+		'desc'  => bkb_l( $x['desc'] ?? array(), $lang ),
+		'image' => (string) ( $x['image'] ?? '' ),
+	);
+	$look = Shootbook\Form\Look::clean( (array) $fm['style'] );
 	$opts = array();
 	foreach ( bkb_form_items( $fm, 'options', $c['options'] ) as $o ) {
 		$opts[] = array_merge(
@@ -470,18 +538,24 @@ function bkb_front_config( $lang, $form = '' ) {
 		'lang'      => $lang,
 		'form'      => $fm['id'],
 		'layout'    => $fm['layout'],
+		'theme'     => $look['theme'],
+		'sections'  => $fm['sections'],
+		'rows'      => $fm['rows'],
+		'choices'   => $look['choices'],
+		'showPrice' => $look['price'],
+		'thanks'    => (string) ( $fm['thanks'][ $lang ] ?? '' ),
 		'days'      => 'request' === $fm['layout'] ? bkb_request_days() : null,
 		'api'       => esc_url_raw( rest_url( 'bk-booking/v1/' ) ),
 		't'         => $t,
 		'privacy'   => bkb_privacy_url( $lang ),
-		'services'  => array_map( fn( $s ) => $lab( $s ) + array( 'price' => (float) ( $s['price'] ?? 0 ) ), bkb_form_items( $fm, 'services', $c['services'] ) ),
+		'services'  => array_map( fn( $s ) => $card( $s ) + array( 'price' => (float) ( $s['price'] ?? 0 ) ), bkb_form_items( $fm, 'services', $c['services'] ) ),
 		'money'     => array(
 			'currency' => (string) ( $c['price']['currency'] ?? '' ),
 			'before'   => ! empty( $c['price']['before'] ),
 			'dec'      => $GLOBALS['wp_locale']->number_format['decimal_point'] ?? '.',
 			'thou'     => $GLOBALS['wp_locale']->number_format['thousands_sep'] ?? ' ',
 		),
-		'locations' => array_map( $lab, bkb_form_items( $fm, 'locations', $c['locations'] ) ),
+		'locations' => array_map( $card, bkb_form_items( $fm, 'locations', $c['locations'] ) ),
 		'packages'  => array_map(
 			fn( $x ) => $lab( $x ) + array(
 				'hours'     => (float) $x['hours'],
@@ -513,16 +587,20 @@ function bkb_front_config( $lang, $form = '' ) {
 					'placeholder' => bkb_l( $x['placeholder'], $lang ),
 					'required'    => ! empty( $x['required'] ),
 					'choices'     => array_map( $lab, (array) $x['choices'] ),
+					'services'    => (array) ( $x['services'] ?? array() ),
+					'locations'   => (array) ( $x['locations'] ?? array() ),
 				),
 				(array) ( $f['custom'] ?? array() )
 			),
+			'list'    => bkb_front_fields( $f, $t, $lang ),
 		),
 		'slang'     => in_array( $lang, $ids, true ) ? $lang : ( in_array( 'en', $ids, true ) ? 'en' : ( $ids[0] ?? '' ) ),
 	);
 }
 
 /**
- * The colors, fonts and corners of a form as CSS variables for its style attribute.
+ * The colors, fonts and corners of a form with the classic look as CSS variables for its style
+ * attribute. The other looks have theirs in bkb_style_css().
  *
  * @param mixed $form The code of the form.
  */
@@ -541,6 +619,34 @@ function bkb_style_attr( $form = '' ) {
 	return $css;
 }
 
+/**
+ * The CSS variables of a form with the neutral look or without one.
+ *
+ * @param mixed $form The code of the form.
+ */
+function bkb_style_css( $form = '' ): string {
+	$f = bkb_form( $form );
+	return str_replace( '<', '', Shootbook\Form\Look::css( (array) apply_filters( 'bkb_style', (array) $f['style'], $f['id'] ), $f['id'] ) );
+}
+
+/**
+ * The stylesheets of a look. The handle of the last one is always "bk-booking".
+ *
+ * @param string $theme classic, neutral or bare.
+ */
+function bkb_enqueue_look( string $theme ): void {
+	if ( 'classic' === $theme ) {
+		wp_enqueue_style( 'bk-booking', BKB_URL . 'assets/booking.css', array(), BKB_VER );
+		return;
+	}
+	if ( 'bare' === $theme ) {
+		wp_enqueue_style( 'bk-booking', BKB_URL . 'assets/booking-base.css', array(), BKB_VER );
+		return;
+	}
+	wp_enqueue_style( 'bk-booking-base', BKB_URL . 'assets/booking-base.css', array(), BKB_VER );
+	wp_enqueue_style( 'bk-booking', BKB_URL . 'assets/booking-neutral.css', array( 'bk-booking-base' ), BKB_VER );
+}
+
 function bkb_shortcode( $atts ) {
 	$atts = shortcode_atts(
 		array(
@@ -552,14 +658,19 @@ function bkb_shortcode( $atts ) {
 	$lang = bkb_page_lang( (string) $atts['lang'] );
 	$form = bkb_form( (string) $atts['form'] )['id'];
 	$t    = bkb_t( $lang );
-	wp_enqueue_style( 'bk-booking', BKB_URL . 'assets/booking.css', array(), BKB_VER );
 	Shootbook\WordPress\Scripts::enqueue( 'bk-booking', 'booking' );
 	wp_add_inline_script( 'bk-booking', 'window.BKB=' . wp_json_encode( apply_filters( 'bkb_front_config', bkb_front_config( $lang, $form ), $lang, $form ) ) . ';', 'before' );
 	do_action( 'bkb_enqueue', $lang );
-	$st  = (array) bkb_form( $form )['style'];
-	$cls = 'bkb' . ( isset( $st['numbers'] ) && ! $st['numbers'] ? ' bkb-nonum' : '' ) . ( ! empty( $st['onecol'] ) ? ' bkb-onecol' : '' );
-	$own = '' !== (string) ( $st['css'] ?? '' ) ? '<style id="bkb-css-' . esc_attr( $form ) . '">' . str_replace( '<', '', (string) $st['css'] ) . '</style>' : '';
-	return '<div class="' . esc_attr( $cls ) . '" id="bkb" data-lang="' . esc_attr( $lang ) . '" data-form="' . esc_attr( $form ) . '" style="' . esc_attr( bkb_style_attr( $form ) ) . '"><p class="bkb-loading">' . esc_html( $t['loading'] ) . '</p></div>' . $own;
+	$st    = (array) bkb_form( $form )['style'];
+	$theme = Shootbook\Form\Look::clean( $st )['theme'];
+	bkb_enqueue_look( $theme );
+	$cls   = implode( ' ', array_merge( array( 'bkb' ), Shootbook\Form\Look::classes( $st ) ) );
+	$attr  = 'classic' === $theme
+		? ' style="' . esc_attr( bkb_style_attr( $form ) ) . '"'
+		: ' data-scheme="' . esc_attr( Shootbook\Form\Look::clean( $st )['scheme'] ) . '"';
+	$css   = 'classic' === $theme ? '' : '<style id="bkb-look-' . esc_attr( $form ) . '">' . bkb_style_css( $form ) . '</style>';
+	$own   = '' !== (string) ( $st['css'] ?? '' ) ? '<style id="bkb-css-' . esc_attr( $form ) . '">' . str_replace( '<', '', (string) $st['css'] ) . '</style>' : '';
+	return $css . '<div class="' . esc_attr( $cls ) . '" id="bkb" data-lang="' . esc_attr( $lang ) . '" data-form="' . esc_attr( $form ) . '"' . $attr . '><p class="bkb-loading">' . esc_html( $t['loading'] ) . '</p></div>' . $own;
 }
 add_shortcode( 'bk_booking', 'bkb_shortcode' );
 add_shortcode( 'booking_calendar', 'bkb_shortcode' );

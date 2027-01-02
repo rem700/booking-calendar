@@ -5,14 +5,19 @@
 import { __ } from '@wordpress/i18n';
 import { esc } from '../../shared/html';
 import { Editor } from './editor';
+import { fullHex } from './contrast';
+import { CssEditor } from './css-editor';
 import { copy, fromHm } from './path';
+import { Preview } from './preview';
 import { general } from './tabs/general';
 import { schedule } from './tabs/schedule';
 import { locations, options, packages, services } from './tabs/catalog';
 import { rules } from './tabs/rules';
-import { fields, forms, style, texts } from './tabs/form';
+import { fields, forms, texts } from './tabs/form';
+import { contrastNotes, css, cssSelector, style } from './tabs/look';
+import { structure } from './tabs/structure';
 import { io, replies } from './tabs/replies';
-import type { AdminConfig, Day } from './types';
+import type { AdminConfig, CustomField, Day } from './types';
 
 type Tab = ( e: Editor ) => string;
 
@@ -25,10 +30,12 @@ const RENDER: Record< string, Tab > = {
 	options,
 	rules,
 	forms,
+	structure,
 	fields,
 	texts,
-	replies,
 	style,
+	css,
+	replies,
 	io,
 };
 
@@ -42,10 +49,12 @@ function tabs(): Array< [ string, string ] > {
 		[ 'options', __( 'Options', 'shootbook' ) ],
 		[ 'rules', __( 'Price rules', 'shootbook' ) ],
 		[ 'forms', __( 'Forms', 'shootbook' ) ],
+		[ 'structure', __( 'Form structure', 'shootbook' ) ],
 		[ 'fields', __( 'Form fields', 'shootbook' ) ],
 		[ 'texts', __( 'Texts', 'shootbook' ) ],
-		[ 'replies', __( 'Reply templates', 'shootbook' ) ],
 		[ 'style', __( 'Appearance', 'shootbook' ) ],
+		[ 'css', __( 'Own CSS', 'shootbook' ) ],
+		[ 'replies', __( 'Reply templates', 'shootbook' ) ],
 		[ 'io', __( 'Import and export', 'shootbook' ) ],
 	];
 }
@@ -63,8 +72,11 @@ export function blank( path: string ): Record< string, unknown > {
 			type: 'text',
 			label: {},
 			placeholder: {},
+			help: {},
 			required: false,
 			choices: [],
+			services: [],
+			locations: [],
 		};
 	}
 	switch ( path ) {
@@ -135,6 +147,24 @@ export function fieldValue(
 	}
 }
 
+/** The part of the WordPress media library the settings use. */
+type MediaLibrary = ( options: unknown ) => {
+	on: ( event: string, fn: () => void ) => void;
+	open: () => void;
+	state: () => {
+		get: ( k: string ) => {
+			first: () => {
+				toJSON: () => {
+					url: string;
+					sizes?: Record< string, { url: string } >;
+				};
+			};
+		};
+	};
+};
+
+const formSel = ( id: string ): string => '[data-form="' + id + '"]';
+
 function start(
 	A: AdminConfig,
 	root: HTMLElement,
@@ -147,80 +177,30 @@ function start(
 		tab = sessionStorage.getItem( 'bkb_tab' ) || 'general';
 	} catch {}
 
-	/* ---------- preview of the form being edited, next to Forms, Form fields and Appearance ---------- */
-	const PREVIEW_TABS = [ 'forms', 'fields', 'style' ];
-	const pv = document.createElement( 'div' );
-	pv.className = 'bkb-preview';
-	pv.hidden = true;
-	pv.innerHTML =
-		'<h2>' +
-		esc( __( 'Preview', 'shootbook' ) ) +
-		' <span class="bkb-preview-name"></span></h2><p class="description">' +
-		esc(
-			__(
-				'Shows the changes before saving. Nothing is sent from it.',
-				'shootbook'
-			)
-		) +
-		'</p><iframe name="bkb-preview-frame" title="' +
-		esc( __( 'Preview', 'shootbook' ) ) +
-		'"></iframe>';
-	const pvForm = document.createElement( 'form' );
-	pvForm.method = 'post';
-	pvForm.target = 'bkb-preview-frame';
-	pvForm.hidden = true;
-	pvForm.innerHTML =
-		'<input type="hidden" name="bkb_preview"><input type="hidden" name="_wpnonce">';
-	form.after( pv, pvForm );
-	const pvFrame = pv.querySelector( 'iframe' )!;
-	window.addEventListener( 'message', ( m ) => {
-		if (
-			m.source === pvFrame.contentWindow &&
-			m.data &&
-			m.data.shootbook &&
-			m.data.type === 'height'
-		) {
-			pvFrame.style.height = Math.max( 200, m.data.h ) + 'px';
-		}
-	} );
-	let pvTimer = 0;
-	/** The admin language when the form speaks it, otherwise the first form language. */
-	function previewLang(): string {
-		const ls = e.langs();
-		const al = String(
-			e.S.admin_lang || document.documentElement.lang || ''
-		)
-			.slice( 0, 2 )
-			.toLowerCase();
-		return ls.indexOf( al ) >= 0 ? al : ls[ 0 ];
-	}
-	function preview(): void {
-		const on = !! A.preview && PREVIEW_TABS.indexOf( tab ) >= 0;
-		pv.hidden = ! on;
-		if ( ! on ) {
+	/* ---------- preview of the form being edited, next to the tabs about forms ---------- */
+	const pv = new Preview( e, form );
+	let editor: CssEditor | null = null;
+	const preview = (): void => pv.show( tab );
+	pv.onPick = ( list ) => {
+		const box = root.querySelector< HTMLElement >( '.bkb-picked' );
+		if ( ! box ) {
 			return;
 		}
-		clearTimeout( pvTimer );
-		pvTimer = window.setTimeout( () => {
-			e.base();
-			const f = e.form < 0 ? null : ( e.S.forms || [] )[ e.form ];
-			pv.querySelector( '.bkb-preview-name' )!.textContent =
-				'· ' + ( f ? f.name || f.id : __( 'Main', 'shootbook' ) );
-			pvForm.action =
-				A.preview!.url +
-				'&lang=' +
-				encodeURIComponent( previewLang() ) +
-				'&form=' +
-				encodeURIComponent( f ? f.id : '' );
-			(
-				pvForm.elements.namedItem( 'bkb_preview' ) as HTMLInputElement
-			 ).value = JSON.stringify( e.S );
-			(
-				pvForm.elements.namedItem( '_wpnonce' ) as HTMLInputElement
-			 ).value = A.preview!.nonce;
-			pvForm.submit();
-		}, 500 );
-	}
+		box.hidden = false;
+		box.innerHTML =
+			esc( __( 'Add a rule for:', 'shootbook' ) ) +
+			' ' +
+			list
+				.map(
+					( x ) =>
+						'<button type="button" class="button" data-act="rule" data-sel="' +
+						esc( x ) +
+						'"><code>' +
+						esc( x ) +
+						'</code></button>'
+				)
+				.join( ' ' );
+	};
 
 	function render(): void {
 		root.innerHTML =
@@ -238,7 +218,75 @@ function start(
 			'</nav><div class="bkb-tab">' +
 			RENDER[ tab ]( e ) +
 			'</div>';
+		const area = document.getElementById( 'bkb-css' );
+		editor = area
+			? new CssEditor( area as HTMLTextAreaElement, A.editor )
+			: null;
 		preview();
+	}
+
+	/** Lets the owner choose a picture from the media library. */
+	function choosePicture( path: string ): void {
+		const media = ( window as unknown as { wp?: { media?: MediaLibrary } } )
+			.wp?.media;
+		if ( ! media ) {
+			return;
+		}
+		const frame = media( {
+			title: __( 'Choose a picture', 'shootbook' ),
+			library: { type: 'image' },
+			multiple: false,
+		} );
+		frame.on( 'select', () => {
+			const x = frame.state().get( 'selection' ).first().toJSON();
+			e.set(
+				path,
+				( x.sizes && ( x.sizes.large || x.sizes.full ) )?.url || x.url
+			);
+			render();
+		} );
+		frame.open();
+	}
+
+	/** Moves a name in an order up or down. */
+	function moveName( t: HTMLElement ): void {
+		const path = t.getAttribute( 'data-path' )!;
+		const list = e.order(
+			path,
+			t.getAttribute( 'data-known' )!.split( ',' )
+		);
+		const i = list.indexOf( t.getAttribute( 'data-name' )! );
+		const to = i + parseInt( t.getAttribute( 'data-d' )!, 10 );
+		if ( i < 0 || to < 0 || to >= list.length ) {
+			return;
+		}
+		list.splice( to, 0, list.splice( i, 1 )[ 0 ] );
+		e.set( path, list );
+		render();
+	}
+
+	/** After a code is changed: the order and the CSS of the form name the field or the form by it. */
+	function codeChanged( p: string, was: string, now: string ): void {
+		const field = p.match( /^(.*?)fields\.custom\.\d+\.id$/ );
+		if ( field ) {
+			const order = e.get( field[ 1 ] + 'fields.order' ) as
+				string[] | undefined;
+			if ( order && order.length ) {
+				e.set(
+					field[ 1 ] + 'fields.order',
+					order.map( ( x ) => ( x === 'x-' + was ? 'x-' + now : x ) )
+				);
+			}
+			e.open.add( 'x-' + now );
+		}
+		const f = p.match( /^(forms\.\d+\.)id$/ );
+		const own = f ? e.get( f[ 1 ] + 'style.css' ) : '';
+		if ( f && own ) {
+			e.set(
+				f[ 1 ] + 'style.css',
+				String( own ).split( formSel( was ) ).join( formSel( now ) )
+			);
+		}
 	}
 
 	function importSettings(): void {
@@ -289,8 +337,24 @@ function start(
 				id: 'form' + n,
 				name: __( 'Form', 'shootbook' ) + ' ' + n,
 				fields: copy( e.S.fields ),
-				style: copy( e.S.style || {} ),
+				style: {
+					...copy( e.S.style || {} ),
+					css: String( ( e.S.style || {} ).css || '' )
+						.split( formSel( 'main' ) )
+						.join( formSel( 'form' + n ) ),
+				},
+				layout: e.S.layout,
+				sections: copy( e.S.sections || [] ),
+				rows: copy( e.S.rows || [] ),
 			} );
+		} else if ( act === 'add' && /(^|\.)fields\.custom$/.test( path ) ) {
+			const ids = ( list as CustomField[] ).map( ( f ) => f.id );
+			let n = list.length + 1;
+			while ( ids.indexOf( 'field' + n ) >= 0 ) {
+				n++;
+			}
+			list.push( { ...blank( path ), id: 'field' + n } );
+			e.open.add( 'x-field' + n );
 		} else if ( act === 'add' ) {
 			list.push( blank( path ) );
 		}
@@ -307,7 +371,8 @@ function start(
 	}
 
 	root.addEventListener( 'click', ( ev ) => {
-		const t = ev.target as HTMLElement;
+		const el = ev.target as HTMLElement;
+		const t = el.closest< HTMLElement >( '[data-act]' ) || el;
 		if ( t.getAttribute( 'data-tab' ) ) {
 			ev.preventDefault();
 			tab = t.getAttribute( 'data-tab' )!;
@@ -344,8 +409,47 @@ function start(
 			importSettings();
 			return;
 		}
+		if ( act === 'order' ) {
+			moveName( t );
+			return;
+		}
+		if ( act === 'picture' ) {
+			choosePicture( t.getAttribute( 'data-path' )! );
+			return;
+		}
+		if ( act === 'colors-reset' ) {
+			e.set( t.getAttribute( 'data-path' )!, {} );
+			render();
+			return;
+		}
+		if ( act === 'inspect' ) {
+			const on = t.getAttribute( 'aria-pressed' ) !== 'true';
+			t.setAttribute( 'aria-pressed', String( on ) );
+			t.classList.toggle( 'button-primary', on );
+			pv.inspect( on );
+			return;
+		}
+		if ( act === 'rule' ) {
+			const sel = t.closest( '[data-sel]' )!.getAttribute( 'data-sel' )!;
+			editor?.add( sel + ' {\n\t\n}', 2 );
+			return;
+		}
 		listAction( act, t );
 	} );
+
+	root.addEventListener(
+		'toggle',
+		( ev ) => {
+			const d = ev.target as HTMLDetailsElement;
+			const name = d.getAttribute ? d.getAttribute( 'data-field' ) : null;
+			if ( name && d.open ) {
+				e.open.add( name );
+			} else if ( name ) {
+				e.open.delete( name );
+			}
+		},
+		true
+	);
 
 	/** The values of the checked boxes of one list. */
 	function checkedValues( attr: string, path: string ): string[] {
@@ -357,8 +461,54 @@ function start(
 		);
 	}
 
+	/** A colour of the neutral look: the square and the code next to it change together. */
+	function onColor( t: HTMLInputElement ): void {
+		const path = t.getAttribute( 'data-color' )!;
+		const scheme = t.getAttribute( 'data-scheme' )!;
+		const v = fullHex( t.value );
+		if ( ! v ) {
+			return; // Still being typed.
+		}
+		// PHP sends an empty list as [], which would lose the names of the colours in JSON.
+		const list = path.slice( 0, path.lastIndexOf( '.' ) );
+		const all = path.slice( 0, path.lastIndexOf( '.', list.length - 1 ) );
+		[ all, list ].forEach( ( x ) => {
+			if ( ! e.get( x ) || Array.isArray( e.get( x ) ) ) {
+				e.set( x, {} );
+			}
+		} );
+		e.set( path, v );
+		root.querySelectorAll< HTMLInputElement >(
+			'[data-color="' + path + '"]'
+		).forEach( ( x ) => {
+			if ( x !== t ) {
+				x.value = v;
+			}
+		} );
+		root.querySelector( '[data-contrast="' + scheme + '"]' )!.innerHTML =
+			contrastNotes( e, scheme );
+	}
+
 	function onField( ev: Event ): void {
 		const t = ev.target as HTMLInputElement;
+		if ( t.id === 'bkb-recipe' ) {
+			if ( ev.type === 'change' && t.value ) {
+				const x = A.recipes[ parseInt( t.value, 10 ) ];
+				editor?.add(
+					'/* ' +
+						x.title +
+						' */\n' +
+						x.css.split( '%form%' ).join( cssSelector( e ) ),
+					1
+				);
+				t.value = '';
+			}
+			return;
+		}
+		if ( t.hasAttribute( 'data-color' ) ) {
+			onColor( t );
+			return;
+		}
 		if ( t.hasAttribute( 'data-formpick' ) ) {
 			e.form = parseInt( t.value, 10 );
 			render();
@@ -430,14 +580,20 @@ function start(
 		const ty = t.getAttribute( 'data-t' );
 		const v = fieldValue( ty, t );
 		// An empty text is removed, so the default text of that language is used.
-		if ( /^texts\./.test( p ) && v === '' ) {
-			const tp = p.split( '.' );
-			if ( e.S.texts && e.S.texts[ tp[ 1 ] ] ) {
-				delete e.S.texts[ tp[ 1 ] ][ tp[ 2 ] ];
+		const tp = p.match( /^((?:forms\.\d+\.)?texts\.\w+)\.(\w+)$/ );
+		if ( tp && v === '' ) {
+			const own = e.get( tp[ 1 ] ) as
+				Record< string, string > | undefined;
+			if ( own ) {
+				delete own[ tp[ 2 ] ];
 			}
 			return;
 		}
+		const was = String( e.get( p ) ?? '' );
 		e.set( p, v );
+		if ( ty === 'formid' && was !== v ) {
+			codeChanged( p, was, String( v ) );
+		}
 		if (
 			t.getAttribute( 'data-rerender' ) ||
 			( ev.type === 'change' &&

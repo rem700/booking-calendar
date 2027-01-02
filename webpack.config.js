@@ -13,6 +13,7 @@ module.exports = {
 		replies: './js/admin/replies.ts',
 		ai: './js/admin/ai.ts',
 		instagram: './js/admin/instagram.ts',
+		guide: './js/admin/guide.ts',
 		'form-preview': './js/admin/form-preview.ts',
 	},
 	output: {
