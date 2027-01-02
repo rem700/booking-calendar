@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace Shootbook\Tests\Core;
 
 use PHPUnit\Framework\TestCase;
-use Shootbook\Core\AdminLanguage;
+use Shootbook\WordPress\AdminLanguage;
 
 /**
  * The admin_lang setting picks the locale and the bundled script translations.

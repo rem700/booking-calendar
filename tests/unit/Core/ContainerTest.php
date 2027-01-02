@@ -14,7 +14,7 @@ use Shootbook\Catalog\Catalog;
 use Shootbook\Core\Container;
 use Shootbook\Core\ContainerException;
 use Shootbook\Core\Settings;
-use Shootbook\Core\Upgrade;
+use Shootbook\WordPress\Upgrade;
 use Shootbook\Tests\Fakes\ArraySettings;
 use stdClass;
 
