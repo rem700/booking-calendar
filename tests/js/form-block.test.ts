@@ -15,7 +15,7 @@ describe( 'the lists of the form block', () => {
 	} );
 
 	it( 'keeps a form and a language that were deleted from the settings', () => {
-		expect( formOptions( forms, 'old' ).at( -1 ) ).toEqual( {
+		expect( formOptions( forms, 'old' ).pop() ).toEqual( {
 			value: 'old',
 			label: 'old',
 		} );
