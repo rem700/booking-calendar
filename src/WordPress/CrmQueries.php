@@ -9,11 +9,38 @@ declare(strict_types=1);
 
 namespace Shootbook\WordPress;
 
+use Shootbook\Booking\BookingRepository;
+
 /**
  * The read side of the CRM tables: the client list with search and stages, open tasks,
  * and the report by source, stage and lost reason.
  */
 final class CrmQueries {
+
+	/**
+	 * Sets up the service.
+	 *
+	 * @param BookingRepository $bookings The requests.
+	 */
+	public function __construct( private readonly BookingRepository $bookings ) {
+	}
+
+	/**
+	 * The client's latest request that still exists, for the client card.
+	 *
+	 * @param int $client_id Client id.
+	 * @return array<string, mixed>|null
+	 */
+	public function latest_booking( int $client_id ): ?array {
+		global $wpdb;
+		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT booking_id FROM ' . TableClientRepository::table( 'events' ) . " WHERE client_id = %d AND type = 'request' AND booking_id > 0 ORDER BY created DESC, id DESC LIMIT 5", $client_id ) ); // phpcs:ignore WordPress.DB
+		foreach ( $ids as $id ) {
+			if ( get_post( (int) $id ) && 'trash' !== get_post_status( (int) $id ) ) {
+				return $this->bookings->get( (int) $id );
+			}
+		}
+		return null;
+	}
 
 	/**
 	 * One page of clients, newest contact first, with the number of requests of each.

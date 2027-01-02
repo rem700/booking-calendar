@@ -11,11 +11,21 @@ namespace Shootbook\WordPress;
 
 use Shootbook\Crm\CrmTexts;
 use Shootbook\Crm\Stage;
+use Shootbook\WordPress\Booking\BookingSummary;
 
 /**
  * The history's texts, translated in the admin language.
  */
 final class WordPressCrmTexts implements CrmTexts {
+
+	/**
+	 * Sets up the service.
+	 *
+	 * @param BookingSummary $summary Bookings as text.
+	 * @param SiteProfile    $site    Language of the team.
+	 */
+	public function __construct( private readonly BookingSummary $summary, private readonly SiteProfile $site ) {
+	}
 
 	/**
 	 * Name of a stage.
@@ -57,6 +67,6 @@ final class WordPressCrmTexts implements CrmTexts {
 	 * @param array<string, mixed> $booking The request.
 	 */
 	public function request( array $booking ): string {
-		return bkb_summary( $booking, bkb_admin_lang(), true ) . ( $booking['msg'] ? "\n\n" . __( 'Message:', 'shootbook' ) . "\n" . $booking['msg'] : '' );
+		return $this->summary->text( $booking, $this->site->admin_language(), true ) . ( $booking['msg'] ? "\n\n" . __( 'Message:', 'shootbook' ) . "\n" . $booking['msg'] : '' );
 	}
 }

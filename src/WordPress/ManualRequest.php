@@ -9,7 +9,15 @@ declare(strict_types=1);
 
 namespace Shootbook\WordPress;
 
+use Shootbook\Booking\BookingRepository;
+use Shootbook\Catalog\Catalog;
 use Shootbook\Crm\ClientRepository;
+use Shootbook\Crm\CrmJournal;
+use Shootbook\Crm\InstagramHandle;
+use Shootbook\Crm\StageLabels;
+use Shootbook\Schedule\Slots;
+use Shootbook\WordPress\Admin\CrmMarkup;
+use Shootbook\WordPress\Booking\BookingSummary;
 
 /**
  * A request that did not come through the site: from Instagram, by phone, in person.
@@ -20,11 +28,29 @@ use Shootbook\Crm\ClientRepository;
 final class ManualRequest {
 
 	/**
-	 * Sets up the form handler.
+	 * Sets up the service.
 	 *
-	 * @param ClientRepository $clients Clients and their history.
+	 * @param ClientRepository  $clients Clients and their history.
+	 * @param CrmMarkup         $markup Parts of the client pages.
+	 * @param StageLabels       $stages Names of the stages.
+	 * @param Catalog           $catalog Services, locations, packages and options.
+	 * @param Slots             $slots Free times.
+	 * @param CrmJournal        $journal The history of the clients.
+	 * @param SiteProfile       $site Name, languages and addresses of the site.
+	 * @param BookingSummary    $summary A request as text.
+	 * @param BookingRepository $bookings Requests.
 	 */
-	public function __construct( private readonly ClientRepository $clients ) {
+	public function __construct(
+		private readonly ClientRepository $clients,
+		private readonly CrmMarkup $markup,
+		private readonly StageLabels $stages,
+		private readonly Catalog $catalog,
+		private readonly Slots $slots,
+		private readonly CrmJournal $journal,
+		private readonly SiteProfile $site,
+		private readonly BookingSummary $summary,
+		private readonly BookingRepository $bookings
+	) {
 	}
 
 	/**
@@ -36,19 +62,19 @@ final class ManualRequest {
 	public function add( array $p ): array {
 		$cid   = (int) ( $p['client'] ?? 0 );
 		$name  = sanitize_text_field( (string) ( $p['name'] ?? '' ) );
-		$ig    = bkb_crm_ig_handle( $p['instagram'] ?? '' );
+		$ig    = InstagramHandle::normalize( (string) ( $p['instagram'] ?? '' ) );
 		$email = strtolower( sanitize_email( (string) ( $p['email'] ?? '' ) ) );
 		$phone = sanitize_text_field( (string) ( $p['phone'] ?? '' ) );
-		$src   = in_array( $p['source'] ?? '', bkb_crm_manual_sources(), true ) ? $p['source'] : __( 'Other', 'shootbook' );
+		$src   = in_array( $p['source'] ?? '', $this->markup->manual_sources(), true ) ? $p['source'] : __( 'Other', 'shootbook' );
 		$lang  = sanitize_key( (string) ( $p['lang'] ?? '' ) );
-		$stage = isset( bkb_crm_stages()[ $p['stage'] ?? '' ] ) ? $p['stage'] : 'new';
+		$stage = isset( $this->stages->all()[ $p['stage'] ?? '' ] ) ? $p['stage'] : 'new';
 		if ( '' === $name || ( '' === $ig && '' === $email && '' === $phone ) ) {
 			return array( $cid, 'contact' );
 		}
-		$svc   = bkb_service( (string) ( $p['service'] ?? '' ) ) ? (string) $p['service'] : '';
-		$loc   = bkb_location( (string) ( $p['location'] ?? '' ) ) ? (string) $p['location'] : '';
-		$hours = bkb_valid_duration( $p['hours'] ?? 0 ) ?? bkb_durations()[0];
-		$pk    = 0 === strpos( (string) ( $p['hours'] ?? '' ), 'p:' ) ? bkb_package( substr( (string) $p['hours'], 2 ) ) : null;
+		$svc   = $this->catalog->service( (string) ( $p['service'] ?? '' ) ) ? (string) $p['service'] : '';
+		$loc   = $this->catalog->location( (string) ( $p['location'] ?? '' ) ) ? (string) $p['location'] : '';
+		$hours = $this->slots->schedule()->valid_duration( $p['hours'] ?? 0 ) ?? $this->slots->schedule()->durations()[0];
+		$pk    = 0 === strpos( (string) ( $p['hours'] ?? '' ), 'p:' ) ? $this->catalog->package( substr( (string) $p['hours'], 2 ) ) : null;
 		if ( $pk ) {
 			$hours = (float) $pk['hours'];
 		}
@@ -63,14 +89,14 @@ final class ManualRequest {
 		}
 
 		// The client: the one we came from, or the same Instagram / e-mail, or a new one.
-		$c = $cid ? bkb_crm_client( $cid ) : null;
+		$c = $cid ? $this->clients->find( (int) $cid ) : null;
 		if ( ! $c && $ig ) {
-			$c = bkb_crm_client_by_instagram( $ig );
+			$c = $this->clients->find_by_instagram( (string) $ig );
 		}
 		if ( ! $c && $email ) {
-			$c = bkb_crm_client_by_email( $email );
+			$c = $this->clients->find_by_email( (string) $email );
 		}
-		$now = bkb_crm_now();
+		$now = $this->journal->now();
 		if ( $c ) {
 			$cid  = (int) $c['id'];
 			$data = array(
@@ -90,7 +116,7 @@ final class ManualRequest {
 			if ( '' === $c['source'] ) {
 				$data['source'] = $src;
 			}
-			bkb_crm_update_client( $cid, $data );
+			$this->clients->update( (int) $cid, (array) $data );
 		} else {
 			$cid = $this->clients->insert(
 				array(
@@ -118,7 +144,7 @@ final class ManualRequest {
 				array(
 					'post_type'   => 'bk_booking',
 					'post_status' => 'publish',
-					'post_title'  => trim( sprintf( '%s — %s — %s (%s)', $start->format( 'Y-m-d H:i' ), $svc ? bkb_service_label( $svc, 'en' ) : bkb_site_name(), $name, $src ) ),
+					'post_title'  => trim( sprintf( '%s — %s — %s (%s)', $start->format( 'Y-m-d H:i' ), $svc ? $this->catalog->service_label( $svc, 'en' ) : $this->site->name(), $name, $src ) ),
 				)
 			);
 			if ( $bid && ! is_wp_error( $bid ) ) {
@@ -137,10 +163,10 @@ final class ManualRequest {
 					'details'  => '',
 					'slang'    => $lang,
 					'msg'      => $msg,
-					'ui'       => in_array( $lang, bkb_langs(), true ) ? $lang : bkb_langs()[0],
+					'ui'       => in_array( $lang, $this->site->languages(), true ) ? $lang : $this->site->languages()[0],
 					'page'     => '',
 					'start'    => $start->getTimestamp(),
-					'end'      => $start->getTimestamp() + bkb_block_seconds( $hours ),
+					'end'      => $start->getTimestamp() + $this->slots->schedule()->block_seconds( (float) $hours ),
 					'status'   => $status,
 					'manual'   => $src,
 					'client'   => $cid,
@@ -153,7 +179,7 @@ final class ManualRequest {
 			}
 		}
 		if ( $bid ) {
-			$body = bkb_summary( bkb_get( $bid ), bkb_admin_lang(), false );
+			$body = $this->summary->text( (array) $this->bookings->get( (int) $bid ), (string) $this->site->admin_language(), (bool) false );
 		} else {
 			$lines = array();
 			if ( $start ) {
@@ -161,13 +187,13 @@ final class ManualRequest {
 				$lines[] = sprintf( __( 'Date: %s (the time is not held in the calendar)', 'shootbook' ), $start->format( 'd.m.Y H:i' ) );
 			}
 			if ( $svc ) {
-				$lines[] = __( 'Service:', 'shootbook' ) . ' ' . bkb_service_label( $svc, bkb_admin_lang() );
+				$lines[] = __( 'Service:', 'shootbook' ) . ' ' . $this->catalog->service_label( $svc, (string) $this->site->admin_language() );
 			}
 			if ( $loc && ( $start || $svc ) ) {
-				$lines[] = __( 'Location:', 'shootbook' ) . ' ' . bkb_location_label( $loc, bkb_admin_lang() );
+				$lines[] = __( 'Location:', 'shootbook' ) . ' ' . $this->catalog->location_label( $loc, (string) $this->site->admin_language() );
 			}
 			if ( $pk ) {
-				$lines[] = __( 'Package:', 'shootbook' ) . ' ' . bkb_package_label( $pk['id'], bkb_admin_lang() );
+				$lines[] = __( 'Package:', 'shootbook' ) . ' ' . $this->catalog->package_label( $pk['id'], (string) $this->site->admin_language() );
 			}
 			if ( $start || $svc ) {
 				/* translators: %s: number of hours */
@@ -180,16 +206,16 @@ final class ManualRequest {
 		}
 		$body = trim( $body . ( $msg ? "\n\n" . $msg : '' ) );
 		$body = '' === $body ? __( 'Request without details', 'shootbook' ) : $body;
-		bkb_crm_add_event(
-			$cid,
+		$this->journal->add_event(
+			(int) $cid,
 			'request',
-			$body,
+			(string) $body,
 			array(
 				'booking_id' => (int) $bid,
 				'source'     => $src,
 			)
 		);
-		bkb_crm_set_stage( $cid, $stage );
+		$this->journal->set_stage( (int) $cid, (string) $stage );
 		$task = sanitize_text_field( (string) ( $p['task'] ?? '' ) );
 		if ( '' !== $task ) {
 			$extra = array();
@@ -198,7 +224,7 @@ final class ManualRequest {
 			if ( $day ) {
 				$extra['due'] = gmdate( 'Y-m-d H:i:s', $day->setTime( 9, 0 )->getTimestamp() );
 			}
-			bkb_crm_add_event( $cid, 'task', $task, $extra );
+			$this->journal->add_event( (int) $cid, 'task', (string) $task, (array) $extra );
 		}
 		return array( $cid, '' );
 	}
