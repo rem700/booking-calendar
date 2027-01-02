@@ -2,6 +2,8 @@
 /**
  * Google Calendar in the admin: the connection page, the calendar address for other apps,
  * and the Google line in a request.
+ *
+ * @package Shootbook
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,37 +15,61 @@ if ( ! defined( 'ABSPATH' ) ) {
  * The functions below stay for add-ons.
  */
 
+/**
+ * See Shootbook\WordPress\Admin\GoogleCalendarScreen::action_url().
+ *
+ * @param mixed $action Action.
+ * @return string
+ */
 function bkb_gcal_post_url( $action ) {
 	return Shootbook\WordPress\Admin\GoogleCalendarScreen::action_url( (string) $action );
 }
 
+/**
+ * See Shootbook\WordPress\Admin\GoogleCalendarScreen::page().
+ *
+ * @return void
+ */
 function bkb_gcal_page() {
 	bkb_service_of( Shootbook\WordPress\Admin\GoogleCalendarScreen::class )->page();
 }
 
+/**
+ * See Shootbook\WordPress\Admin\GoogleCalendarScreen::part().
+ *
+ * @param mixed $o O.
+ * @return void
+ */
 function bkb_gcal_setup_box( $o = null ) {
 	bkb_service_of( Shootbook\WordPress\Admin\GoogleCalendarScreen::class )->part( 'setup' );
 }
 
+/**
+ * See Shootbook\WordPress\Admin\GoogleCalendarScreen::part().
+ *
+ * @param mixed $o O.
+ * @return void
+ */
 function bkb_gcal_connected_box( $o = null ) {
 	bkb_service_of( Shootbook\WordPress\Admin\GoogleCalendarScreen::class )->part( 'connected' );
 }
 
+/**
+ * See Shootbook\WordPress\Admin\FormActions::guard().
+ *
+ * @param mixed $action Action.
+ * @return void
+ */
 function bkb_gcal_check( $action ) {
 	Shootbook\WordPress\Admin\FormActions::guard( fn() => current_user_can( 'manage_options' ), fn() => (string) $action );
 }
 
-/** The Google line in a request. */
+/**
+ * The Google line in a request.
+ *
+ * @param mixed $id Request id.
+ * @return string
+ */
 function bkb_gcal_request_line( $id ) {
-	if ( ! bkb_gcal_connected() ) {
-		return '';
-	}
-	$err = (string) get_post_meta( $id, '_bkb_gcal_error', true );
-	if ( get_post_meta( $id, '_bkb_gcal_dirty', true ) ) {
-		return '<span style="color:#b32d2e">' . esc_html( __( 'Not sent to Google yet, the site tries again every hour.', 'shootbook' ) . ( $err ? ' ' . $err : '' ) ) . '</span>';
-	}
-	if ( get_post_meta( $id, '_bkb_gcal_id', true ) ) {
-		return esc_html__( 'In Google Calendar.', 'shootbook' );
-	}
-	return esc_html__( 'Not in Google Calendar.', 'shootbook' );
+	return bkb_service_of( Shootbook\WordPress\Admin\GoogleCalendarScreen::class )->request_line( (int) $id );
 }

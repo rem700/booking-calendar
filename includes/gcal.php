@@ -12,6 +12,8 @@
  *
  * Each site uses its own OAuth client from Google Cloud. The keys are kept in their own
  * option, never in the Shootbook settings export.
+ *
+ * @package Shootbook
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -23,562 +25,277 @@ define( 'BKB_GCAL_SCOPES', 'https://www.googleapis.com/auth/calendar.events http
 
 /* ---------- settings ---------- */
 
+/**
+ * One value of the account, or all of them.
+ *
+ * @param mixed $key The value, or null for all.
+ * @return mixed
+ */
 function bkb_gcal_get( $key = null ) {
-	$o = wp_parse_args(
-		(array) get_option( 'bkb_gcal', array() ),
-		array(
-			'client_id'     => '',
-			'client_secret' => '',
-			'refresh'       => '',
-			'token'         => '',
-			'expires'       => 0,
-			'account'       => '',
-			'calendar'      => '',
-			'calendar_name' => '',
-			'pending'       => false,
-			'busy'          => true,
-			'last_error'    => '',
-			'last_push'     => 0,
-		)
-	);
-	return null === $key ? $o : $o[ $key ];
+	return bkb_service_of( Shootbook\WordPress\OptionGoogleAccount::class )->get( $key );
 }
 
+/**
+ * Changes values of the account.
+ *
+ * @param mixed $data Values to change.
+ * @return void
+ */
 function bkb_gcal_set( $data ) {
-	update_option( 'bkb_gcal', array_merge( bkb_gcal_get(), $data ), false );
+	bkb_service_of( Shootbook\WordPress\OptionGoogleAccount::class )->set( (array) $data );
 }
 
+/**
+ * Whether an account and a calendar are chosen.
+ *
+ * @return bool
+ */
 function bkb_gcal_connected() {
-	$o = bkb_gcal_get();
-	return '' !== $o['refresh'] && '' !== $o['calendar'];
+	return bkb_service_of( Shootbook\WordPress\OptionGoogleAccount::class )->connected();
 }
 
-/** The address Google sends the owner back to after signing in. It goes into the OAuth client in Google Cloud. */
+/**
+ * The address Google sends the owner back to after signing in. It goes into the OAuth client in Google Cloud.
+ *
+ * @return string
+ */
 function bkb_gcal_redirect_uri() {
-	return admin_url( 'admin-post.php' );
+	return Shootbook\WordPress\Google\GoogleSignIn::redirect_uri();
 }
 
 /* ---------- calls ---------- */
 
-/** A fresh access token, renewed with the refresh token when the old one is about to end. */
+/**
+ * A fresh access token, renewed with the refresh token when the old one is about to end.
+ *
+ * @return string|WP_Error
+ */
 function bkb_gcal_token() {
-	$o = bkb_gcal_get();
-	if ( '' === $o['refresh'] ) {
-		return new WP_Error( 'bkb_gcal', 'not connected' );
-	}
-	if ( '' !== $o['token'] && $o['expires'] > time() + 60 ) {
-		return $o['token'];
-	}
-	$r = bkb_gcal_oauth(
-		array(
-			'grant_type'    => 'refresh_token',
-			'refresh_token' => $o['refresh'],
-		)
-	);
-	if ( is_wp_error( $r ) ) {
-		// Access was taken back in the Google account, or the app is in Testing and the 7 days are over.
-		if ( 'invalid_grant' === $r->get_error_code() ) {
-			$r = new WP_Error( 'bkb_gcal_off', __( 'Google no longer gives access. Sign in again.', 'shootbook' ) );
-			bkb_gcal_set(
-				array(
-					'refresh'    => '',
-					'token'      => '',
-					'last_error' => $r->get_error_message(),
-				)
-			);
-		}
-		return $r;
-	}
-	bkb_gcal_set(
-		array(
-			'token'   => (string) $r['access_token'],
-			'expires' => time() + (int) ( $r['expires_in'] ?? 3600 ),
-		)
-	);
-	return (string) $r['access_token'];
+	return bkb_service_of( Shootbook\WordPress\Google\GoogleClient::class )->token();
 }
 
-/** A call to Google's token endpoint with the site's client. */
+/**
+ * A call to Google's token endpoint with the site's client.
+ *
+ * @param mixed $args Arguments.
+ * @return array<string, mixed>|WP_Error
+ */
 function bkb_gcal_oauth( $args ) {
-	$o   = bkb_gcal_get();
-	$res = bkb_http(
-		Shootbook\Core\Http\HttpRequest::form(
-			'https://oauth2.googleapis.com/token',
-			$args + array(
-				'client_id'     => $o['client_id'],
-				'client_secret' => $o['client_secret'],
-			)
-		)
-	);
-	if ( is_wp_error( $res ) ) {
-		return $res;
-	}
-	$body = $res->json();
-	if ( ! is_array( $body ) || empty( $body['access_token'] ) ) {
-		$code = is_array( $body ) && ! empty( $body['error'] ) ? (string) $body['error'] : 'http_' . $res->status;
-		$msg  = is_array( $body ) && ! empty( $body['error_description'] ) ? (string) $body['error_description'] : $code;
-		return new WP_Error( $code, $msg );
-	}
-	return $body;
+	return bkb_service_of( Shootbook\WordPress\Google\GoogleClient::class )->oauth( (array) $args );
 }
 
 /**
  * A call to the Calendar API.
  *
- * @param string     $method GET, POST, PATCH or DELETE.
- * @param string     $path   Path after /calendar/v3/.
- * @param array      $query  Query arguments.
- * @param array|null $body   JSON body.
- * @return array|WP_Error The answer; the error code is the HTTP status for Google's errors.
+ * @param string                    $method GET, POST, PATCH or DELETE.
+ * @param string                    $path   Path after /calendar/v3/.
+ * @param array<string, int|string> $query  Query arguments.
+ * @param array<string, mixed>|null $body   JSON body.
+ * @return array<string, mixed>|WP_Error The answer; the error code is the HTTP status for Google's errors.
  */
 function bkb_gcal_call( $method, $path, $query = array(), $body = null ) {
-	$token = bkb_gcal_token();
-	if ( is_wp_error( $token ) ) {
-		return $token;
-	}
-	$url  = add_query_arg( array_map( 'rawurlencode', $query ), BKB_GCAL_API . $path );
-	$auth = array( 'Authorization' => 'Bearer ' . $token );
-	$res  = bkb_http( null !== $body ? Shootbook\Core\Http\HttpRequest::json( $method, $url, $body, $auth ) : new Shootbook\Core\Http\HttpRequest( $method, $url, $auth ) );
-	if ( is_wp_error( $res ) ) {
-		return $res;
-	}
-	$code = $res->status;
-	$data = $res->json();
-	if ( $code >= 300 ) {
-		$msg = is_array( $data ) && ! empty( $data['error']['message'] ) ? (string) $data['error']['message'] : 'HTTP ' . $code;
-		return new WP_Error( (string) $code, $msg );
-	}
-	return is_array( $data ) ? $data : array();
+	return bkb_service_of( Shootbook\WordPress\Google\GoogleClient::class )->request( (string) $method, (string) $path, (array) $query, $body );
 }
 
+/**
+ * Path of the events of a calendar; the chosen one by default.
+ *
+ * @param mixed $cal Calendar ID.
+ * @return string
+ */
 function bkb_gcal_cal_path( $cal = null ) {
-	return Shootbook\Calendar\Google\GoogleSync::events_path( null === $cal ? (string) bkb_gcal_get( 'calendar' ) : (string) $cal );
+	return bkb_service_of( Shootbook\WordPress\OptionGoogleAccount::class )->events_path( $cal );
 }
 
 /* ---------- signing in ---------- */
 
-/** Where the "Sign in with Google" button leads. */
-function bkb_gcal_auth_url() {
-	$state = wp_generate_password( 24, false );
-	set_transient( 'bkb_gcal_state_' . get_current_user_id(), $state, 30 * MINUTE_IN_SECONDS );
-	return add_query_arg(
-		array_map(
-			'rawurlencode',
-			array(
-				'client_id'              => bkb_gcal_get( 'client_id' ),
-				'redirect_uri'           => bkb_gcal_redirect_uri(),
-				'response_type'          => 'code',
-				'scope'                  => BKB_GCAL_SCOPES,
-				'access_type'            => 'offline',
-				'prompt'                 => 'consent',
-				'include_granted_scopes' => 'true',
-				'state'                  => 'bkb_gcal.' . $state,
-			)
-		),
-		'https://accounts.google.com/o/oauth2/v2/auth'
-	);
-}
-
-function bkb_gcal_back( $msg, $err = '' ) {
-	if ( '' !== $err ) {
-		set_transient( 'bkb_gcal_err', $err, 120 );
-	}
-	wp_safe_redirect( admin_url( 'edit.php?post_type=bk_booking&page=bkb-gcal&bkb_gcal=' . $msg ) );
-	exit;
-}
-
-/*
- * Google sends the owner back to admin-post.php with ?code=…&state=bkb_gcal.…; admin-post.php
- * without an action runs the "admin_post" hook.
+/**
+ * Where the "Sign in with Google" button leads.
+ *
+ * @return string
  */
-add_action(
-	'admin_post',
-	function () {
-		$state = (string) wp_unslash( $_GET['state'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		if ( 0 !== strpos( $state, 'bkb_gcal.' ) ) {
-			return;
-		}
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( 'Forbidden' );
-		}
-		$key  = 'bkb_gcal_state_' . get_current_user_id();
-		$want = (string) get_transient( $key );
-		delete_transient( $key );
-		if ( '' === $want || ! hash_equals( 'bkb_gcal.' . $want, $state ) ) {
-			bkb_gcal_back( 'err', __( 'The sign-in link is old. Try again.', 'shootbook' ) );
-		}
-		if ( ! empty( $_GET['error'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-			bkb_gcal_back( 'err', sanitize_text_field( wp_unslash( $_GET['error'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
-		}
-		$r = bkb_gcal_oauth(
-			array(
-				'grant_type'   => 'authorization_code',
-				'code'         => sanitize_text_field( wp_unslash( $_GET['code'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification
-				'redirect_uri' => bkb_gcal_redirect_uri(),
-			)
-		);
-		if ( is_wp_error( $r ) ) {
-			bkb_gcal_back( 'err', $r->get_error_message() );
-		}
-		if ( empty( $r['refresh_token'] ) ) {
-			bkb_gcal_back( 'err', __( 'Google did not give a key for constant access. Remove the access of this app in your Google account and sign in again.', 'shootbook' ) );
-		}
-		bkb_gcal_set(
-			array(
-				'refresh'    => (string) $r['refresh_token'],
-				'token'      => (string) $r['access_token'],
-				'expires'    => time() + (int) ( $r['expires_in'] ?? 3600 ),
-				'last_error' => '',
-			)
-		);
-		// The main calendar of the account until another one is chosen.
-		$list = bkb_gcal_calendars();
-		if ( is_wp_error( $list ) ) {
-			bkb_gcal_back( 'err', $list->get_error_message() );
-		}
-		$main = null;
-		foreach ( $list as $c ) {
-			if ( ! empty( $c['primary'] ) ) {
-				$main = $c;
-			}
-		}
-		$cur = bkb_gcal_get( 'calendar' );
-		$ids = array_column( $list, 'id' );
-		if ( $main ) {
-			bkb_gcal_set( array( 'account' => $main['id'] ) );
-		}
-		if ( '' === $cur || ! in_array( $cur, $ids, true ) ) {
-			$pick = $main ? $main : ( $list[0] ?? null );
-			bkb_gcal_use_calendar( $pick ? $pick['id'] : '', $pick ? $pick['summary'] : '' );
-		} else {
-			bkb_gcal_mark_all();
-			bkb_gcal_push_dirty( 30 );
-		}
-		bkb_gcal_back( 'connected' );
-	}
-);
+function bkb_gcal_auth_url() {
+	return bkb_service_of( Shootbook\WordPress\Google\GoogleSignIn::class )->url();
+}
 
-/** Calendars the account can write to: array( array( id, summary, primary ), … ). */
+/**
+ * Back to the Google Calendar page with a notice.
+ *
+ * @param mixed $msg Code of the notice.
+ * @param mixed $err The error, if any.
+ * @return never
+ */
+function bkb_gcal_back( $msg, $err = '' ) {
+	Shootbook\WordPress\Google\GoogleSignIn::back( (string) $msg, (string) $err );
+}
+
+/**
+ * Calendars the account can write to: array( array( id, summary, primary ), … ).
+ *
+ * @return list<array{id: string, summary: string, primary: bool}>|WP_Error
+ */
 function bkb_gcal_calendars() {
-	$r = bkb_gcal_call(
-		'GET',
-		'users/me/calendarList',
-		array(
-			'minAccessRole' => 'writer',
-			'maxResults'    => 250,
-		)
-	);
-	if ( is_wp_error( $r ) ) {
-		return $r;
-	}
-	$out = array();
-	foreach ( (array) ( $r['items'] ?? array() ) as $c ) {
-		$out[] = array(
-			'id'      => (string) $c['id'],
-			'summary' => (string) ( $c['summaryOverride'] ?? $c['summary'] ?? $c['id'] ),
-			'primary' => ! empty( $c['primary'] ),
-		);
-	}
-	return $out;
+	return bkb_service_of( Shootbook\WordPress\Google\GoogleClient::class )->calendars();
 }
 
-/** Switch to a calendar and send all current bookings there. Events in the old calendar are removed when they are touched. */
+/**
+ * Switch to a calendar and send all current bookings there. Events in the old calendar are removed when they are touched.
+ *
+ * @param mixed $id   Calendar ID.
+ * @param mixed $name Its name.
+ * @return void
+ */
 function bkb_gcal_use_calendar( $id, $name ) {
-	bkb_gcal_set(
-		array(
-			'calendar'      => (string) $id,
-			'calendar_name' => (string) $name,
-		)
-	);
-	bkb_gcal_busy_flush();
-	if ( '' !== $id ) {
-		bkb_gcal_mark_all();
-		bkb_gcal_push_dirty( 30 );
-	}
+	bkb_service_of( Shootbook\WordPress\Google\GoogleSignIn::class )->use_calendar( (string) $id, (string) $name );
 }
 
+/**
+ * Gives the access back to Google and forgets the keys of the account.
+ *
+ * @return void
+ */
 function bkb_gcal_disconnect() {
-	$o = bkb_gcal_get();
-	if ( '' !== $o['refresh'] ) {
-		bkb_http( Shootbook\Core\Http\HttpRequest::form( 'https://oauth2.googleapis.com/revoke', array( 'token' => $o['refresh'] ), 10 ) );
-	}
-	bkb_gcal_set(
-		array(
-			'refresh'    => '',
-			'token'      => '',
-			'expires'    => 0,
-			'last_error' => '',
-		)
-	);
-	bkb_gcal_busy_flush();
+	bkb_service_of( Shootbook\WordPress\Google\GoogleSignIn::class )->disconnect();
 }
 
 /* ---------- bookings → Google ---------- */
 
-/** Whether a booking should be in Google now. */
+/**
+ * Whether a booking should be in Google now.
+ *
+ * @param mixed $id Booking ID.
+ * @return bool
+ */
 function bkb_gcal_wants( $id ) {
-	$post = get_post( $id );
-	if ( ! $post || 'bk_booking' !== $post->post_type || 'publish' !== $post->post_status ) {
-		return false;
-	}
-	$s = (string) get_post_meta( $id, '_bkb_status', true );
-	return 'confirmed' === $s || ( 'pending' === $s && bkb_gcal_get( 'pending' ) );
+	return bkb_service_of( Shootbook\WordPress\Google\BookingEvents::class )->wants( (int) $id );
 }
 
+/**
+ * The event of the booking.
+ *
+ * @param mixed $id Booking ID.
+ * @return array<string, mixed>
+ */
 function bkb_gcal_event_body( $id ) {
-	$b    = bkb_get( $id );
-	$loc  = bkb_location( (string) $b['location'] );
-	$wait = 'confirmed' !== $b['status'];
-	$tz   = wp_timezone_string();
-	$when = function ( $ts ) use ( $tz ) {
-		$d = array( 'dateTime' => wp_date( 'c', (int) $ts ) );
-		if ( preg_match( '~^[A-Za-z]+/~', $tz ) ) {
-			$d['timeZone'] = $tz;
-		}
-		return $d;
-	};
-	$body = array(
-		'summary'            => ( $wait ? '? ' : '' ) . bkb_gcal_title( $b ),
-		'description'        => ( $wait ? __( 'Waiting for an answer.', 'shootbook' ) . "\n\n" : '' ) . bkb_gcal_text( $b ),
-		'location'           => (string) ( $loc['address'] ?? '' ),
-		'start'              => $when( $b['start'] ),
-		'end'                => $when( $b['end'] ),
-		'status'             => $wait ? 'tentative' : 'confirmed',
-		'transparency'       => 'opaque',
-		'extendedProperties' => array(
-			'private' => array(
-				'shootbook' => (string) $id,
-				'site'      => (string) wp_parse_url( home_url(), PHP_URL_HOST ),
-			),
-		),
-	);
-	return apply_filters( 'bkb_gcal_event', $body, $b );
+	return bkb_service_of( Shootbook\WordPress\Google\BookingEvents::class )->body( (int) $id );
 }
 
 /**
  * Put one booking into Google as it is now: add, change or remove its event.
  *
+ * @param mixed $id Booking ID.
  * @return true|WP_Error
  */
 function bkb_gcal_push( $id ) {
-	try {
-		bkb_service_of( Shootbook\Calendar\Google\GoogleSync::class )->push( (int) $id );
-	} catch ( Shootbook\Calendar\Google\GoogleError $e ) {
-		return new WP_Error( $e->error_code, $e->getMessage() );
-	}
-	return true;
+	return bkb_service_of( Shootbook\WordPress\Google\GoogleQueue::class )->push( (int) $id );
 }
 
+/**
+ * Notes a failed call at the booking.
+ *
+ * @param mixed    $id Request id.
+ * @param WP_Error $e E.
+ * @return mixed
+ */
 function bkb_gcal_failed( $id, WP_Error $e ) {
 	( new Shootbook\WordPress\MetaEventLinks() )->failed( (int) $id, $e->get_error_message() );
 	bkb_gcal_set( array( 'last_error' => $e->get_error_message() ) );
 	return $e;
 }
 
-/** Mark every booking that should be in Google, or still has an event there, to be sent again. */
+/**
+ * Mark every booking that should be in Google, or still has an event there, to be sent again.
+ *
+ * @return int
+ */
 function bkb_gcal_mark_all() {
-	$ids = get_posts(
-		array(
-			'post_type'      => 'bk_booking',
-			'post_status'    => 'any',
-			'posts_per_page' => 1000,
-			'fields'         => 'ids',
-			'lang'           => '',
-			'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-				'relation' => 'OR',
-				array( 'key' => '_bkb_gcal_id', 'compare' => 'EXISTS' ),
-				array(
-					array( 'key' => '_bkb_status', 'value' => array( 'pending', 'confirmed' ), 'compare' => 'IN' ),
-					array( 'key' => '_bkb_end', 'value' => time(), 'compare' => '>', 'type' => 'NUMERIC' ),
-				),
-			),
-		)
-	);
-	foreach ( $ids as $id ) {
-		update_post_meta( $id, '_bkb_gcal_dirty', time() );
-	}
-	return count( $ids );
+	return Shootbook\WordPress\Google\GoogleQueue::mark_all();
 }
 
-/** Bookings waiting to be sent: IDs. */
+/**
+ * Bookings waiting to be sent: IDs.
+ *
+ * @param mixed $limit How many at most.
+ * @return list<int>
+ */
 function bkb_gcal_dirty_ids( $limit = 50 ) {
-	return get_posts(
-		array(
-			'post_type'      => 'bk_booking',
-			'post_status'    => 'any',
-			'posts_per_page' => $limit,
-			'fields'         => 'ids',
-			'lang'           => '',
-			'meta_key'       => '_bkb_gcal_dirty', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-			'orderby'        => 'meta_value_num',
-			'order'          => 'ASC',
-		)
-	);
+	return Shootbook\WordPress\Google\GoogleQueue::waiting( (int) $limit );
 }
 
-/** Send what is waiting; stops at the first network error so a broken connection is not hammered. */
+/**
+ * Send what is waiting; stops at the first network error so a broken connection is not hammered.
+ *
+ * @param mixed $limit How many at most.
+ * @return int
+ */
 function bkb_gcal_push_dirty( $limit = 50 ) {
-	if ( ! bkb_gcal_connected() ) {
-		return 0;
-	}
-	return bkb_service_of( Shootbook\Calendar\Google\GoogleSync::class )->push_all( bkb_gcal_dirty_ids( $limit ) );
+	return bkb_service_of( Shootbook\WordPress\Google\GoogleQueue::class )->send_waiting( (int) $limit );
 }
 
 /*
  * Every change that matters — a status, a time, a location — is collected during the page
  * load and sent once at the end, whichever screen or add-on made it.
  */
+/**
+ * Sends the booking at the end of the page load.
+ *
+ * @param mixed $id Booking ID.
+ * @return void
+ */
 function bkb_gcal_queue( $id ) {
-	if ( ! bkb_gcal_connected() || 'bk_booking' !== get_post_type( $id ) ) {
-		return;
-	}
-	$GLOBALS['bkb_gcal_queue'][ (int) $id ] = true;
-	if ( ! has_action( 'shutdown', 'bkb_gcal_flush_queue' ) ) {
-		add_action( 'shutdown', 'bkb_gcal_flush_queue', 5 );
-	}
+	bkb_service_of( Shootbook\WordPress\Google\GoogleQueue::class )->add( (int) $id );
 }
 
+/**
+ * Sends the changes of this page load.
+ *
+ * @return void
+ */
 function bkb_gcal_flush_queue() {
-	$ids                       = array_keys( (array) ( $GLOBALS['bkb_gcal_queue'] ?? array() ) );
-	$GLOBALS['bkb_gcal_queue'] = array();
-	foreach ( $ids as $id ) {
-		bkb_gcal_push( $id );
-	}
+	bkb_service_of( Shootbook\WordPress\Google\GoogleQueue::class )->flush();
 }
 
+/**
+ * Notices a new status, time, location, service or name of a request.
+ *
+ * @param mixed $mid Id of the meta row.
+ * @param mixed $id  Booking ID.
+ * @param mixed $key Meta key.
+ * @return void
+ */
 function bkb_gcal_meta_changed( $mid, $id, $key ) {
-	if ( in_array( $key, array( '_bkb_status', '_bkb_start', '_bkb_end', '_bkb_location', '_bkb_service', '_bkb_name' ), true ) ) {
-		bkb_gcal_queue( $id );
-	}
+	bkb_service_of( Shootbook\WordPress\Google\GoogleQueue::class )->meta_changed( $mid, (int) $id, (string) $key );
 }
-add_action( 'added_post_meta', 'bkb_gcal_meta_changed', 10, 3 );
-add_action( 'updated_post_meta', 'bkb_gcal_meta_changed', 10, 3 );
-add_action( 'trashed_post', 'bkb_gcal_queue' );
-add_action( 'untrashed_post', 'bkb_gcal_queue' );
-
-/* A request deleted for good: its event goes right away, while the request is still there to read. */
-add_action(
-	'before_delete_post',
-	function ( $id ) {
-		if ( 'bk_booking' !== get_post_type( $id ) || '' === (string) get_post_meta( $id, '_bkb_gcal_id', true ) || ! bkb_gcal_connected() ) {
-			return;
-		}
-		Shootbook\WordPress\MetaEventLinks::remember( (string) get_post_meta( $id, '_bkb_gcal_uid', true ) );
-		$cal = (string) get_post_meta( $id, '_bkb_gcal_cal', true );
-		bkb_gcal_call( 'DELETE', bkb_gcal_cal_path( '' !== $cal ? $cal : null ) . '/' . rawurlencode( (string) get_post_meta( $id, '_bkb_gcal_id', true ) ) );
-		unset( $GLOBALS['bkb_gcal_queue'][ (int) $id ] );
-	}
-);
-
-add_action( 'bkb_gcal_hourly', fn() => bkb_gcal_push_dirty( 50 ) );
-
-add_action(
-	'init',
-	function () {
-		bkb_task_keep( 'bkb_gcal_hourly', 'hourly', 600, bkb_gcal_connected() );
-	}
-);
-
 /* ---------- Google → busy time ---------- */
 
+/**
+ * Makes the kept busy times old, so they are read from Google again.
+ *
+ * @return void
+ */
 function bkb_gcal_busy_flush() {
-	update_option( 'bkb_gcal_busy_ver', (int) get_option( 'bkb_gcal_busy_ver', 0 ) + 1, false );
+	bkb_service_of( Shootbook\WordPress\OptionGoogleAccount::class )->forget_busy();
 }
 
 /**
  * Busy intervals from the chosen calendar between two moments, kept for 2 minutes.
  * When Google cannot be reached, the last answer for the same window is used.
+ *
+ * @param mixed $from Start, Unix time.
+ * @param mixed $to   End, Unix time.
+ * @return array<int, array<int|string, mixed>>
  */
 function bkb_gcal_busy( $from, $to ) {
-	$key    = 'bkb_gcal_busy_' . md5( bkb_gcal_get( 'calendar' ) . '|' . $from . '|' . $to . '|' . get_option( 'bkb_gcal_busy_ver', 0 ) );
-	$cached = get_transient( $key );
-	if ( is_array( $cached ) ) {
-		return $cached;
-	}
-	$win   = md5( bkb_gcal_get( 'calendar' ) . '|' . $from . '|' . $to );
-	$stale = (array) get_option( 'bkb_gcal_stale', array() );
-	// After a failed call the form does not wait for Google again for 5 minutes.
-	if ( get_transient( 'bkb_gcal_down' ) ) {
-		return (array) ( $stale[ $win ] ?? array() );
-	}
-	$items = array();
-	$page      = '';
-	do {
-		$q = array(
-			'timeMin'      => gmdate( 'Y-m-d\TH:i:s\Z', (int) $from ),
-			'timeMax'      => gmdate( 'Y-m-d\TH:i:s\Z', (int) $to ),
-			'singleEvents' => 'true',
-			'maxResults'   => 2500,
-			'fields'       => 'items(id,iCalUID,status,transparency,start,end,extendedProperties),nextPageToken',
-		);
-		if ( '' !== $page ) {
-			$q['pageToken'] = $page;
-		}
-		$r = bkb_gcal_call( 'GET', bkb_gcal_cal_path(), $q );
-		if ( is_wp_error( $r ) ) {
-			bkb_gcal_set( array( 'last_error' => $r->get_error_message() ) );
-			set_transient( 'bkb_gcal_down', 1, 5 * MINUTE_IN_SECONDS );
-			return (array) ( $stale[ $win ] ?? array() );
-		}
-		$items = array_merge( $items, (array) ( $r['items'] ?? array() ) );
-		$page  = (string) ( $r['nextPageToken'] ?? '' );
-	} while ( '' !== $page && count( $items ) < 10000 );
-
-	$busy = Shootbook\Calendar\Google\GoogleBusy::from_items( $items, wp_timezone() );
-	set_transient( $key, $busy, 2 * MINUTE_IN_SECONDS );
-	unset( $stale[ $win ] );
-	$stale[ $win ] = $busy;
-	update_option( 'bkb_gcal_stale', array_slice( $stale, -24, null, true ), false );
-	return $busy;
+	return bkb_service_of( Shootbook\WordPress\Google\GoogleBusyTimes::class )->between( (int) $from, (int) $to );
 }
-
-add_filter(
-	'bkb_busy',
-	function ( $busy, $from, $to ) {
-		if ( bkb_gcal_connected() && bkb_gcal_get( 'busy' ) ) {
-			$busy = array_merge( $busy, bkb_gcal_busy( $from, $to ) );
-		}
-		return $busy;
-	},
-	5,
-	3
-);
 
 /**
  * Whether an iCal address is the one of the calendar that is read through the API: such an
  * address shows changes hours late, so a removed request would still block its time.
+ *
+ * @param string $url Address.
+ * @return bool
  */
 function bkb_gcal_is_own_feed( string $url ): bool {
-	$cal = (string) bkb_gcal_get( 'calendar' );
-	if ( '' === $cal || ! preg_match( '~^https?://(www\.)?(calendar\.)?google\.com/calendar/ical/([^/]+)/~i', $url, $m ) ) {
-		return false;
-	}
-	return 0 === strcasecmp( rawurldecode( $m[3] ), $cal );
+	return bkb_service_of( Shootbook\WordPress\Google\GoogleBusyTimes::class )->is_own_feed( $url );
 }
-
-add_filter(
-	'bkb_skip_ics',
-	function ( $skip, $url ) {
-		return $skip || ( bkb_gcal_connected() && bkb_gcal_get( 'busy' ) && bkb_gcal_is_own_feed( (string) $url ) );
-	},
-	10,
-	2
-);
-
-/* Events this site made in Google, when they come back through the calendar's iCal address. */
-add_filter(
-	'bkb_is_own_event',
-	function ( $own, $uid ) {
-		global $wpdb;
-		if ( $own || ! preg_match( '/@google\.com$/', $uid ) ) {
-			return $own;
-		}
-		static $uids = null;
-		if ( null === $uids ) {
-			$uids = array_flip( $wpdb->get_col( "SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_bkb_gcal_uid'" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		}
-		return isset( $uids[ $uid ] ) || Shootbook\WordPress\MetaEventLinks::known( $uid );
-	},
-	10,
-	2
-);
