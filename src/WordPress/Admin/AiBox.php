@@ -15,9 +15,19 @@ use Shootbook\Ai\Assistant;
 use Shootbook\Ai\ClientReview;
 use Shootbook\Ai\MessageReader;
 use Shootbook\Ai\ReplyDraft;
+use Shootbook\Booking\BookingRepository;
+use Shootbook\Core\Settings;
+use Shootbook\Crm\ClientRepository;
+use Shootbook\Crm\CrmJournal;
 use Shootbook\Crm\Stage;
+use Shootbook\Crm\StageLabels;
+use Shootbook\Schedule\Slots;
+use Shootbook\Texts\FormTexts;
 use Shootbook\WordPress\AiContext;
+use Shootbook\WordPress\CrmQueries;
+use Shootbook\WordPress\Replies;
 use Shootbook\WordPress\Scripts;
+use Shootbook\WordPress\SiteProfile;
 use WP_Post;
 
 /**
@@ -28,16 +38,36 @@ use WP_Post;
 final class AiBox implements Screen {
 
 	/**
-	 * Sets up the box.
+	 * Sets up the service.
 	 *
-	 * @param View        $view      Templates.
-	 * @param FormActions $forms     Form handlers.
-	 * @param Assistant   $assistant Asks Claude.
+	 * @param View              $view Templates.
+	 * @param FormActions       $forms Form handlers.
+	 * @param Assistant         $assistant Asks Claude.
+	 * @param AiContext         $context Facts for the assistant.
+	 * @param ClientRepository  $clients Clients and their history.
+	 * @param CrmQueries        $queries Client lists.
+	 * @param BookingRepository $bookings Requests.
+	 * @param SiteProfile       $site Name, languages and addresses of the site.
+	 * @param Replies           $replies Ready replies.
+	 * @param StageLabels       $stages Names of the stages.
+	 * @param CrmJournal        $journal The history of the clients.
+	 * @param Settings          $settings The settings.
+	 * @param Slots             $slots Free times.
 	 */
 	public function __construct(
 		private readonly View $view,
 		private readonly FormActions $forms,
-		private readonly Assistant $assistant
+		private readonly Assistant $assistant,
+		private readonly AiContext $context,
+		private readonly ClientRepository $clients,
+		private readonly CrmQueries $queries,
+		private readonly BookingRepository $bookings,
+		private readonly SiteProfile $site,
+		private readonly Replies $replies,
+		private readonly StageLabels $stages,
+		private readonly CrmJournal $journal,
+		private readonly Settings $settings,
+		private readonly Slots $slots
 	) {
 	}
 
@@ -66,7 +96,7 @@ final class AiBox implements Screen {
 			__( 'AI assistant', 'shootbook' ),
 			function ( WP_Post $post ): void {
 				$cid = (int) get_post_meta( $post->ID, '_bkb_client', true );
-				$this->render( 'reply', (int) $post->ID, $cid ? (array) bkb_crm_client( $cid ) : null );
+				$this->render( 'reply', (int) $post->ID, $cid ? (array) $this->clients->find( (int) $cid ) : null );
 			},
 			'bk_booking',
 			'normal',
@@ -81,7 +111,7 @@ final class AiBox implements Screen {
 	 */
 	public function card( array $client ): void {
 		if ( $this->assistant->ready() ) {
-			$b = bkb_replies_latest_booking( (int) $client['id'] );
+			$b = $this->queries->latest_booking( (int) $client['id'] );
 			$this->render( 'card', $b ? (int) $b['id'] : 0, $client );
 		}
 	}
@@ -105,10 +135,10 @@ final class AiBox implements Screen {
 	 * @param array<string, mixed>|null $client  The client, or null.
 	 */
 	private function render( string $kind, int $booking, ?array $client ): void {
-		$b     = $booking ? bkb_get( $booking ) : null;
-		$names = bkb_lang_names();
+		$b     = $booking ? $this->bookings->get( (int) $booking ) : null;
+		$names = FormTexts::language_names();
 		$langs = array();
-		foreach ( bkb_langs() as $l ) {
+		foreach ( $this->site->languages() as $l ) {
 			$langs[ $l ] = $names[ $l ] ?? strtoupper( $l );
 		}
 		$email = $b ? (string) $b['email'] : (string) ( $client['email'] ?? '' );
@@ -119,14 +149,14 @@ final class AiBox implements Screen {
 				'booking_id'  => $booking,
 				'client_id'   => (int) ( $client['id'] ?? 0 ),
 				'langs'       => $langs,
-				'client_lang' => bkb_reply_client_lang( $b, $client ),
+				'client_lang' => $this->replies->client_language( $b, $client ),
 				'nonce'       => wp_create_nonce( 'bkb_ai' ),
 				'send_nonce'  => wp_create_nonce( 'bkb_send_reply' ),
 				'ajax_url'    => admin_url( 'admin-ajax.php' ),
 				'email'       => is_email( $email ) ? $email : '',
 				'instagram'   => (string) ( $client['instagram'] ?? '' ),
 				'over_limit'  => $this->assistant->over_limit(),
-				'stages'      => bkb_crm_stages(),
+				'stages'      => $this->stages->all(),
 				'page_url'    => admin_url( 'edit.php?post_type=bk_booking&page=' . AiScreen::SLUG ),
 			)
 		);
@@ -138,25 +168,25 @@ final class AiBox implements Screen {
 		$p    = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput -- nonce checked in FormActions; each field is cleaned below.
 		$what = sanitize_key( (string) ( $p['what'] ?? '' ) );
 		$cid  = (int) ( $p['client'] ?? 0 );
-		$c    = $cid ? bkb_crm_client( $cid ) : null;
+		$c    = $cid ? $this->clients->find( (int) $cid ) : null;
 		$c    = $c ? (array) $c : null;
 		try {
 			switch ( $what ) {
 				case 'reply':
 					$bid = (int) ( $p['booking'] ?? 0 );
-					$b   = $bid && 'bk_booking' === get_post_type( $bid ) ? bkb_get( $bid ) : null;
+					$b   = $bid && 'bk_booking' === get_post_type( $bid ) ? $this->bookings->get( (int) $bid ) : null;
 					if ( ! $c && $b ) {
 						$own = (int) get_post_meta( $bid, '_bkb_client', true );
-						$c   = $own ? (array) bkb_crm_client( $own ) : null;
+						$c   = $own ? (array) $this->clients->find( (int) $own ) : null;
 					}
 					$lang = sanitize_key( (string) ( $p['lang'] ?? '' ) );
 					$task = new ReplyDraft(
-						AiContext::studio(),
-						AiContext::situation( $b, $c ),
-						AiContext::lang_name( '' !== $lang ? $lang : bkb_reply_client_lang( $b, $c ) ),
-						AiContext::lang_name( AiContext::admin_lang() ),
+						$this->context->studio(),
+						$this->context->situation( $b, $c ),
+						AiContext::lang_name( '' !== $lang ? $lang : $this->replies->client_language( $b, $c ) ),
+						AiContext::lang_name( $this->context->admin_lang() ),
 						sanitize_textarea_field( (string) ( $p['wish'] ?? '' ) ),
-						AiContext::examples()
+						$this->context->examples()
 					);
 					$out  = $this->assistant->run( $task, (int) ( $c['id'] ?? 0 ) );
 					break;
@@ -164,9 +194,9 @@ final class AiBox implements Screen {
 					if ( ! $c ) {
 						wp_send_json_error( __( 'no such client', 'shootbook' ) );
 					}
-					$task               = new ClientReview( AiContext::studio(), AiContext::situation( null, $c ), AiContext::today(), array_map( static fn ( Stage $s ): string => $s->value, Stage::cases() ), AiContext::lang_name( AiContext::admin_lang() ) );
+					$task               = new ClientReview( $this->context->studio(), $this->context->situation( null, $c ), AiContext::today(), array_map( static fn ( Stage $s ): string => $s->value, Stage::cases() ), AiContext::lang_name( $this->context->admin_lang() ) );
 					$out                = $this->assistant->run( $task, (int) $c['id'] );
-					$out['stage_label'] = '' !== $out['stage'] ? bkb_crm_stage_label( $out['stage'] ) : '';
+					$out['stage_label'] = '' !== $out['stage'] ? $this->stages->of( (string) $out['stage'] ) : '';
 					$out['due_label']   = '' !== $out['due'] ? wp_date( 'j.m.Y', (int) strtotime( $out['due'] . ' 12:00' ) ) : '';
 					break;
 				case 'read':
@@ -174,10 +204,10 @@ final class AiBox implements Screen {
 					break;
 				case 'stage':
 					$stage = sanitize_key( (string) ( $p['stage'] ?? '' ) );
-					if ( ! $c || ! isset( bkb_crm_stages()[ $stage ] ) ) {
+					if ( ! $c || ! isset( $this->stages->all()[ $stage ] ) ) {
 						wp_send_json_error( __( 'no such client', 'shootbook' ) );
 					}
-					bkb_crm_set_stage( (int) $c['id'], $stage );
+					$this->journal->set_stage( (int) $c['id'], (string) $stage );
 					$out = null;
 					break;
 				case 'task':
@@ -186,7 +216,7 @@ final class AiBox implements Screen {
 						wp_send_json_error( __( 'no such client', 'shootbook' ) );
 					}
 					$due = ClientsScreen::due( (string) ( $p['due'] ?? '' ) );
-					bkb_crm_add_event( (int) $c['id'], 'task', $text . "\n(" . __( 'suggested by the AI assistant', 'shootbook' ) . ')', '' !== $due ? array( 'due' => $due ) : array() );
+					$this->journal->add_event( (int) $c['id'], 'task', (string) ( $text . "\n(" . __( 'suggested by the AI assistant', 'shootbook' ) . ')' ), (array) ( '' !== $due ? array( 'due' => $due ) : array() ) );
 					$out = null;
 					break;
 				default:
@@ -209,19 +239,19 @@ final class AiBox implements Screen {
 		if ( '' === trim( $text ) ) {
 			throw new AiError( 'answer', 'empty' );
 		}
-		$cfg  = (array) bkb_cfg();
-		$durs = array_map( 'strval', bkb_durations() );
+		$cfg  = (array) $this->settings->all();
+		$durs = array_map( 'strval', $this->slots->schedule()->durations() );
 		foreach ( (array) $cfg['packages'] as $pk ) {
 			$durs[] = 'p:' . $pk['id'];
 		}
 		$task = new MessageReader(
-			AiContext::studio(),
+			$this->context->studio(),
 			$text,
 			AiContext::today(),
 			array_map( static fn ( array $s ): string => (string) $s['id'], (array) $cfg['services'] ),
 			array_map( static fn ( array $l ): string => (string) $l['id'], (array) $cfg['locations'] ),
 			$durs,
-			array_values( array_unique( array_merge( bkb_langs(), bkb_known_langs() ) ) )
+			array_values( array_unique( array_merge( $this->site->languages(), FormTexts::languages() ) ) )
 		);
 		return $this->assistant->run( $task );
 	}

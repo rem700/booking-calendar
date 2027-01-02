@@ -3,6 +3,8 @@
  * Default texts of the form and the emails in every supported language.
  * Any string can be replaced per language in Settings → Texts.
  * Email placeholders: {name} {summary} {where} {calendar} {book_url} {site} {signature} {address} {url}.
+ *
+ * @package Shootbook
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

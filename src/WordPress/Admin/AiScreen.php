@@ -14,7 +14,9 @@ use Shootbook\Ai\AiError;
 use Shootbook\Ai\AiSettings;
 use Shootbook\Ai\Claude;
 use Shootbook\Ai\Models;
+use Shootbook\Crm\ClientRepository;
 use Shootbook\Mcp\OAuth\OAuthStore;
+use Shootbook\WordPress\Crm\Digest;
 use Shootbook\WordPress\Mcp\ConnectorOptions;
 use Shootbook\WordPress\OptionAiSettings;
 
@@ -26,20 +28,22 @@ final class AiScreen implements Screen {
 	public const SLUG = 'bkb-ai';
 
 	/**
-	 * Sets up the screen.
+	 * Sets up the service.
 	 *
-	 * @param View        $view     Templates.
-	 * @param FormActions $forms    Form handlers.
-	 * @param Claude      $claude   The API, to check a key.
-	 * @param AiSettings  $settings The key and the spending.
-	 * @param OAuthStore  $oauth    Connections of the Claude app.
+	 * @param View             $view Templates.
+	 * @param FormActions      $forms Form handlers.
+	 * @param Claude           $claude The API, to check a key.
+	 * @param AiSettings       $settings The key and the spending.
+	 * @param OAuthStore       $oauth Connections of the Claude app.
+	 * @param ClientRepository $clients Clients and their history.
 	 */
 	public function __construct(
 		private readonly View $view,
 		private readonly FormActions $forms,
 		private readonly Claude $claude,
 		private readonly AiSettings $settings,
-		private readonly OAuthStore $oauth
+		private readonly OAuthStore $oauth,
+		private readonly ClientRepository $clients
 	) {
 	}
 
@@ -73,7 +77,7 @@ final class AiScreen implements Screen {
 		$journal = array();
 		foreach ( $o['journal'] as $e ) {
 			$cid       = (int) ( $e['client'] ?? 0 );
-			$c         = $cid ? bkb_crm_client( $cid ) : null;
+			$c         = $cid ? $this->clients->find( (int) $cid ) : null;
 			$journal[] = array(
 				'time'       => wp_date( 'j.m.Y H:i', (int) ( $e['time'] ?? 0 ) ),
 				'feature'    => $names[ (string) ( $e['feature'] ?? '' ) ] ?? (string) ( $e['feature'] ?? '' ),
@@ -81,7 +85,7 @@ final class AiScreen implements Screen {
 				'tokens'     => number_format_i18n( (int) ( $e['input'] ?? 0 ) ) . ' / ' . number_format_i18n( (int) ( $e['output'] ?? 0 ) ),
 				'cost'       => '$' . number_format( (float) ( $e['cost'] ?? 0 ), 4 ),
 				'client'     => $c ? (string) $c['name'] : '',
-				'client_url' => $c ? bkb_crm_client_url( $cid ) : '',
+				'client_url' => $c ? Digest::client_url( (int) $cid ) : '',
 				'error'      => '' !== (string) ( $e['error'] ?? '' ) ? AiBox::error_text( new AiError( (string) $e['error'], '' ) ) : '',
 			);
 		}

@@ -10,9 +10,15 @@ declare(strict_types=1);
 namespace Shootbook\WordPress\Admin;
 
 use Shootbook\Admin\View;
+use Shootbook\Core\Settings;
 use Shootbook\Form\Look;
 use Shootbook\Form\Recipes;
+use Shootbook\Texts\FormTexts;
+use Shootbook\WordPress\Form\FormPreview;
+use Shootbook\WordPress\IcsFeeds;
+use Shootbook\WordPress\Replies;
 use Shootbook\WordPress\Scripts;
+use Shootbook\WordPress\Settings\SettingsCleaner;
 
 /**
  * Booking settings: the editor, saving, the export, and the link from the list of plugins.
@@ -22,12 +28,19 @@ final class SettingsScreen implements Screen {
 	public const SLUG = 'bkb-settings';
 
 	/**
-	 * Sets up the screen.
+	 * Sets up the service.
 	 *
-	 * @param View        $view  Templates.
+	 * @param View        $view Templates.
 	 * @param FormActions $forms Form handlers.
+	 * @param IcsFeeds    $feeds iCal feeds.
+	 * @param Settings    $settings The settings.
 	 */
-	public function __construct( private readonly View $view, private readonly FormActions $forms ) {
+	public function __construct(
+		private readonly View $view,
+		private readonly FormActions $forms,
+		private readonly IcsFeeds $feeds,
+		private readonly Settings $settings
+	) {
 	}
 
 	/** Adds the menu item, the scripts, the forms and the plugin link. */
@@ -64,29 +77,29 @@ final class SettingsScreen implements Screen {
 		); // False when the user has the highlighting off.
 		wp_set_script_translations( 'bkb-admin', 'shootbook', BKB_DIR . 'languages' );
 		$texts = array();
-		foreach ( bkb_known_langs() as $l ) {
-			$texts[ $l ] = bkb_default_texts( $l );
+		foreach ( FormTexts::languages() as $l ) {
+			$texts[ $l ] = FormTexts::defaults( (string) $l );
 		}
 		$status = array();
-		foreach ( bkb_ics_urls() as $url ) {
-			$ics      = bkb_ics_fetch( $url );
+		foreach ( $this->feeds->urls() as $url ) {
+			$ics      = $this->feeds->fetch( (string) $url );
 			$status[] = str_contains( $ics, 'BEGIN:VCALENDAR' ) ? substr_count( $ics, 'BEGIN:VEVENT' ) : -1;
 		}
 		wp_add_inline_script(
 			'bkb-admin',
 			'window.BKB_ADMIN=' . wp_json_encode(
 				array(
-					'config'    => bkb_cfg(),
-					'langs'     => bkb_lang_names(),
+					'config'    => $this->settings->all(),
+					'langs'     => FormTexts::language_names(),
 					'texts'     => $texts,
 					'icsStatus' => $status,
-					'replies'   => bkb_default_replies(),
+					'replies'   => Replies::defaults(),
 					'palettes'  => Look::PALETTES,
 					'recipes'   => array_values( Recipes::all() ),
 					'editor'    => $editor ? $editor : null,
 					'guideUrl'  => GuideScreen::url(),
 					'preview'   => array(
-						'url'   => bkb_preview_url(),
+						'url'   => FormPreview::url(),
 						'nonce' => wp_create_nonce( 'bkb_preview' ),
 					),
 					// The script escapes the address itself, so it gets "&", not the "&amp;" of wp_nonce_url().
@@ -120,7 +133,7 @@ final class SettingsScreen implements Screen {
 		$c   = json_decode( (string) $raw, true );
 		$ok  = is_array( $c );
 		if ( $ok ) {
-			update_option( 'bkb_config', bkb_sanitize_config( $c ), false );
+			update_option( 'bkb_config', SettingsCleaner::clean( $c ), false );
 		}
 		FormActions::back( 'edit.php?post_type=bk_booking&page=' . self::SLUG . '&bkb_saved=' . ( $ok ? 'ok' : 'bad' ) );
 	}
@@ -130,7 +143,7 @@ final class SettingsScreen implements Screen {
 		nocache_headers();
 		header( 'Content-Type: application/json; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="booking-settings-' . gmdate( 'Y-m-d' ) . '.json"' );
-		$c = bkb_cfg();
+		$c = $this->settings->all();
 		unset( $c['ics'] ); // The private calendar address stays on this site.
 		echo wp_json_encode( $c, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
 		exit;

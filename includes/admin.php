@@ -1,4 +1,10 @@
 <?php
+/**
+ * Public functions of the plugin: admin.
+ *
+ * @package Shootbook
+ */
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -10,23 +16,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * templates/admin/settings.php.
  */
 
-/* Version 1 kept the calendar link and e-mail in `bkb_settings`: carry them over once. */
-add_action(
-	'admin_init',
-	function () {
-		if ( false !== get_option( 'bkb_config', false ) ) {
-			return;
-		}
-		$old = get_option( 'bkb_settings', array() );
-		$c   = bkb_default_config();
-		if ( is_array( $old ) ) {
-			$c['ics']    = (string) ( $old['ics'] ?? '' );
-			$c['notify'] = (string) ( $old['notify'] ?? '' );
-		}
-		add_option( 'bkb_config', bkb_sanitize_config( $c ), '', false );
-	}
-);
-
+/**
+ * See Shootbook\WordPress\Admin\SettingsScreen::page().
+ *
+ * @return void
+ */
 function bkb_settings_page() {
 	bkb_service_of( Shootbook\WordPress\Admin\SettingsScreen::class )->page();
 }
@@ -36,20 +30,33 @@ function bkb_settings_page() {
  * request is in templates/admin/booking/. The functions below stay for add-ons.
  */
 
+/**
+ * The status of a request in its colour.
+ *
+ * @param mixed $s Code of the status.
+ * @return string
+ */
 function bkb_status_label( $s ) {
-	$m = array(
-		'pending'   => '<span style="color:#b26200;font-weight:600">' . esc_html__( 'Waiting for an answer', 'shootbook' ) . '</span>',
-		'confirmed' => '<span style="color:#1a7f37;font-weight:600">' . esc_html__( 'Confirmed', 'shootbook' ) . '</span>',
-		'declined'  => '<span style="color:#8c8f94">' . esc_html__( 'Declined', 'shootbook' ) . '</span>',
-	);
-	return $m[ $s ] ?? esc_html( $s );
+	return Shootbook\WordPress\Admin\CrmMarkup::status( (string) $s );
 }
 
+/**
+ * See Shootbook\WordPress\Admin\BookingsScreen::details().
+ *
+ * @param mixed $post Post.
+ * @return void
+ */
 function bkb_details_box( $post ) {
 	bkb_service_of( Shootbook\WordPress\Admin\BookingsScreen::class )->details( $post );
 }
 
-/** The "Change the time" part of the details box. */
+/**
+ * The "Change the time" part of the details box.
+ *
+ * @param mixed $id Request id.
+ * @param mixed $b The booking.
+ * @return void
+ */
 function bkb_move_form( $id, $b ) {
 	bkb_service_of( Shootbook\WordPress\Admin\BookingsScreen::class )->move_part( (int) $id, (array) $b );
 }
@@ -57,6 +64,12 @@ function bkb_move_form( $id, $b ) {
 /**
  * Move a request to another start; the length stays. Returns 'ok', 'busy' or 'bad'.
  * Busy time is checked without the request itself, unless $force.
+ *
+ * @param mixed $id Request id.
+ * @param mixed $date Date.
+ * @param mixed $time Time.
+ * @param mixed $force Force.
+ * @return string
  */
 function bkb_move_booking( $id, $date, $time, $force = false ) {
 	return bkb_service_of( Shootbook\Booking\MoveBooking::class )->move( (int) $id, (string) $date, (string) $time, (bool) $force )->value;

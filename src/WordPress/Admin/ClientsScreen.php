@@ -11,9 +11,18 @@ namespace Shootbook\WordPress\Admin;
 
 use DateTime;
 use Shootbook\Admin\View;
+use Shootbook\Catalog\Catalog;
+use Shootbook\Core\Labels;
+use Shootbook\Core\Settings;
 use Shootbook\Crm\ClientRepository;
+use Shootbook\Crm\CrmJournal;
+use Shootbook\Crm\InstagramHandle;
+use Shootbook\Crm\StageLabels;
+use Shootbook\Schedule\Slots;
+use Shootbook\WordPress\Crm\Digest;
 use Shootbook\WordPress\CrmQueries;
 use Shootbook\WordPress\ManualRequest;
+use Shootbook\WordPress\SiteProfile;
 use WP_Post;
 
 /**
@@ -29,20 +38,36 @@ final class ClientsScreen implements Screen {
 	private const PER_PAGE = 50;
 
 	/**
-	 * Sets up the screen.
+	 * Sets up the service.
 	 *
-	 * @param View             $view    Templates.
-	 * @param FormActions      $forms   Form handlers.
+	 * @param View             $view Templates.
+	 * @param FormActions      $forms Form handlers.
 	 * @param CrmQueries       $queries Lists and counts of the CRM.
 	 * @param ClientRepository $clients Clients and their history.
-	 * @param ManualRequest    $manual  Requests added by hand.
+	 * @param ManualRequest    $manual Requests added by hand.
+	 * @param StageLabels      $stages Names of the stages.
+	 * @param CrmMarkup        $markup Parts of the client pages.
+	 * @param RepliesBox       $replies_box The box with replies.
+	 * @param Settings         $settings The settings.
+	 * @param Slots            $slots Free times.
+	 * @param SiteProfile      $site Name, languages and addresses of the site.
+	 * @param Catalog          $catalog Services, locations, packages and options.
+	 * @param CrmJournal       $journal The history of the clients.
 	 */
 	public function __construct(
 		private readonly View $view,
 		private readonly FormActions $forms,
 		private readonly CrmQueries $queries,
 		private readonly ClientRepository $clients,
-		private readonly ManualRequest $manual
+		private readonly ManualRequest $manual,
+		private readonly StageLabels $stages,
+		private readonly CrmMarkup $markup,
+		private readonly RepliesBox $replies_box,
+		private readonly Settings $settings,
+		private readonly Slots $slots,
+		private readonly SiteProfile $site,
+		private readonly Catalog $catalog,
+		private readonly CrmJournal $journal
 	) {
 	}
 
@@ -95,7 +120,7 @@ final class ClientsScreen implements Screen {
 		$search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 		$paged  = max( 1, absint( wp_unslash( $_GET['paged'] ?? 1 ) ) );
 		// phpcs:enable
-		$stages = bkb_crm_stages();
+		$stages = $this->stages->all();
 		$found  = $this->queries->clients( $stage && isset( $stages[ $stage ] ) ? $stage : '', $search, $paged, self::PER_PAGE );
 		$counts = $this->queries->stage_counts();
 		$base   = admin_url( 'edit.php?post_type=bk_booking&page=' . self::SLUG );
@@ -104,11 +129,11 @@ final class ClientsScreen implements Screen {
 		foreach ( $this->queries->open_tasks( gmdate( 'Y-m-d H:i:s', ( new DateTime( 'tomorrow', wp_timezone() ) )->getTimestamp() ) ) as $t ) {
 			$tasks[] = array(
 				'late'       => $t['due'] && strtotime( $t['due'] . ' UTC' ) < $today,
-				'due'        => $t['due'] ? bkb_crm_time( $t['due'], 'j.m' ) : '',
+				'due'        => $t['due'] ? Digest::time( $t['due'], 'j.m' ) : '',
 				'body'       => (string) $t['body'],
-				'client_url' => $t['client_id'] ? bkb_crm_client_url( $t['client_id'] ) : '',
+				'client_url' => $t['client_id'] ? Digest::client_url( (int) $t['client_id'] ) : '',
 				'name'       => (string) $t['name'],
-				'done_url'   => bkb_crm_action_url(
+				'done_url'   => CrmMarkup::action_url(
 					'bkb_crm_task_done',
 					array(
 						'event' => $t['id'],
@@ -128,13 +153,13 @@ final class ClientsScreen implements Screen {
 		$rows = array();
 		foreach ( $found['rows'] as $c ) {
 			$rows[] = array(
-				'url'           => bkb_crm_client_url( $c['id'] ),
+				'url'           => Digest::client_url( (int) $c['id'] ),
 				'title'         => $c['name'] ? $c['name'] : ( $c['email'] ? $c['email'] : '@' . $c['instagram'] ),
-				'contacts_html' => bkb_crm_contacts_html( $c ),
-				'stage_html'    => bkb_crm_stage_badge( $c['stage'] ),
+				'contacts_html' => CrmMarkup::contacts( (array) $c ),
+				'stage_html'    => $this->markup->stage_badge( (string) $c['stage'] ),
 				'source'        => (string) $c['source'],
 				'requests'      => (int) $c['requests'],
-				'last'          => bkb_crm_time( $c['last_contact'] ),
+				'last'          => Digest::time( $c['last_contact'] ),
 			);
 		}
 		$pages = (int) ceil( $found['total'] / self::PER_PAGE );
@@ -199,9 +224,9 @@ final class ClientsScreen implements Screen {
 		}
 		$counts = $this->queries->stage_counts( $since );
 		$stages = array();
-		foreach ( array_keys( bkb_crm_stages() ) as $k ) {
+		foreach ( array_keys( $this->stages->all() ) as $k ) {
 			$stages[] = array(
-				'html'  => bkb_crm_stage_badge( $k ),
+				'html'  => $this->markup->stage_badge( (string) $k ),
 				'count' => $counts[ $k ] ?? 0,
 			);
 		}
@@ -224,7 +249,7 @@ final class ClientsScreen implements Screen {
 	 * @param string $msg Notice: saved, added, done, deleted or ''.
 	 */
 	public static function back( int $id, string $msg ): never {
-		wp_safe_redirect( add_query_arg( 'bkb_msg', $msg, $id ? bkb_crm_client_url( $id ) : admin_url( 'edit.php?post_type=bk_booking&page=' . self::SLUG ) ) );
+		wp_safe_redirect( add_query_arg( 'bkb_msg', $msg, $id ? Digest::client_url( (int) $id ) : admin_url( 'edit.php?post_type=bk_booking&page=' . self::SLUG ) ) );
 		exit;
 	}
 
@@ -234,7 +259,7 @@ final class ClientsScreen implements Screen {
 	 * @param int $id Client id.
 	 */
 	public function card( int $id ): void {
-		$c = bkb_crm_client( $id );
+		$c = $this->clients->find( (int) $id );
 		if ( ! $c ) {
 			$this->view->render( 'admin/crm/not-found' );
 			return;
@@ -244,21 +269,22 @@ final class ClientsScreen implements Screen {
 		do_action( 'bkb_crm_card_history', $c ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- a public hook of the plugin.
 		$history = (string) ob_get_clean();
 		$events  = array();
-		foreach ( bkb_crm_events( $id ) as $e ) {
+		foreach ( $this->clients->events( (int) $id ) as $e ) {
 			$events[] = array(
 				'type'        => (string) $e['type'],
 				'done'        => (bool) $e['done'],
-				'label'       => (string) bkb_crm_event_label( $e['type'] ),
-				'created'     => bkb_crm_time( $e['created'] ),
+				'label'       => (string) $this->markup->event_label( (string) $e['type'] ),
+				'created'     => Digest::time( $e['created'] ),
 				'source'      => (string) $e['source'],
-				'due'         => $e['due'] ? bkb_crm_time( $e['due'], 'j.m.Y' ) : '',
-				'done_url'    => bkb_crm_action_url( 'bkb_crm_task_done', array( 'event' => $e['id'] ) ),
+				'due'         => $e['due'] ? Digest::time( $e['due'], 'j.m.Y' ) : '',
+				'done_url'    => CrmMarkup::action_url( 'bkb_crm_task_done', array( 'event' => $e['id'] ) ),
 				'booking_url' => $e['booking_id'] && get_post( $e['booking_id'] ) ? admin_url( 'post.php?post=' . (int) $e['booking_id'] . '&action=edit' ) : '',
 				'body'        => (string) $e['body'],
 			);
 		}
 		ob_start();
-		bkb_replies_box( bkb_replies_latest_booking( $id ), $c );
+		$b = $this->queries->latest_booking( $id );
+		$this->replies_box->render( $b ? $b : null, $c );
 		$replies = (string) ob_get_clean();
 		$this->view->render(
 			'admin/crm/card',
@@ -267,15 +293,15 @@ final class ClientsScreen implements Screen {
 				'client'        => $c,
 				'list_url'      => admin_url( 'edit.php?post_type=bk_booking&page=' . self::SLUG ),
 				'title'         => $c['name'] ? $c['name'] : ( $c['email'] ? $c['email'] : '@' . $c['instagram'] ),
-				'stage_html'    => bkb_crm_stage_badge( $c['stage'] ),
+				'stage_html'    => $this->markup->stage_badge( (string) $c['stage'] ),
 				'new_url'       => admin_url( 'edit.php?post_type=bk_booking&page=' . self::SLUG . '&new=1&client=' . $id ),
-				'contacts_html' => bkb_crm_contacts_html( $c ),
+				'contacts_html' => CrmMarkup::contacts( (array) $c ),
 				'notice'        => self::notice(),
 				'post_url'      => admin_url( 'admin-post.php' ),
-				'stages'        => bkb_crm_stages(),
-				'delete_url'    => bkb_crm_action_url( 'bkb_crm_delete', array( 'client' => $id ) ),
-				'since'         => bkb_crm_time( $c['created'], 'j.m.Y' ),
-				'last'          => bkb_crm_time( $c['last_contact'] ),
+				'stages'        => $this->stages->all(),
+				'delete_url'    => CrmMarkup::action_url( 'bkb_crm_delete', array( 'client' => $id ) ),
+				'since'         => Digest::time( $c['created'], 'j.m.Y' ),
+				'last'          => Digest::time( $c['last_contact'] ),
 				'today'         => ( new DateTime( 'today', wp_timezone() ) )->format( 'Y-m-d' ),
 				'history_html'  => $history,
 				'events'        => $events,
@@ -290,10 +316,10 @@ final class ClientsScreen implements Screen {
 	 * @param int $client_id The client it is for, or 0 for a new or unknown client.
 	 */
 	public function new_form( int $client_id ): void {
-		$c      = $client_id ? bkb_crm_client( $client_id ) : null;
-		$cfg    = bkb_cfg();
-		$hours  = bkb_durations();
-		$admin  = bkb_admin_lang();
+		$c      = $client_id ? $this->clients->find( (int) $client_id ) : null;
+		$cfg    = $this->settings->all();
+		$hours  = $this->slots->schedule()->durations();
+		$admin  = $this->site->admin_language();
 		$slangs = (array) ( $cfg['fields']['slang']['choices'] ?? array() );
 		$langs  = array();
 		foreach ( $slangs ? $slangs : array_map(
@@ -301,23 +327,23 @@ final class ClientsScreen implements Screen {
 				'id'    => $l,
 				'label' => array(),
 			),
-			bkb_langs()
+			$this->site->languages()
 		) as $l ) {
-			$langs[ $l['id'] ] = bkb_l( $l['label'], $admin, $l['id'] );
+			$langs[ $l['id'] ] = Labels::pick( $l['label'], (string) $admin, (string) $l['id'] );
 		}
 		$services = array();
 		foreach ( (array) $cfg['services'] as $sv ) {
-			$services[ $sv['id'] ] = bkb_service_label( $sv['id'], $admin );
+			$services[ $sv['id'] ] = $this->catalog->service_label( $sv['id'], (string) $admin );
 		}
 		$locations = array();
 		foreach ( (array) $cfg['locations'] as $l ) {
-			$locations[ $l['id'] ] = bkb_location_label( $l['id'], $admin );
+			$locations[ $l['id'] ] = $this->catalog->location_label( $l['id'], (string) $admin );
 		}
 		$packages = array();
 		foreach ( (array) $cfg['packages'] as $pk ) {
 			$packages[] = array(
 				'id'    => $pk['id'],
-				'label' => bkb_package_label( $pk['id'], $admin ),
+				'label' => $this->catalog->package_label( $pk['id'], (string) $admin ),
 				'hours' => $pk['hours'],
 			);
 		}
@@ -331,17 +357,17 @@ final class ClientsScreen implements Screen {
 				'above_html'    => $above,
 				'client'        => $c,
 				'client_id'     => $client_id,
-				'back_url'      => $c ? bkb_crm_client_url( $client_id ) : admin_url( 'edit.php?post_type=bk_booking&page=' . self::SLUG ),
+				'back_url'      => $c ? Digest::client_url( (int) $client_id ) : admin_url( 'edit.php?post_type=bk_booking&page=' . self::SLUG ),
 				'error'         => isset( $_GET['bkb_err'] ) ? sanitize_key( $_GET['bkb_err'] ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks a notice.
 				'post_url'      => admin_url( 'admin-post.php' ),
-				'sources'       => bkb_crm_manual_sources(),
+				'sources'       => $this->markup->manual_sources(),
 				'langs'         => $langs,
 				'services'      => $services,
 				'locations'     => $locations,
 				'hours'         => $hours,
-				'default_hours' => bkb_valid_duration( $cfg['schedule']['default_duration'] ) ?? $hours[0],
+				'default_hours' => $this->slots->schedule()->valid_duration( $cfg['schedule']['default_duration'] ) ?? $hours[0],
 				'packages'      => $packages,
-				'stages'        => bkb_crm_stages(),
+				'stages'        => $this->stages->all(),
 			)
 		);
 	}
@@ -350,19 +376,19 @@ final class ClientsScreen implements Screen {
 	public function save(): never {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput -- nonce checked in FormActions; each field is cleaned below.
 		$id = (int) ( $_POST['client'] ?? 0 );
-		$c  = bkb_crm_client( $id );
+		$c  = $this->clients->find( (int) $id );
 		if ( ! $c ) {
 			wp_die( 'Not found' );
 		}
 		$p = wp_unslash( $_POST );
 		// phpcs:enable
 		$email = sanitize_email( (string) ( $p['email'] ?? '' ) );
-		bkb_crm_update_client(
-			$id,
+		$this->clients->update(
+			(int) $id,
 			array(
 				'name'      => sanitize_text_field( (string) ( $p['name'] ?? '' ) ),
 				'email'     => $email ? strtolower( $email ) : ( '' === trim( (string) ( $p['email'] ?? '' ) ) ? '' : $c['email'] ),
-				'instagram' => bkb_crm_ig_handle( $p['instagram'] ?? '' ),
+				'instagram' => InstagramHandle::normalize( (string) ( $p['instagram'] ?? '' ) ),
 				'phone'     => sanitize_text_field( (string) ( $p['phone'] ?? '' ) ),
 				'lang'      => sanitize_key( (string) ( $p['lang'] ?? '' ) ),
 				'source'    => sanitize_text_field( (string) ( $p['source'] ?? '' ) ),
@@ -370,7 +396,7 @@ final class ClientsScreen implements Screen {
 			)
 		);
 		$stage = sanitize_key( (string) ( $p['stage'] ?? '' ) );
-		bkb_crm_set_stage( $id, $stage, 'lost' === $stage ? sanitize_text_field( (string) ( $p['lost_reason'] ?? '' ) ) : '' );
+		$this->journal->set_stage( (int) $id, (string) $stage, (string) ( 'lost' === $stage ? sanitize_text_field( (string) ( $p['lost_reason'] ?? '' ) ) : '' ) );
 		self::back( $id, 'saved' );
 	}
 
@@ -382,7 +408,7 @@ final class ClientsScreen implements Screen {
 		// phpcs:enable
 		$type = in_array( $p['type'] ?? '', array( 'note', 'message', 'task' ), true ) ? $p['type'] : 'note';
 		$body = sanitize_textarea_field( (string) ( $p['body'] ?? '' ) );
-		if ( ! bkb_crm_client( $id ) || '' === trim( $body ) ) {
+		if ( ! $this->clients->find( (int) $id ) || '' === trim( $body ) ) {
 			self::back( $id, '' );
 		}
 		$extra = array();
@@ -390,9 +416,9 @@ final class ClientsScreen implements Screen {
 		if ( 'task' === $type && '' !== $due ) {
 			$extra['due'] = $due;
 		}
-		bkb_crm_add_event( $id, $type, $body, $extra );
+		$this->journal->add_event( (int) $id, (string) $type, (string) $body, (array) $extra );
 		if ( ! empty( $p['touch'] ) && 'task' !== $type ) {
-			bkb_crm_update_client( $id, array( 'last_contact' => bkb_crm_now() ) );
+			$this->clients->update( (int) $id, array( 'last_contact' => $this->journal->now() ) );
 		}
 		self::back( $id, 'added' );
 	}
@@ -467,9 +493,9 @@ final class ClientsScreen implements Screen {
 			return;
 		}
 		$cid = (int) get_post_meta( $id, '_bkb_client', true );
-		$c   = $cid ? bkb_crm_client( $cid ) : null;
+		$c   = $cid ? $this->clients->find( (int) $cid ) : null;
 		if ( $c ) {
-			echo '<a href="' . esc_url( bkb_crm_client_url( $cid ) ) . '">' . esc_html__( 'card', 'shootbook' ) . '</a><br>' . bkb_crm_stage_badge( $c['stage'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bkb_crm_stage_badge() escapes.
+			echo '<a href="' . esc_url( Digest::client_url( (int) $cid ) ) . '">' . esc_html__( 'card', 'shootbook' ) . '</a><br>' . $this->markup->stage_badge( (string) $c['stage'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bkb_crm_stage_badge() escapes.
 		}
 	}
 
@@ -480,17 +506,20 @@ final class ClientsScreen implements Screen {
 	 */
 	public function request_box( WP_Post $post ): void {
 		$cid = (int) get_post_meta( $post->ID, '_bkb_client', true );
-		if ( ! $cid || ! bkb_crm_client( $cid ) ) {
+		if ( ! $cid || ! $this->clients->find( (int) $cid ) ) {
 			return;
 		}
 		add_meta_box(
 			'bkb_client',
 			__( 'Client', 'shootbook' ),
 			function () use ( $cid ): void {
-				$c = bkb_crm_client( $cid );
-				echo '<p><b>' . esc_html( $c['name'] ) . '</b><br>' . bkb_crm_stage_badge( $c['stage'] ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bkb_crm_stage_badge() escapes.
+				$c = $this->clients->find( (int) $cid );
+				if ( ! $c ) {
+					return;
+				}
+				echo '<p><b>' . esc_html( $c['name'] ) . '</b><br>' . $this->markup->stage_badge( (string) $c['stage'] ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bkb_crm_stage_badge() escapes.
 				echo '<p>' . esc_html__( 'Source:', 'shootbook' ) . ' ' . esc_html( $c['source'] ? $c['source'] : '—' ) . '</p>';
-				echo '<p><a class="button" href="' . esc_url( bkb_crm_client_url( $cid ) ) . '">' . esc_html__( 'Open the card', 'shootbook' ) . '</a></p>';
+				echo '<p><a class="button" href="' . esc_url( Digest::client_url( (int) $cid ) ) . '">' . esc_html__( 'Open the card', 'shootbook' ) . '</a></p>';
 			},
 			'bk_booking',
 			'side'

@@ -2,6 +2,8 @@
 /**
  * The form preview on the settings page: the form without the theme, inside a frame of the
  * settings page. Only for a user who may change the settings, and only on this site.
+ *
+ * @package Shootbook
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

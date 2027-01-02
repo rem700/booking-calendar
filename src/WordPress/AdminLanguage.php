@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Shootbook\Core;
+namespace Shootbook\WordPress;
 
 /**
  * Keeps the plugin's admin in the language chosen in Settings → General, whatever the profile language is.

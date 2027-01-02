@@ -7,7 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Shootbook\Core;
+namespace Shootbook\WordPress;
+
+use Shootbook\Core\Settings;
+use Shootbook\WordPress\Settings\DefaultSettings;
+use Shootbook\WordPress\Settings\SettingsCleaner;
 
 /**
  * Runs once after the plugin is updated, then saves the new version in the bkb_version option.
@@ -17,9 +21,10 @@ final class Upgrade {
 	/**
 	 * Sets up the upgrade.
 	 *
-	 * @param string $version Version of the running code.
+	 * @param string   $version  Version of the running code.
+	 * @param Settings $settings The settings.
 	 */
-	public function __construct( private readonly string $version ) {
+	public function __construct( private readonly string $version, private readonly Settings $settings ) {
 	}
 
 	/**
@@ -50,10 +55,27 @@ final class Upgrade {
 		}
 		$cfg = get_option( 'bkb_config' );
 		if ( false === $was && is_array( $cfg ) ) {
-			update_option( 'bkb_config', bkb_sanitize_config( self::from_before_2_4( $cfg ) ) );
-			bkb_cfg_reset();
+			update_option( 'bkb_config', SettingsCleaner::clean( self::from_before_2_4( $cfg ) ) );
+			$this->settings->reset();
 		}
 		delete_option( 'bkb_embed' ); // The list of sites of the widget for other sites, which is gone.
 		update_option( 'bkb_version', $this->version );
+	}
+
+	/**
+	 * Saves the settings of a new site. Version 1 kept the calendar link and the e-mail in
+	 * bkb_settings: they are carried over.
+	 */
+	public function first_settings(): void {
+		if ( false !== get_option( 'bkb_config', false ) ) {
+			return;
+		}
+		$old = get_option( 'bkb_settings', array() );
+		$c   = DefaultSettings::all();
+		if ( is_array( $old ) ) {
+			$c['ics']    = (string) ( $old['ics'] ?? '' );
+			$c['notify'] = (string) ( $old['notify'] ?? '' );
+		}
+		add_option( 'bkb_config', SettingsCleaner::clean( $c ), '', false );
 	}
 }

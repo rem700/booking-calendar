@@ -2,6 +2,8 @@
 /**
  * Settings: one option `bkb_config` holds everything the site owner can change.
  * Labels that differ by language are stored as array( 'en' => '…', 'ru' => '…' ).
+ *
+ * @package Shootbook
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -135,7 +137,7 @@ function bkb_page_lang( $forced = '' ) {
  * The item of a list with this id, or null.
  *
  * @param mixed $list The items.
- * @param mixed $id   Id.
+ * @param mixed $id   Its id.
  * @return array<string, mixed>|null
  */
 function bkb_find( $list, $id ) {
@@ -145,7 +147,7 @@ function bkb_find( $list, $id ) {
 /**
  * A service, or null.
  *
- * @param mixed $id Id.
+ * @param mixed $id Its id.
  * @return array<string, mixed>|null
  */
 function bkb_service( $id ) {
@@ -155,7 +157,7 @@ function bkb_service( $id ) {
 /**
  * A location, or null.
  *
- * @param mixed $id Id.
+ * @param mixed $id Its id.
  * @return array<string, mixed>|null
  */
 function bkb_location( $id ) {
@@ -165,7 +167,7 @@ function bkb_location( $id ) {
 /**
  * Name of a service in a language; the id when the service is gone.
  *
- * @param mixed $id   Id.
+ * @param mixed $id   Its id.
  * @param mixed $lang Language code.
  * @return string
  */
@@ -176,7 +178,7 @@ function bkb_service_label( $id, $lang ) {
 /**
  * Name of a location in a language; the id when the location is gone.
  *
- * @param mixed $id   Id.
+ * @param mixed $id   Its id.
  * @param mixed $lang Language code.
  * @return string
  */
@@ -184,31 +186,61 @@ function bkb_location_label( $id, $lang ) {
 	return bkb_service_of( Shootbook\Catalog\Catalog::class )->location_label( $id, (string) $lang );
 }
 
-/** Durations offered, in hours. */
+/**
+ * Durations offered, in hours.
+ *
+ * @return non-empty-list<float>
+ */
 function bkb_durations() {
 	return bkb_schedule()->durations();
 }
 
+/**
+ * See Shootbook\Schedule\Schedule::valid_duration().
+ *
+ * @param mixed $h H.
+ * @return ?float
+ */
 function bkb_valid_duration( $h ) {
 	return bkb_schedule()->valid_duration( $h );
 }
 
-/** Total blocked time in seconds: chosen duration plus preparation. */
+/**
+ * Total blocked time in seconds: chosen duration plus preparation.
+ *
+ * @param mixed $h H.
+ * @return int
+ */
 function bkb_block_seconds( $h ) {
 	return bkb_schedule()->block_seconds( (float) $h );
 }
 
-/** Working hours for an ISO weekday (1 = Mon … 7 = Sun) and a location: array( open, close ) in hours, or null when closed. */
+/**
+ * Working hours for an ISO weekday (1 = Mon … 7 = Sun) and a location: array( open, close ) in hours, or null when closed.
+ *
+ * @param mixed $wd Wd.
+ * @param mixed $loc Loc.
+ * @return array{0: float, 1: float}|null
+ */
 function bkb_hours( $wd, $loc = '' ) {
 	return bkb_schedule()->hours( (int) $wd, bkb_location_obj( (string) $loc ) );
 }
 
-/** The schedule part of the settings. */
+/**
+ * The schedule part of the settings.
+ *
+ * @return Shootbook\Schedule\Schedule
+ */
 function bkb_schedule(): Shootbook\Schedule\Schedule {
 	return Shootbook\Schedule\Schedule::from_array( (array) bkb_cfg( 'schedule' ) );
 }
 
-/** A location of the settings for the schedule classes, or null. */
+/**
+ * A location of the settings for the schedule classes, or null.
+ *
+ * @param string $id Location id.
+ * @return Shootbook\Schedule\Location|null
+ */
 function bkb_location_obj( string $id ): ?Shootbook\Schedule\Location {
 	$l = '' === $id ? null : bkb_location( $id );
 	return $l ? Shootbook\Schedule\Location::from_array( $l ) : null;
@@ -217,7 +249,7 @@ function bkb_location_obj( string $id ): ?Shootbook\Schedule\Location {
 /**
  * A package, or null.
  *
- * @param mixed $id Id.
+ * @param mixed $id Its id.
  * @return array<string, mixed>|null
  */
 function bkb_package( $id ) {
@@ -227,7 +259,7 @@ function bkb_package( $id ) {
 /**
  * A package with this id that can be booked at a location, or null.
  *
- * @param mixed $id  Id.
+ * @param mixed $id  Its id.
  * @param mixed $loc Location id.
  * @return array<string, mixed>|null
  */
@@ -238,7 +270,7 @@ function bkb_package_at( $id, $loc ) {
 /**
  * Name of a package in a language; the id when the package is gone.
  *
- * @param mixed $id   Id.
+ * @param mixed $id   Its id.
  * @param mixed $lang Language code.
  * @return string
  */

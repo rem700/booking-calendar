@@ -12,7 +12,9 @@ namespace Shootbook\WordPress\Admin;
 use Shootbook\Admin\View;
 use Shootbook\Form\Look;
 use Shootbook\Form\Recipes;
+use Shootbook\WordPress\Form\FormPreview;
 use Shootbook\WordPress\Scripts;
+use Shootbook\WordPress\SiteProfile;
 
 /**
  * Requests → Form guide: how to build, style and place the form, with all classes and variables.
@@ -23,11 +25,15 @@ final class GuideScreen implements Screen {
 	public const SLUG = 'bkb-guide';
 
 	/**
-	 * Sets up the screen.
+	 * Sets up the service.
 	 *
-	 * @param View $view Templates.
+	 * @param View        $view Templates.
+	 * @param SiteProfile $site Name, languages and addresses of the site.
 	 */
-	public function __construct( private readonly View $view ) {
+	public function __construct(
+		private readonly View $view,
+		private readonly SiteProfile $site
+	) {
 	}
 
 	/** Adds the menu item and the scripts. */
@@ -73,9 +79,9 @@ final class GuideScreen implements Screen {
 		$this->view->render(
 			'admin/guide',
 			array(
-				'lang'     => 'ru' === bkb_admin_lang() ? 'ru' : 'en',
+				'lang'     => 'ru' === $this->site->admin_language() ? 'ru' : 'en',
 				'settings' => admin_url( 'edit.php?post_type=bk_booking&page=' . SettingsScreen::SLUG ),
-				'preview'  => add_query_arg( 'lang', bkb_admin_lang(), bkb_preview_url() ),
+				'preview'  => add_query_arg( 'lang', $this->site->admin_language(), FormPreview::url() ),
 				'palettes' => Look::PALETTES,
 				'recipes'  => $recipes,
 				'view'     => $this->view,
