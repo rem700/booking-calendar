@@ -10,6 +10,10 @@ declare(strict_types=1);
 namespace Shootbook\WordPress\Admin;
 
 use Shootbook\Admin\View;
+use Shootbook\WordPress\Instagram\InstagramAccount;
+use Shootbook\WordPress\Instagram\InstagramClient;
+use Shootbook\WordPress\Instagram\InstagramInbox;
+use Shootbook\WordPress\Instagram\InstagramPeople;
 use Shootbook\WordPress\Scripts;
 
 /**
@@ -20,12 +24,23 @@ final class InstagramScreen implements Screen {
 	public const SLUG = 'bkb-ig';
 
 	/**
-	 * Sets up the screen.
+	 * Sets up the service.
 	 *
-	 * @param View        $view  Templates.
-	 * @param FormActions $forms Form handlers.
+	 * @param View             $view Templates.
+	 * @param FormActions      $forms Form handlers.
+	 * @param InstagramAccount $account The connected account.
+	 * @param InstagramPeople  $people People who wrote.
+	 * @param InstagramInbox   $inbox Messages.
+	 * @param InstagramClient  $instagram The Instagram API.
 	 */
-	public function __construct( private readonly View $view, private readonly FormActions $forms ) {
+	public function __construct(
+		private readonly View $view,
+		private readonly FormActions $forms,
+		private readonly InstagramAccount $account,
+		private readonly InstagramPeople $people,
+		private readonly InstagramInbox $inbox,
+		private readonly InstagramClient $instagram
+	) {
 	}
 
 	/** Adds the menu item, the forms, the history names and the Direct parts of the client card. */
@@ -62,14 +77,14 @@ final class InstagramScreen implements Screen {
 	 * @param array<string, mixed> $c The client.
 	 */
 	public function direct_box( array $c ): void {
-		if ( ! bkb_ig_connected() ) {
+		if ( ! $this->account->connected() ) {
 			return;
 		}
-		$p = bkb_ig_person_by_client( (int) $c['id'] );
+		$p = $this->people->find_by_client( (int) $c['id'] );
 		if ( ! $p ) {
 			return;
 		}
-		$until = bkb_ig_window( $p );
+		$until = InstagramInbox::window( $p );
 		$this->view->render(
 			'admin/instagram/direct-box',
 			array(
@@ -86,11 +101,11 @@ final class InstagramScreen implements Screen {
 	 * @param array<string, mixed>|null $client The client, or null.
 	 */
 	public function reply_button( ?array $client ): void {
-		if ( ! $client || ! bkb_ig_connected() ) {
+		if ( ! $client || ! $this->account->connected() ) {
 			return;
 		}
-		$p = bkb_ig_person_by_client( (int) $client['id'] );
-		if ( ! $p || ! bkb_ig_window( $p ) ) {
+		$p = $this->people->find_by_client( (int) $client['id'] );
+		if ( ! $p || ! InstagramInbox::window( $p ) ) {
 			return;
 		}
 		echo '<button type="button" class="button" data-ig-reply="' . (int) $client['id'] . '">' . esc_html__( 'Send to Direct', 'shootbook' ) . '</button> ';
@@ -120,7 +135,7 @@ final class InstagramScreen implements Screen {
 		if ( ! $cid || '' === $text ) {
 			wp_send_json_error( __( 'no text', 'shootbook' ) );
 		}
-		$r = bkb_ig_send( $cid, $text );
+		$r = $this->inbox->send( (int) $cid, (string) $text );
 		if ( is_wp_error( $r ) ) {
 			wp_send_json_error( $r->get_error_message() );
 		}
@@ -144,7 +159,7 @@ final class InstagramScreen implements Screen {
 
 	/** The page. */
 	public function page(): void {
-		$o   = bkb_ig_get();
+		$o   = $this->account->get();
 		$msg = sanitize_key( wp_unslash( $_GET['bkb_ig'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification -- only picks a notice.
 		$err = get_transient( 'bkb_ig_err' );
 		delete_transient( 'bkb_ig_err' );
@@ -163,7 +178,7 @@ final class InstagramScreen implements Screen {
 			array(
 				'notice'      => $notice,
 				'error'       => $err ? (string) $err : '',
-				'connected'   => bkb_ig_connected(),
+				'connected'   => $this->account->connected(),
 				'username'    => (string) $o['username'],
 				'expires'     => (string) wp_date( 'j.m.Y', (int) $o['expires'] ),
 				'last_hook'   => $o['last_hook'] ? (string) wp_date( 'j.m.Y H:i', (int) $o['last_hook'] ) : '',
@@ -171,7 +186,7 @@ final class InstagramScreen implements Screen {
 				'last_error'  => (string) $o['last_error'],
 				'sync_url'    => wp_nonce_url( admin_url( 'admin-post.php?action=bkb_ig_sync' ), 'bkb_ig_sync' ),
 				'off_url'     => wp_nonce_url( admin_url( 'admin-post.php?action=bkb_ig_off' ), 'bkb_ig_off' ),
-				'webhook_url' => bkb_ig_webhook_url(),
+				'webhook_url' => InstagramAccount::webhook_url(),
 				'verify'      => (string) $o['verify'],
 				'post_url'    => admin_url( 'admin-post.php' ),
 				'has_secret'  => '' !== (string) $o['secret'],
@@ -182,7 +197,7 @@ final class InstagramScreen implements Screen {
 
 	/** Saves the secret and the token, checks them with Instagram and reads the messages. */
 	public function connect(): never {
-		$o = bkb_ig_get();
+		$o = $this->account->get();
 		// phpcs:disable WordPress.Security.NonceVerification -- checked in FormActions.
 		$secret = trim( sanitize_text_field( wp_unslash( $_POST['secret'] ?? '' ) ) );
 		$token  = trim( sanitize_text_field( wp_unslash( $_POST['token'] ?? '' ) ) );
@@ -193,19 +208,19 @@ final class InstagramScreen implements Screen {
 			set_transient( 'bkb_ig_err', __( 'Fill in both the app secret and the access token.', 'shootbook' ), 60 );
 			self::back( array() );
 		}
-		$r = bkb_ig_connect( $token, $secret );
+		$r = $this->instagram->connect( (string) $token, (string) $secret );
 		if ( is_wp_error( $r ) ) {
 			set_transient( 'bkb_ig_err', $r->get_error_message(), 60 );
 			self::back( array() );
 		}
-		bkb_ig_sync();
+		$this->inbox->sync();
 		self::back( array( 'bkb_ig' => 'saved' ) );
 	}
 
 	/** Checks for new messages now. */
 	public function sync(): never {
-		$n   = bkb_ig_sync();
-		$err = bkb_ig_get( 'last_error' );
+		$n   = $this->inbox->sync();
+		$err = $this->account->get( 'last_error' );
 		if ( $err ) {
 			set_transient( 'bkb_ig_err', $err, 60 );
 		}
@@ -219,7 +234,7 @@ final class InstagramScreen implements Screen {
 
 	/** Forgets the keys; saved messages stay in the client cards. */
 	public function disconnect(): never {
-		bkb_ig_set(
+		$this->account->set(
 			array(
 				'token'      => '',
 				'secret'     => '',
