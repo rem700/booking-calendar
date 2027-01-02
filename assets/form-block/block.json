@@ -1,0 +1,21 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "shootbook/form",
+	"title": "Booking form",
+	"category": "widgets",
+	"icon": "calendar-alt",
+	"description": "The booking form of Shootbook: free times, prices and the request.",
+	"keywords": [ "booking", "calendar", "shootbook" ],
+	"textdomain": "shootbook",
+	"attributes": {
+		"form": { "type": "string", "default": "" },
+		"lang": { "type": "string", "default": "" }
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"align": [ "wide", "full" ]
+	},
+	"editorScript": "shootbook-form-block"
+}

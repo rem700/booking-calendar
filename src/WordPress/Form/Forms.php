@@ -66,6 +66,23 @@ final class Forms {
 	}
 
 	/**
+	 * The forms to choose from: the main one, then the added ones.
+	 *
+	 * @return list<array{id: string, name: string}>
+	 */
+	public function names(): array {
+		$out = array();
+		foreach ( array_merge( array( 'main' ), array_column( (array) $this->settings->get( 'forms' ), 'id' ) ) as $id ) {
+			$form  = $this->find( $id );
+			$out[] = array(
+				'id'   => $form['id'],
+				'name' => '' !== $form['name'] ? $form['name'] : $form['id'],
+			);
+		}
+		return $out;
+	}
+
+	/**
 	 * The items of a list ("services", "locations", "packages", "options") that a form shows.
 	 *
 	 * @param array<string, mixed> $form A form from find().

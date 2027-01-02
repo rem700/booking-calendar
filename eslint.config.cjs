@@ -7,6 +7,15 @@ module.exports = [
 		ignores: [ 'assets/**', 'vendor/**', 'node_modules/**' ],
 	},
 	{
+		// WordPress itself gives these scripts to the editor (js/types/wordpress.d.ts).
+		settings: {
+			'import/core-modules': [
+				'@wordpress/block-editor',
+				'@wordpress/blocks',
+				'@wordpress/components',
+				'@wordpress/element',
+			],
+		},
 		rules: {
 			// "x != null" is the short check for both null and undefined.
 			eqeqeq: [ 'error', 'always', { null: 'ignore' } ],

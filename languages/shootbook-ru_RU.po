@@ -3296,3 +3296,35 @@ msgstr "Руководство: все классы и переменные"
 #: assets/admin.js:1
 msgid "E-mail address"
 msgstr "Почта"
+
+#: js/editor/form-block.ts
+msgid "Booking form"
+msgstr "Форма записи"
+
+#: js/editor/form-block.ts
+msgid "The form is shown on the page. Its look and fields are set in Requests → Settings."
+msgstr "Форма видна на самой странице. Её вид и поля меняются в разделе «Заявки → Настройки»."
+
+#: js/editor/form-block.ts
+msgid "As on the page"
+msgstr "Как на странице"
+
+#: assets/form-block/block.json
+msgctxt "block title"
+msgid "Booking form"
+msgstr "Форма записи"
+
+#: assets/form-block/block.json
+msgctxt "block description"
+msgid "The booking form of Shootbook: free times, prices and the request."
+msgstr "Форма Shootbook: свободное время, цены и отправка заявки."
+
+#: assets/form-block/block.json
+msgctxt "block keyword"
+msgid "booking"
+msgstr "запись"
+
+#: assets/form-block/block.json
+msgctxt "block keyword"
+msgid "calendar"
+msgstr "календарь"
