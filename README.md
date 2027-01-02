@@ -188,7 +188,7 @@ Tools for development come from Composer:
 ```sh
 composer install
 composer lint      # WordPress Coding Standards and PHP 8.1 compatibility (phpcs.xml.dist)
-composer analyse   # PHPStan level 8; phpstan-baseline.neon lists what the code in includes/ has today
+composer analyse   # PHPStan level 8, no baseline
 composer test      # unit tests in tests/unit, no WordPress needed
 ```
 
