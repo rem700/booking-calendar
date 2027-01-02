@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<li>On the Appearance tab choose the Neutral theme, light or dark. Change the colours if you like.</li>
 	<li>On the Form fields tab switch on the fields you need and put them in order.</li>
 	<li>Look at the preview below the settings and press “Save settings”.</li>
-	<li>Put the shortcode <code>[booking_calendar]</code> on a page.</li>
+	<li>Add the “Booking form” block to a page, or put the shortcode <code>[booking_calendar]</code> on it.</li>
 </ol>
 <p>The preview shows the changes before they are saved. “Phone” makes the form as narrow as on a phone, “After sending” shows the message the client will see. Nothing is sent from the preview.</p>
 </section>

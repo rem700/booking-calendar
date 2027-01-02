@@ -89,7 +89,7 @@ The same page can turn the site into a remote MCP server, so the owner adds it u
 1. Download this repository as a ZIP and install it in **Plugins → Add New → Upload Plugin**, or put the folder in `wp-content/plugins/`.
 2. Activate **Shootbook**.
 3. Open **Requests → Settings** and fill in the tabs: General, Schedule, Services, Packages, Locations, Options, Form fields, Texts, Reply templates, Appearance.
-4. Put the shortcode on a page:
+4. Add the "Booking form" block to a page, or put the shortcode on it:
 
 ```
 [booking_calendar]
@@ -178,10 +178,16 @@ WordPress 6.0 or newer, PHP 8.1 or newer.
 
 ## Development
 
-The code from 3.0 on lives in `src/` under the `Shootbook` namespace (PSR-4). The older code in `includes/` moves there step by step; its `bkb_*` functions and hooks stay as they are.
+The code is in `src/` under the `Shootbook` namespace (PSR-4):
 
 - `bk-booking.php` loads `src/autoload.php` and starts `Shootbook\Plugin`. The plugin needs no Composer on the site.
-- `Shootbook\Core\Container` keeps the services; each module is a `ServiceProvider` that adds its services in `register()` and its WordPress hooks in `boot()`.
+- The rules (free times, prices, requests, clients, calendars) know nothing about WordPress. What they need from outside is an interface, such as `Shootbook\Booking\BookingRepository` or `Shootbook\Core\Mail\Mailer`.
+- `src/WordPress/` has the classes behind those interfaces, the admin pages and the hooks.
+- Each module is a `ServiceProvider`: `register()` names the class behind an interface, `boot()` adds the WordPress hooks.
+- `Shootbook\Core\Container` makes a class by the types in its constructor, so a new class needs no registration.
+- `includes/` has only the `bkb_*` functions. They are for add-ons and the theme: each one calls a class. The plugin itself does not use them.
+
+`tests/unit/ArchitectureTest.php` checks these borders.
 
 Tools for development come from Composer:
 

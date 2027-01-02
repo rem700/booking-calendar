@@ -205,7 +205,7 @@ function bkb_summary_lines( $b, $lang, $with_contact = false ) {
  * The name of a field in a language: the form's own one, or the usual text.
  *
  * @param array<string, mixed> $fields  The fields of the form.
- * @param string               $name    phone, slang, details…
+ * @param string               $name    One of phone, slang, details and the like.
  * @param string               $lang    The language.
  * @param string               $usual   The usual text.
  */
